@@ -11,7 +11,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
        Dad can tell at a glance which version he's looking at. -->
-  <meta name="pp-build" content="v2026-11-04-vision-v25-blur-reject-nomorph" />
+  <meta name="pp-build" content="v2026-11-28-scan-part-color" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -345,10 +345,7 @@
                 <div><strong>Part:</strong> <span id="scanOneName">—</span></div>
                 <div><strong>ID:</strong> <code id="scanOneId" style="font-family:'JetBrains Mono','Consolas',monospace">—</code></div>
                 <div><strong>Color:</strong> <span id="scanOneColor">—</span></div>
-                <div id="scanOneColorChipsRow" style="display:none;margin-top:6px">
-                  <div style="font-size:.72rem;color:#854d0e;margin-bottom:4px">Wrong color? Tap the right one — price updates:</div>
-                  <div id="scanOneColorChips" style="display:flex;flex-wrap:wrap;gap:4px"></div>
-                </div>
+                <div id="scanOneColorHint" role="status" style="color:#854d0e;font-size:.78rem"></div>
                 <div style="margin-top:8px;color:#854d0e;font-size:.78rem">Tap one to drop a row on the grid below (Qty = 1). Fill Condition is already set, you just fill Remarks on the row if you want.</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                   <button class="btn" id="scanOneAddNewBtn" type="button" style="padding:12px 16px;font-size:.95rem;font-weight:700;background:#16a34a;color:#fff;border:none;border-radius:8px;cursor:pointer;min-width:160px">&#10133; Add as <u>New</u><br/><span id="scanOnePriceN" style="font-size:1.1rem">—</span></button>
@@ -1637,6 +1634,7 @@
       setTimeout(() => { GRID_MSG.className = "msg hidden"; }, 2400);
       return;
     }
+    if (!SCAN_ONE.ready) return;
     const price = (cond === "U") ? SCAN_ONE.priceU : SCAN_ONE.priceN;
 
     // Find first row with a blank Part ID, or add a new one.
@@ -1660,6 +1658,9 @@
     const defQty = (document.getElementById("defQty").value || "").trim();
     set("QTY", defQty || "1");
     set("CONDITION", cond);
+    clearTimeout(ROW_TIMERS.get(target));
+    set("PRICE", "");
+    target.dataset.priceManual = "0";
     if (price > 0){
       set("PRICE", price.toFixed(2));
       // Mark the price as came-from-scan so autoPriceRow doesn't overwrite.
@@ -1712,31 +1713,9 @@
       : "—";
     document.getElementById("scanOnePriceN").textContent = (s.priceN > 0) ? ("$" + s.priceN.toFixed(2)) : "—";
     document.getElementById("scanOnePriceU").textContent = (s.priceU > 0) ? ("$" + s.priceU.toFixed(2)) : "—";
-    // Color chips — if we have a shortlist, render each as a tap target.
-    const chipsRow = document.getElementById("scanOneColorChipsRow");
-    const chipsHost = document.getElementById("scanOneColorChips");
-    if (s.colorChips && s.colorChips.length){
-      chipsRow.style.display = "block";
-      chipsHost.innerHTML = "";
-      s.colorChips.forEach((c) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        const isPicked = String(c.id) === String(s.colorId || "");
-        // Readable text on the swatch: pick white text on dark bg, black on light.
-        const lum = (c.r*0.299 + c.g*0.587 + c.b*0.114);
-        const fg = lum < 140 ? "#fff" : "#111";
-        btn.style.cssText = "padding:5px 9px;font-size:.72rem;font-weight:600;" +
-          "background:" + c.hex + ";color:" + fg + ";" +
-          "border:" + (isPicked ? "2px solid #dc2626" : "1px solid #d4d4d4") + ";" +
-          "border-radius:6px;cursor:pointer;line-height:1.1;" +
-          "box-shadow:" + (isPicked ? "0 0 0 2px #fee2e2" : "none") + ";";
-        btn.textContent = c.name + " (" + c.id + ")";
-        btn.addEventListener("click", () => selectScanOneColor(c.id, c.name));
-        chipsHost.appendChild(btn);
-      });
-    } else {
-      chipsRow.style.display = "none";
-    }
+    document.getElementById("scanOneColorHint").textContent = s.colorHint || "";
+    document.getElementById("scanOneAddNewBtn").disabled = !s.ready;
+    document.getElementById("scanOneAddUsedBtn").disabled = !s.ready;
     const userImg = document.getElementById("scanOneUserImg");
     if (s.userPhotoUrl) userImg.src = s.userPhotoUrl;
     const blImg = document.getElementById("scanOneBLImg");
@@ -1751,96 +1730,106 @@
     }
   }
 
-  // Load a blob/file into an Image, draw to canvas, and return a robust
-  // color sample using MULTI-ROI median: 5 sub-regions (center + 4 offset
-  // quadrants of the central 50%), each contributes its own median color,
-  // then we median-blend. Much less noisy than one big central mean —
-  // a shiny highlight in one quadrant can't drag the whole sample toward
-  // white anymore. Specular highlight + background + shadow pixels are
-  // filtered PER sub-region BEFORE its median.
-  async function samplePhotoRgb(fileOrBlob){
-    return new Promise((resolve) => {
-      const img = new Image();
-      const url = URL.createObjectURL(fileOrBlob);
-      img.onload = () => {
-        try {
-          const W = img.naturalWidth, H = img.naturalHeight;
-          const cv = document.createElement("canvas");
-          const SZ = 200;
-          cv.width = SZ; cv.height = SZ;
-          const ctx = cv.getContext("2d");
-          // Draw the central 50% of the photo scaled to SZ×SZ.
-          const cw = W * 0.5, ch = H * 0.5;
-          const sx = (W - cw) / 2, sy = (H - ch) / 2;
-          ctx.drawImage(img, sx, sy, cw, ch, 0, 0, SZ, SZ);
-          const data = ctx.getImageData(0, 0, SZ, SZ).data;
-
-          // 5 ROIs: center + 4 quadrants of the central 50% area.
-          // Each spans ~60% width/height so they overlap in the middle.
-          const roi = [
-            { x0: 0.2, y0: 0.2, x1: 0.8, y1: 0.8 },  // center-big
-            { x0: 0.05, y0: 0.05, x1: 0.55, y1: 0.55 }, // TL
-            { x0: 0.45, y0: 0.05, x1: 0.95, y1: 0.55 }, // TR
-            { x0: 0.05, y0: 0.45, x1: 0.55, y1: 0.95 }, // BL
-            { x0: 0.45, y0: 0.45, x1: 0.95, y1: 0.95 }, // BR
-          ];
-
-          const medianOfRoi = (rect) => {
-            const x0 = Math.floor(rect.x0 * SZ), y0 = Math.floor(rect.y0 * SZ);
-            const x1 = Math.floor(rect.x1 * SZ), y1 = Math.floor(rect.y1 * SZ);
-            const rs = [], gs = [], bs = [];
-            for (let y = y0; y < y1; y++){
-              for (let x = x0; x < x1; x++){
-                const p = (y * SZ + x) * 4;
-                const r = data[p], g = data[p+1], b = data[p+2];
-                const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-                // Filter: near-white background, near-black shadow,
-                // AND specular highlights (very bright regardless of sat).
-                if (mx > 240 && mn > 230) continue;   // near-white bg
-                if (mx > 248) continue;                // specular highlight
-                if (mx < 18) continue;                 // deep shadow
-                rs.push(r); gs.push(g); bs.push(b);
-              }
-            }
-            if (rs.length < 30) return null;   // sparse — probably covered highlight
-            // Per-channel median (robust to outliers).
-            rs.sort((a,b)=>a-b); gs.sort((a,b)=>a-b); bs.sort((a,b)=>a-b);
-            const m = Math.floor(rs.length / 2);
-            return [rs[m], gs[m], bs[m]];
-          };
-
-          const samples = roi.map(medianOfRoi).filter(Boolean);
-          if (!samples.length){ resolve(null); return; }
-          // Final answer: per-channel median of the ROI medians.
-          const rs = samples.map((s) => s[0]).sort((a,b)=>a-b);
-          const gs = samples.map((s) => s[1]).sort((a,b)=>a-b);
-          const bs = samples.map((s) => s[2]).sort((a,b)=>a-b);
-          const m = Math.floor(samples.length / 2);
-          resolve([rs[m], gs[m], bs[m]]);
-        } catch(_){ resolve(null); }
-        finally { URL.revokeObjectURL(url); }
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
-      img.src = url;
-    });
+  // Measure the isolated piece rather than the surrounding tabletop.
+  function samplePiecePixels(data, width, height, focus){
+    const n = width * height;
+    const median = values => { values.sort((a,b)=>a-b); return values[values.length >> 1]; };
+    const border = [[],[],[]];
+    for (let y=0;y<height;y++) for(let x=0;x<width;x++){
+      if (x < width*.07 || x >= width*.93 || y < height*.07 || y >= height*.93){
+        const p=(y*width+x)*4;
+        if(data[p+3]<128) continue;
+        for(let c=0;c<3;c++) border[c].push(data[p+c]);
+      }
+    }
+    if (!border[0].length) return null;
+    const bg=border.map(median);
+    const distance = p => Math.hypot(data[p]-bg[0],data[p+1]-bg[1],data[p+2]-bg[2]);
+    const spread=[];
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+      if((x<width*.07 || x>=width*.93 || y<height*.07 || y>=height*.93) && data[(y*width+x)*4+3]>=128) spread.push(distance((y*width+x)*4));
+    }
+    const noise=median(spread);
+    if(noise>(focus ? 52 : 35)) return null; // require a clearer shot when background and subject cannot be separated
+    const threshold=Math.max(20, noise*(focus ? 2.3 : 3));
+    const seen=new Uint8Array(n);
+    let best=null, bestScore=0;
+    for(let start=0;start<n;start++){
+      if(seen[start] || data[start*4+3]<128 || distance(start*4)<=threshold) continue;
+      const queue=[start]; seen[start]=1;
+      let sx=0,sy=0,touches=0,inside=0;
+      for(let q=0;q<queue.length;q++){
+        const i=queue[q],x=i%width,y=Math.floor(i/width); sx+=x; sy+=y;
+        if(x===0||y===0||x===width-1||y===height-1) touches++;
+        if(focus && x>=focus[0] && x<=focus[2] && y>=focus[1] && y<=focus[3]) inside++;
+        for(const j of [x?i-1:-1,x<width-1?i+1:-1,y?i-width:-1,y<height-1?i+width:-1]){
+          if(j<0||seen[j]) continue;
+          seen[j]=1;
+          if(data[j*4+3]>=128 && distance(j*4)>threshold) queue.push(j);
+        }
+      }
+      if(queue.length<n*(focus ? .003 : .006) || queue.length>n*.78 || touches>2) continue;
+      const cx=focus ? (focus[0]+focus[2])/2 : width/2;
+      const cy=focus ? (focus[1]+focus[3])/2 : height/2;
+      const dx=(sx/queue.length-cx)/width, dy=(sy/queue.length-cy)/height;
+      if(Math.hypot(dx,dy)>.32 || (focus && inside<queue.length*.52)) continue;
+      const score=(focus ? inside*(inside/queue.length) : queue.length)/(1+30*(dx*dx+dy*dy));
+      if(score>bestScore){
+        best=focus ? queue.filter(i=>i%width>=focus[0] && i%width<=focus[2] &&
+          Math.floor(i/width)>=focus[1] && Math.floor(i/width)<=focus[3]) : queue;
+        bestScore=score;
+      }
+    }
+    if(!best) return null;
+    // Dominant RGB cluster, not independent medians of unrelated background
+    // and piece pixels. Shadows/highlights lose to the main surface color.
+    const bins=new Map();
+    for(const i of best){
+      const p=i*4, key=(data[p]>>4)+','+(data[p+1]>>4)+','+(data[p+2]>>4);
+      if(!bins.has(key)) bins.set(key,[]);
+      bins.get(key).push(i);
+    }
+    const largest=Array.from(bins.values()).sort((a,b)=>b.length-a.length)[0];
+    const seed=[0,1,2].map(c=>median(largest.map(i=>data[i*4+c])));
+    const surface=best.filter(i=>Math.hypot(data[i*4]-seed[0],data[i*4+1]-seed[1],data[i*4+2]-seed[2])<40);
+    if(surface.length<best.length*.25) return null;
+    return [0,1,2].map(c=>median(surface.map(i=>data[i*4+c])));
   }
 
-  // Common-confusion color family: these BL ids are the dark + gray colors
-  // Dad flagged as hard to tell apart in photos. Whenever the sample lands
-  // in this neighborhood (low saturation, mid-to-dark luminance) we force
-  // all of them into the chip picker so he can tap the right one.
-  const HARD_COLOR_IDS = [
-    "11",  // Black
-    "120", // Dark Brown
-    "88",  // Reddish Brown
-    "8",   // Brown
-    "85",  // Dark Bluish Gray
-    "86",  // Light Bluish Gray (BL's new "gray")
-    "10",  // Dark Gray (old pre-2004)
-    "9",   // Light Gray (old pre-2004)
-    "69",  // Dark Tan
-    "2",   // Tan
-  ];
+  function singleScanCrop(box, w, h){
+    const keys = ["left","upper","right","lower","image_width","image_height","score"];
+    if (!box || keys.some(k => !Number.isFinite(box[k])) || box.score < .8 || box.score > 1 ||
+        box.image_width <= 0 || box.image_height <= 0 ||
+        Math.abs((box.image_width / box.image_height) / (w / h) - 1) > .05 ||
+        box.left < 0 || box.upper < 0 || box.right > box.image_width ||
+        box.lower > box.image_height || box.right <= box.left || box.lower <= box.upper) return null;
+    const l = box.left*w/box.image_width, r = box.right*w/box.image_width;
+    const t = box.upper*h/box.image_height, bt = box.lower*h/box.image_height;
+    if (r-l < 4 || bt-t < 4) return null;
+    const mx = (r-l)*.25, my = (bt-t)*.25;
+    const x = Math.max(0, Math.floor(l-mx)), y = Math.max(0, Math.floor(t-my));
+    return [x, y, Math.min(w, Math.ceil(r+mx))-x, Math.min(h, Math.ceil(bt+my))-y, [l-x,t-y,r-x,bt-y]];
+  }
+
+  async function samplePhotoRgb(fileOrBlob, box){
+    return new Promise(resolve=>{
+      const img=new Image(),url=URL.createObjectURL(fileOrBlob);
+      img.onload=()=>{
+        try{
+          const [x,y,w,h,focus] = singleScanCrop(box,img.naturalWidth,img.naturalHeight) || [0,0,img.naturalWidth,img.naturalHeight];
+          const scale=200/Math.max(w,h);
+          const cv=document.createElement('canvas');
+          cv.width=Math.max(1,Math.round(w*scale));
+          cv.height=Math.max(1,Math.round(h*scale));
+          const ctx=cv.getContext('2d'); ctx.drawImage(img,x,y,w,h,0,0,cv.width,cv.height);
+          const target=focus && focus.map((v,i)=>v*(i%2 ? cv.height/h : cv.width/w));
+          resolve(samplePiecePixels(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,target));
+        }catch(_){resolve(null);}finally{URL.revokeObjectURL(url);}
+      };
+      img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};
+      img.src=url;
+    });
+  }
 
   // Build a tight shortlist of BL color chips (max 5) for the picker.
   //
@@ -1953,11 +1942,8 @@
     }));
   }
 
-  // Per-part color-correction learning layer: when Dad taps a chip to
-  // override a color pick, remember it keyed by part ID. Future scans
-  // that land on the same part ID default to his most recent pick
-  // (unless the sampled pixel is strongly a DIFFERENT color — then we
-  // trust the sample and ignore the saved preference for this round).
+  // Keep Scan Many corrections as before. Scan Part never reuses a color
+  // by part ID, since the same part can be made in several colors.
   // Local-storage only; small; ~100 entries max.
   const COLOR_PREF_KEY = "pp_bl_color_pref_v1";
   const COLOR_PREF_MAX = 200;
@@ -1983,50 +1969,6 @@
       localStorage.setItem(COLOR_PREF_KEY, JSON.stringify(prefs));
     } catch(_){}
   }
-  function getColorPref(partId){
-    const prefs = loadColorPrefs();
-    return prefs[String(partId || "").toLowerCase()] || null;
-  }
-
-  // Dad tapped a color chip — swap the picked color, refresh the preview
-  // (updates BL thumbnail + highlights the new chip), re-fetch BOTH
-  // New + Used 6-mo prices for the new color, AND save his pick as a
-  // per-part preference so the next scan of this part defaults to it.
-  async function selectScanOneColor(colorId, colorName){
-    if (!SCAN_ONE || !SCAN_ONE.id) return;
-    SCAN_ONE.colorId = String(colorId);
-    SCAN_ONE.colorName = colorName;
-    // Learn Dad's correction for this part ID.
-    saveColorPref(SCAN_ONE.id, colorId, colorName);
-    // Mark the chosen chip as the auto-pick.
-    if (SCAN_ONE.colorChips){
-      SCAN_ONE.colorChips.forEach((c) => { c.auto = String(c.id) === String(colorId); });
-    }
-    // Clear old prices so the UI shows "..." instead of stale numbers while
-    // we fetch for the new color.
-    SCAN_ONE.priceN = 0;
-    SCAN_ONE.priceU = 0;
-    renderScanOne();
-    const dbg = document.getElementById("priceDebug");
-    if (dbg) dbg.textContent = "scan: color changed to " + colorName + " (" + colorId + ") — refetching prices...";
-    const isMinifig = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(SCAN_ONE.id);
-    const [pN, pU] = await Promise.all([
-      fetchBLPrice(SCAN_ONE.id, String(colorId), "N", isMinifig),
-      fetchBLPrice(SCAN_ONE.id, String(colorId), "U", isMinifig),
-    ]);
-    // If Dad tapped a DIFFERENT chip while this was in flight, don't
-    // overwrite whatever the newer click populated.
-    if (SCAN_ONE && String(SCAN_ONE.colorId) === String(colorId)){
-      SCAN_ONE.priceN = pN;
-      SCAN_ONE.priceU = pU;
-      renderScanOne();
-      if (dbg) dbg.textContent = "scan: " + SCAN_ONE.id + " — " + SCAN_ONE.name +
-        " | color: " + colorName + " (" + colorId + ")" +
-        " | N $" + (pN > 0 ? pN.toFixed(2) : "—") +
-        " | U $" + (pU > 0 ? pU.toFixed(2) : "—");
-    }
-  }
-
   async function fetchBLPrice(no, colorId, cond, isMinifig){
     const qs = "no=" + encodeURIComponent(no) +
                "&type=" + (isMinifig ? "M" : "P") +
@@ -2042,6 +1984,26 @@
     } catch(_){ return 0; }
   }
 
+  function pickSingleScanColor(rgb, colorMap, predictions){
+    if (!rgb || !colorMap) return null;
+    const ranked = rankBlColors(rgb, colorMap);
+    if (!ranked.length || ranked[0].dist > 29) return null;
+    const norm = name => String(name || "").toLowerCase().replace(/[\s_-]/g, "");
+    // Only use the recognition model as a near-tie breaker for this photo.
+    // The same catalog part exists in different colors; never reuse its last color.
+    const scores = c => Math.max(0, ...predictions.filter(p => p &&
+      ((p.id != null && String(p.id) === String(c.id)) ||
+       (p.name && norm(p.name) === norm(c.name))))
+      .map(p => Math.max(0, Math.min(1, Number(p.score) || 0))));
+    let best = ranked[0].color, metric = ranked[0].dist - 4*scores(best);
+    for (const {color, dist} of ranked.slice(1)){
+      if (dist - ranked[0].dist > 4) break;
+      const value = dist - 4*scores(color);
+      if (value < metric){ best = color; metric = value; }
+    }
+    return best;
+  }
+
   async function processSinglePhoto(fileOrBlob){
     const dbg = document.getElementById("priceDebug");
     if (dbg) dbg.textContent = "scan: uploading " + Math.round(fileOrBlob.size/1024) + " KB to Brickognize...";
@@ -2052,7 +2014,8 @@
       if (SCAN_ONE && SCAN_ONE.userPhotoUrl) URL.revokeObjectURL(SCAN_ONE.userPhotoUrl);
     } catch(_){}
     const userPhotoUrl = URL.createObjectURL(fileOrBlob);
-    SCAN_ONE = { userPhotoUrl, id: "", name: "scanning...", colorId: "", colorName: "", priceN: 0, priceU: 0 };
+    SCAN_ONE = { userPhotoUrl, id: "", name: "scanning...", colorId: "", colorName: "", priceN: 0, priceU: 0, ready: false };
+    const scan = SCAN_ONE;
     renderScanOne();
 
     const fd = new FormData();
@@ -2062,9 +2025,10 @@
     try {
       const r = await fetch("/employees/api/colors/scan", { method: "POST", body: fd, credentials: "include" });
       const text = await r.text();
+      if (SCAN_ONE !== scan) return;
       let j = null;
       try { j = JSON.parse(text); } catch(_){}
-      if (!r.ok || !j || !j.top){
+      if (!r.ok || !j || !j.top || !j.top.id){
         if (dbg) dbg.textContent = "scan: no part recognized (HTTP " + r.status + "). " + (j && j.error || text.slice(0, 100));
         SCAN_ONE.name = "not recognized — try again";
         renderScanOne();
@@ -2081,66 +2045,21 @@
       // NOTE: we no longer touch the yellow template fields from a scan —
       // Dad asked for scan→grid-row directly, no template middleman. The
       // template is still there for bulk/same-part listing workflows.
-      let colorBit = "", colorName = "", colorIdNum = "";
-      const bgColors = j.colors || [];
+      const predictions = Array.isArray(j.colors) ? j.colors : [];
       let colorMap = null;
       try { colorMap = await blColors(); } catch(_){}
-
-      // Pixel sampling for a 2nd opinion on color — fires in parallel to
-      // the BL colorMap load so it costs nothing in wall-clock.
-      const sampledRgb = await samplePhotoRgb(fileOrBlob);
-
-      // Pick the auto color: prefer reconcileColor (pixel + Brickognize
-      // blend) when we have both; else fall back to top Brickognize guess.
-      if (colorMap){
-        let autoPick = null;
-        if (sampledRgb && bgColors.length){
-          autoPick = reconcileColor(sampledRgb, colorMap, bgColors);
-        } else if (sampledRgb){
-          autoPick = closestBlColor(sampledRgb, colorMap);
-        } else if (bgColors.length){
-          const bgPick = bgColors[0];
-          const norm = (s) => String(s || "").toLowerCase().replace(/[\s\-_]/g, "");
-          const bgIdStr = String(bgPick.id || "");
-          const bgNameNorm = norm(bgPick.name);
-          autoPick = Object.values(colorMap).find((c) =>
-            String(c.id) === bgIdStr || norm(c.name) === bgNameNorm
-          ) || null;
-        }
-
-        // LEARNING LAYER: if Dad has corrected this part's color before,
-        // and the saved pick is Lab-close to our sample (within 25 ΔE —
-        // so a RED 3005 doesn't get overridden by a saved DARK-BROWN 3005),
-        // prefer his saved pick. The hard-color cluster is typically
-        // within 20-30 ΔE of each other, so this clamp is tight enough
-        // to only fire inside that neighborhood.
-        const pref = getColorPref(fixedId);
-        if (pref && pref.id && colorMap[pref.id]){
-          const prefColor = colorMap[pref.id];
-          let okToApply = false;
-          if (sampledRgb){
-            const sampleLab = rgb2lab(sampledRgb[0], sampledRgb[1], sampledRgb[2]);
-            const prefLab = rgb2lab(prefColor.r, prefColor.g, prefColor.b);
-            const dist = labDist(sampleLab, prefLab);
-            okToApply = dist < 25;
-          } else {
-            okToApply = true;  // no sample — just trust the learned pref
-          }
-          if (okToApply){
-            autoPick = prefColor;
-            colorBit = " | color: " + prefColor.name + " [learned]";
-          }
-        }
-
-        if (autoPick){
-          colorName = autoPick.name;
-          colorIdNum = String(autoPick.id);
-          if (!colorBit) colorBit = " | color: " + autoPick.name;
-        }
-        // Shortlist for the chip picker — Brickognize top 5 + Lab-nearest
-        // 5 + hard-color family when sample is dark/low-sat OR when the
-        // auto-pick is itself one of the hard colors.
-        SCAN_ONE.colorChips = buildColorShortlist(sampledRgb, bgColors, colorMap, colorIdNum);
+      if (SCAN_ONE !== scan) return;
+      const isMinifig = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(fixedId);
+      const sampledRgb = isMinifig ? null : await samplePhotoRgb(fileOrBlob, j.bbox);
+      if (SCAN_ONE !== scan) return;
+      const picked = pickSingleScanColor(sampledRgb, colorMap, predictions);
+      const colorName = picked ? picked.name : "";
+      const colorIdNum = picked ? String(picked.id) : "";
+      const colorBit = picked ? " | color: " + colorName : "";
+      if (!picked && !isMinifig){
+        scan.colorHint = !colorMap || !Object.keys(colorMap).length
+          ? "Color lookup is unavailable. Please try again."
+          : "Couldn’t read the color. Retake with one piece on a plain, contrasting surface.";
       }
 
       // Update the preview panel with what we know BEFORE the price fetches
@@ -2156,7 +2075,6 @@
 
       // Fetch BOTH New + Used 6-mo averages in parallel so Dad can see both,
       // and flipping Condition in the template swaps defPrice instantly.
-      const isMinifig = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(fixedId);
       const needsColor = !isMinifig;
       if (needsColor && !colorIdNum){
         if (dbg) dbg.textContent = "scan: " + fixedId + " — " + top.name + colorBit + " (no color id, skipping price)";
@@ -2166,14 +2084,17 @@
         fetchBLPrice(fixedId, colorIdNum, "N", isMinifig),
         fetchBLPrice(fixedId, colorIdNum, "U", isMinifig),
       ]);
+      if (SCAN_ONE !== scan || SCAN_ONE.colorId !== colorIdNum) return;
       SCAN_ONE.priceN = pN;
       SCAN_ONE.priceU = pU;
+      SCAN_ONE.ready = true;
       renderScanOne();
 
       if (dbg) dbg.textContent = "scan: " + fixedId + " — " + top.name + colorBit +
         " | N $" + (pN > 0 ? pN.toFixed(2) : "—") +
         " | U $" + (pU > 0 ? pU.toFixed(2) : "—");
     } catch (e) {
+      if (SCAN_ONE !== scan) return;
       if (dbg) dbg.textContent = "scan: network error — " + String(e);
       SCAN_ONE.name = "network error — try again";
       renderScanOne();
