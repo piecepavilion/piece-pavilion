@@ -11,7 +11,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
        Dad can tell at a glance which version he's looking at. -->
-  <meta name="pp-build" content="v2026-11-28-add-piece" />
+  <meta name="pp-build" content="v2026-11-28-piece-color" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -252,7 +252,7 @@
       <h1>BrickLink Bulk Add XML</h1>
     </div>
     <a class="back" href="/employees/">&larr; Back to staff</a>
-    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-28-add-piece</span>
+    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-28-piece-color</span>
   </div>
 
   <div class="wrap">
@@ -1804,6 +1804,93 @@
     return [0,1,2].map(c=>median(surface.map(i=>data[i*4+c])));
   }
 
+  // Separate the piece from textured backgrounds by its color, even when the
+  // cloth's highlights and shadows differ more in brightness than the plastic.
+  // Ignore isolated specks and color that continues out to the photo edges.
+  function sampleSingleScanChroma(data, width, height, focus){
+    const n = width * height;
+    const median = a => { a.sort((x,y)=>x-y); return a[a.length >> 1]; };
+    const u = new Float32Array(n), v = new Float32Array(n);
+    const borderU = [], borderV = [], rim = [];
+    const padX = width*.08, padY = height*.08;
+    for (let i=0; i<n; i++){
+      const p=i*4, x=i%width, y=Math.floor(i/width);
+      const r=data[p], g=data[p+1], b=data[p+2];
+      if (data[p+3]<128 || r+g+b<90) continue;
+      const den=r+g+b+50;
+      u[i]=255*(r-g)/den;
+      v[i]=255*(g-b)/den;
+      const inBox=focus && x>=focus[0] && x<=focus[2] && y>=focus[1] && y<=focus[3];
+      if (!inBox && (x<padX || x>=width-padX || y<padY || y>=height-padY)){
+        borderU.push(u[i]); borderV.push(v[i]); rim.push(i);
+      }
+    }
+    if (rim.length < n*.03) return null;
+    const bgU=median(borderU),bgV=median(borderV);
+    const d = i => Math.hypot(u[i]-bgU,v[i]-bgV);
+    const spread=rim.map(d).sort((a,b)=>a-b);
+    const gate=Math.max(13,spread[Math.floor(spread.length*.9)]+8);
+    const core=focus || [width*.12,height*.12,width*.88,height*.88];
+    const cx=(core[0]+core[2])/2,cy=(core[1]+core[3])/2;
+    const boxArea=(core[2]-core[0])*(core[3]-core[1]);
+    const seen=new Uint8Array(n), candidates=[];
+    const foreground = i => {
+      const p=i*4,r=data[p],g=data[p+1],b=data[p+2],sum=r+g+b;
+      return data[p+3]>=128 && sum>=90 && d(i)>=gate &&
+        Math.hypot(u[i],v[i])>=11 && Math.max(r,g,b)-Math.min(r,g,b)>=22;
+    };
+    for (let start=0;start<n;start++){
+      if(seen[start] || !foreground(start)) continue;
+      const q=[start]; seen[start]=1;
+      const corePixels=[];
+      let sx=0,sy=0,edges=0;
+      for(let k=0;k<q.length;k++){
+        const i=q[k],x=i%width,y=Math.floor(i/width);
+        sx+=x; sy+=y;
+        if(x<1 || x>=width-1 || y<1 || y>=height-1) edges++;
+        if(x>=core[0] && x<=core[2] && y>=core[1] && y<=core[3]) corePixels.push(i);
+        for(const j of [x>0?i-1:-1,x<width-1?i+1:-1,y>0?i-width:-1,y<height-1?i+width:-1]){
+          if(j<0 || seen[j]) continue;
+          // Do not join different colored objects merely because they touch.
+          if(foreground(j) && Math.hypot(u[i]-u[j],v[i]-v[j])<12){
+            q.push(j);seen[j]=1;
+          }
+        }
+      }
+      if (edges>2 || corePixels.length<Math.max(18,n*.003,boxArea*.022) ||
+          corePixels.length<q.length*(focus?.68:.85) || corePixels.length>boxArea*.96) continue;
+      const dx=(sx/q.length-cx)/Math.max(1,core[2]-core[0]);
+      const dy=(sy/q.length-cy)/Math.max(1,core[3]-core[1]);
+      const center=Math.hypot(dx,dy);
+      if(center>(focus?.39:.37)) continue;
+      const s=corePixels.length/(1+14*center*center);
+      candidates.push({pixels:corePixels,score:s});
+    }
+    candidates.sort((a,b)=>b.score-a.score);
+    if(!candidates.length) return null;
+    const pixels=candidates[0].pixels;
+    const mu=median(pixels.map(i=>u[i])),mv=median(pixels.map(i=>v[i]));
+    const surface=pixels.filter(i=>Math.hypot(u[i]-mu,v[i]-mv)<10);
+    if(surface.length<pixels.length*.55 || Math.hypot(mu-bgU,mv-bgV)<gate+3) return null;
+    if(candidates[1]?.score>candidates[0].score*.6){
+      const other=candidates[1].pixels;
+      if(Math.hypot(median(other.map(i=>u[i]))-mu,median(other.map(i=>v[i]))-mv)>14) return null;
+    }
+    return [0,1,2].map(c=>median(surface.map(i=>data[i*4+c])));
+  }
+
+  function sampleSingleScanSurface(data,width,height,focus){
+    const color=sampleSingleScanChroma(data,width,height,focus);
+    const general=samplePiecePixels(data,width,height,focus);
+    if (!color) return general;
+    if (!general) return color;
+    const c=rgb2lab(...color), g=rgb2lab(...general);
+    // Require a distinct color signal before overruling the brightness mask.
+    // Otherwise preserve the original sample, including true grays/black/white.
+    const chroma=Math.hypot(c[1],c[2]), other=Math.hypot(g[1],g[2]);
+    return chroma>=other+13 || Math.hypot(c[1]-g[1],c[2]-g[2])<=13 ? color : general;
+  }
+
   function singleScanCrop(box, w, h){
     const keys = ["left","upper","right","lower","image_width","image_height","score"];
     if (!box || keys.some(k => !Number.isFinite(box[k])) || box.score < .8 || box.score > 1 ||
@@ -1831,7 +1918,7 @@
           cv.height=Math.max(1,Math.round(h*scale));
           const ctx=cv.getContext('2d'); ctx.drawImage(img,x,y,w,h,0,0,cv.width,cv.height);
           const target=focus && focus.map((v,i)=>v*(i%2 ? cv.height/h : cv.width/w));
-          resolve(samplePiecePixels(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,target));
+          resolve(sampleSingleScanSurface(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,target));
         }catch(_){resolve(null);}finally{URL.revokeObjectURL(url);}
       };
       img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};
