@@ -11,7 +11,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
        Dad can tell at a glance which version he's looking at. -->
-  <meta name="pp-build" content="v2026-11-28-scan-part-color" />
+  <meta name="pp-build" content="v2026-11-28-add-piece" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -252,7 +252,7 @@
       <h1>BrickLink Bulk Add XML</h1>
     </div>
     <a class="back" href="/employees/">&larr; Back to staff</a>
-    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-04-vision-v25</span>
+    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-28-add-piece</span>
   </div>
 
   <div class="wrap">
@@ -346,10 +346,11 @@
                 <div><strong>ID:</strong> <code id="scanOneId" style="font-family:'JetBrains Mono','Consolas',monospace">—</code></div>
                 <div><strong>Color:</strong> <span id="scanOneColor">—</span></div>
                 <div id="scanOneColorHint" role="status" style="color:#854d0e;font-size:.78rem"></div>
-                <div style="margin-top:8px;color:#854d0e;font-size:.78rem">Tap one to drop a row on the grid below (Qty = 1). Fill Condition is already set, you just fill Remarks on the row if you want.</div>
+                <div id="scanOneAddHint" style="margin-top:8px;color:#854d0e;font-size:.78rem">Use Add Piece to copy the scanned part number and template defaults, leaving Color blank.</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                   <button class="btn" id="scanOneAddNewBtn" type="button" style="padding:12px 16px;font-size:.95rem;font-weight:700;background:#16a34a;color:#fff;border:none;border-radius:8px;cursor:pointer;min-width:160px">&#10133; Add as <u>New</u><br/><span id="scanOnePriceN" style="font-size:1.1rem">—</span></button>
                   <button class="btn" id="scanOneAddUsedBtn" type="button" style="padding:12px 16px;font-size:.95rem;font-weight:700;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer;min-width:160px">&#10133; Add as <u>Used</u><br/><span id="scanOnePriceU" style="font-size:1.1rem">—</span></button>
+                  <button class="btn" id="scanOneAddPieceBtn" type="button" disabled aria-describedby="scanOneAddHint" style="padding:12px 16px;font-size:.95rem;font-weight:700;background:#c2410c;color:#fff;border:none;border-radius:8px;min-width:132px">Add Piece</button>
                 </div>
                 <button class="btn ghost" id="scanOneClearBtn" type="button" style="margin-top:8px;padding:6px 12px;font-size:.78rem">Clear scan</button>
               </div>
@@ -1628,14 +1629,15 @@
   // QTY=1, PRICE (the chosen condition's 6-mo avg), and CONDITION.
   // Leaves REMARKS and DESCRIPTION blank — Dad fills those on the row
   // itself if he wants.
-  function addScanToGrid(cond){
+  function addScanToGrid(cond, manualColor = false){
     if (!SCAN_ONE || !SCAN_ONE.id){
       gridMsg("warn", "Scan a part first.");
       setTimeout(() => { GRID_MSG.className = "msg hidden"; }, 2400);
       return;
     }
-    if (!SCAN_ONE.ready) return;
-    const price = (cond === "U") ? SCAN_ONE.priceU : SCAN_ONE.priceN;
+    if (!manualColor && !SCAN_ONE.ready) return;
+    const price = manualColor ? 0 : (cond === "U" ? SCAN_ONE.priceU : SCAN_ONE.priceN);
+    if (manualColor) snapshotGrid();
 
     // Find first row with a blank Part ID, or add a new one.
     let target = null;
@@ -1653,14 +1655,15 @@
       if (el) el.value = v;
     };
     set("ITEMID", SCAN_ONE.id);
-    set("COLOR", SCAN_ONE.colorName || "");
+    set("COLOR", manualColor ? "" : (SCAN_ONE.colorName || ""));
     // Qty: respect template if Dad set one (e.g. he's listing multiples), else 1.
     const defQty = (document.getElementById("defQty").value || "").trim();
-    set("QTY", defQty || "1");
-    set("CONDITION", cond);
+    set("QTY", manualColor ? defQty : (defQty || "1"));
+    set("CONDITION", manualColor ? document.getElementById("defCondition").value : cond);
     clearTimeout(ROW_TIMERS.get(target));
-    set("PRICE", "");
-    target.dataset.priceManual = "0";
+    const templatePrice = manualColor ? (document.getElementById("defPrice").value || "").trim() : "";
+    set("PRICE", templatePrice);
+    target.dataset.priceManual = templatePrice ? "1" : "0";
     if (price > 0){
       set("PRICE", price.toFixed(2));
       // Mark the price as came-from-scan so autoPriceRow doesn't overwrite.
@@ -1671,9 +1674,9 @@
     // it auto-stamps on every subsequent scan. Same for a shared public
     // description.
     const defDesc = (document.getElementById("defDescription").value || "").trim();
-    if (defDesc) set("DESCRIPTION", defDesc);
+    if (manualColor || defDesc) set("DESCRIPTION", defDesc);
     const defRem = (document.getElementById("defRemarks").value || "").trim();
-    if (defRem) set("REMARKS", defRem);
+    if (manualColor || defRem) set("REMARKS", defRem);
     flagRow(target);
     recountGrid();
     saveGrid();
@@ -1684,16 +1687,20 @@
     if (defRem) stampedBits.push('Remarks "' + defRem + '"');
     if (defDesc) stampedBits.push('Desc "' + defDesc + '"');
     const stampMsg = stampedBits.length ? " — stamped " + stampedBits.join(" + ") : "";
-    gridMsg("ok", "Added " + SCAN_ONE.id + " to row " + (Array.from(GRID_BODY.children).indexOf(target) + 1) + " as " + (cond === "U" ? "Used" : "New") + (price > 0 ? " @ $" + price.toFixed(2) : "") + stampMsg + ". Scan the next one.");
+    const rowMsg = "Added " + SCAN_ONE.id + " to row " + (Array.from(GRID_BODY.children).indexOf(target) + 1);
+    gridMsg("ok", manualColor ? rowMsg + ". Enter the color in the grid." :
+      rowMsg + " as " + (cond === "U" ? "Used" : "New") + (price > 0 ? " @ $" + price.toFixed(2) : "") + stampMsg + ". Scan the next one.");
     setTimeout(() => { GRID_MSG.className = "msg hidden"; }, 4000);
 
     // Clear preview so the next scan starts clean.
     try { if (SCAN_ONE.userPhotoUrl) URL.revokeObjectURL(SCAN_ONE.userPhotoUrl); } catch(_){}
     SCAN_ONE = null;
     renderScanOne();
+    if (manualColor) target.querySelector('[data-k="COLOR"]').focus({preventScroll:true});
   }
   document.getElementById("scanOneAddNewBtn").addEventListener("click", () => addScanToGrid("N"));
   document.getElementById("scanOneAddUsedBtn").addEventListener("click", () => addScanToGrid("U"));
+  document.getElementById("scanOneAddPieceBtn").addEventListener("click", () => addScanToGrid("", true));
 
   // Last successful single-scan result — keeps the N/U prices so flipping
   // the Condition dropdown in the template swaps defPrice instantly without
@@ -1716,6 +1723,7 @@
     document.getElementById("scanOneColorHint").textContent = s.colorHint || "";
     document.getElementById("scanOneAddNewBtn").disabled = !s.ready;
     document.getElementById("scanOneAddUsedBtn").disabled = !s.ready;
+    document.getElementById("scanOneAddPieceBtn").disabled = !s.id;
     const userImg = document.getElementById("scanOneUserImg");
     if (s.userPhotoUrl) userImg.src = s.userPhotoUrl;
     const blImg = document.getElementById("scanOneBLImg");
@@ -2045,6 +2053,10 @@
       // NOTE: we no longer touch the yellow template fields from a scan —
       // Dad asked for scan→grid-row directly, no template middleman. The
       // template is still there for bulk/same-part listing workflows.
+      if (SCAN_ONE !== scan) return;
+      scan.id = fixedId;
+      scan.name = top.name || "";
+      renderScanOne(); // Add Piece is usable without waiting for color or prices.
       const predictions = Array.isArray(j.colors) ? j.colors : [];
       let colorMap = null;
       try { colorMap = await blColors(); } catch(_){}
@@ -2058,8 +2070,8 @@
       const colorBit = picked ? " | color: " + colorName : "";
       if (!picked && !isMinifig){
         scan.colorHint = !colorMap || !Object.keys(colorMap).length
-          ? "Color lookup is unavailable. Please try again."
-          : "Couldn’t read the color. Retake with one piece on a plain, contrasting surface.";
+          ? "Color lookup is unavailable. Use Add Piece to enter the color yourself."
+          : "Couldn’t read the color. Retake the photo or use Add Piece to enter the color yourself.";
       }
 
       // Update the preview panel with what we know BEFORE the price fetches
