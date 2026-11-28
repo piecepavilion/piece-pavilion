@@ -11,7 +11,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
        Dad can tell at a glance which version he's looking at. -->
-  <meta name="pp-build" content="v2026-11-28-piece-color" />
+  <meta name="pp-build" content="v2026-11-28-catalog-preview" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -252,7 +252,7 @@
       <h1>BrickLink Bulk Add XML</h1>
     </div>
     <a class="back" href="/employees/">&larr; Back to staff</a>
-    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-28-piece-color</span>
+    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-28-catalog-preview</span>
   </div>
 
   <div class="wrap">
@@ -339,7 +339,11 @@
               </div>
               <div style="flex:1 1 180px;min-width:150px">
                 <div style="font-size:.72rem;font-weight:800;color:#854d0e;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px">BrickLink catalog</div>
-                <img id="scanOneBLImg" alt="bricklink catalog" style="width:100%;max-width:220px;aspect-ratio:1/1;object-fit:contain;background:#fff;border:1px solid #e7e5e4;border-radius:8px"/>
+                <a id="scanOneBLOpenImg" target="_blank" rel="noopener" aria-label="Open full-size reference image" hidden>
+                  <img id="scanOneBLImg" alt="" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;max-width:220px;aspect-ratio:1/1;object-fit:contain;background:#fff;border:1px solid #e7e5e4;border-radius:8px"/>
+                </a>
+                <div id="scanOneBLImageNote" role="status" style="font-size:.75rem;color:#625745;margin-top:4px"></div>
+                <a id="scanOneBLLink" target="_blank" rel="noopener" style="font-size:.75rem;text-decoration:underline" hidden>Open BrickLink catalog</a>
               </div>
               <div style="flex:2 1 260px;min-width:200px;font-size:.88rem;line-height:1.55">
                 <div><strong>Part:</strong> <span id="scanOneName">—</span></div>
@@ -1726,16 +1730,83 @@
     document.getElementById("scanOneAddPieceBtn").disabled = !s.id;
     const userImg = document.getElementById("scanOneUserImg");
     if (s.userPhotoUrl) userImg.src = s.userPhotoUrl;
-    const blImg = document.getElementById("scanOneBLImg");
-    // BL thumbnail: /PN/{color_id}/{item}.png — if no color (minifig/set),
-    // falls back to /PN/0/{item}.png which BL still serves.
-    if (s.id){
-      const cid = s.colorId || "0";
-      blImg.src = "https://img.bricklink.com/ItemImage/PN/" + cid + "/" + encodeURIComponent(s.id) + ".png";
-      blImg.onerror = () => { blImg.onerror = null; blImg.src = "https://img.bricklink.com/ItemImage/PN/0/" + encodeURIComponent(s.id) + ".png"; };
+    renderScanOneReference(s);
+  }
+
+  function scanOneReferenceCandidates(s){
+    if (!s.id) return [];
+    const id=encodeURIComponent(s.id), host="https://img.bricklink.com/";
+    const minifig = /^(minifig|M)$/i.test(s.itemType || "");
+    const candidates=[];
+    if (minifig){
+      candidates.push([host+"ItemImage/MN/0/"+id+".png","BrickLink catalog image"],
+                      [host+"ML/"+id+".jpg","BrickLink catalog image"]);
     } else {
-      blImg.removeAttribute("src");
+      // Uncolored parts often have no PN/0 entry. Try the actual catalog
+      // thumbnail and its known display color, not another PN/0 request.
+      if (/^[1-9]\d*$/.test(s.colorId || "")) candidates.push([
+        host+"ItemImage/PN/"+s.colorId+"/"+id+".png","BrickLink image for detected color"]);
+      candidates.push([host+"PL/"+id+".jpg","BrickLink reference image (color may differ)"]);
+      if (/^[1-9]\d*$/.test(String(s.catalogColor || ""))) candidates.push([
+        host+"ItemImage/PN/"+s.catalogColor+"/"+id+".png","BrickLink reference image (color may differ)"]);
     }
+    // Keep provider thumbnails on the recognition service's public static
+    // host, and only use a thumbnail that corresponds to this exact part ID.
+    try {
+      const u=new URL(s.referenceUrl || "");
+      const direct=u.protocol==="https:" && u.hostname==="storage.googleapis.com" &&
+        !u.username && !u.password && !u.port && u.pathname.startsWith("/brickognize-static/thumbnails/");
+      if (direct && u.pathname.split("/").slice(-2,-1)[0]===s.id.toLowerCase() &&
+          /\.(webp|png|jpe?g)$/i.test(u.pathname)){
+        candidates.push([u.href,"Brickognize shape reference (color may differ)"]);
+      }
+    } catch(_){}
+    const seen=new Set();
+    return candidates.filter(([url])=>!seen.has(url)&&seen.add(url));
+  }
+
+  function renderScanOneReference(s){
+    const img=document.getElementById("scanOneBLImg");
+    const open=document.getElementById("scanOneBLOpenImg");
+    const link=document.getElementById("scanOneBLLink");
+    const note=document.getElementById("scanOneBLImageNote");
+    const candidates=scanOneReferenceCandidates(s);
+    const key=candidates.map(([url])=>url).join("|");
+    if (s.referenceKey===key) return;
+    s.referenceKey=key;
+    img.onload=img.onerror=null;
+    img.removeAttribute("src");
+    open.hidden=true;
+    link.hidden=!s.id;
+    note.textContent=s.id?"Loading reference image…":"Waiting for part match…";
+    if (!s.id) return;
+    const minifig=/^(minifig|M)$/i.test(s.itemType || "");
+    link.href="https://www.bricklink.com/v2/catalog/catalogitem.page?"+(minifig?"M=":"P=")+encodeURIComponent(s.id);
+    img.alt=(s.name || s.id)+" catalog reference";
+    let attempt=0;
+    const stillCurrent=()=>SCAN_ONE===s && s.referenceKey===key;
+    const next=()=>{
+      if (!stillCurrent()) return;
+      const candidate=candidates[attempt++];
+      if (!candidate){
+        img.onload=img.onerror=null;
+        img.removeAttribute("src");
+        note.textContent="Reference image unavailable. Open BrickLink to see the part.";
+        return;
+      }
+      const [url,caption]=candidate;
+      img.onerror=next;
+      img.onload=()=>{
+        if (!stillCurrent()) return;
+        if (img.naturalWidth<12 || img.naturalHeight<12){ next(); return; }
+        img.onload=img.onerror=null;
+        open.href=url;
+        open.hidden=false;
+        note.textContent=caption;
+      };
+      img.src=url;
+    };
+    next();
   }
 
   // Measure the isolated piece rather than the surrounding tabletop.
@@ -2143,6 +2214,9 @@
       if (SCAN_ONE !== scan) return;
       scan.id = fixedId;
       scan.name = top.name || "";
+      scan.catalogColor = BL_PART_IMAGE_COLORS.get(String(fixedId).toLowerCase());
+      scan.referenceUrl = top.img_url || "";
+      scan.itemType = top.type || "";
       renderScanOne(); // Add Piece is usable without waiting for color or prices.
       const predictions = Array.isArray(j.colors) ? j.colors : [];
       let colorMap = null;
@@ -2204,6 +2278,7 @@
   // Used to fix Brickognize's occasional false variants (e.g. '3811A' when
   // only '3811' is a real BL part).
   let BL_PARTS_SET = null, BL_PARTS_SET_P = null;
+  const BL_PART_IMAGE_COLORS = new Map();
   async function blPartsSet(){
     if (BL_PARTS_SET) return BL_PARTS_SET;
     if (!BL_PARTS_SET_P){
@@ -2211,7 +2286,12 @@
         .then((r) => r.ok ? r.json() : [])
         .then((arr) => {
           const s = new Set();
-          (arr || []).forEach((p) => { if (p && p.no) s.add(p.no.toLowerCase()); });
+          (arr || []).forEach((p) => {
+            if (!p || !p.no) return;
+            const no=p.no.toLowerCase();
+            s.add(no);
+            if (p.img_c > 0) BL_PART_IMAGE_COLORS.set(no,p.img_c);
+          });
           BL_PARTS_SET = s;
           return s;
         }).catch(() => new Set());
