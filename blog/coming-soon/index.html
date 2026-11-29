@@ -28,7 +28,7 @@
 <section id="features" aria-label="Featured sets" hidden></section>
 <div id="results"></div>
 <noscript>Turn on JavaScript to browse the calendar, or <a href="https://www.lego.com/en-us/categories/coming-soon">see upcoming sets on LEGO.com</a>.</noscript>
-<p class="foot">Next 60 days first, with later announced dates listed separately. Sets stay visible for 60 days after release. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
+<p class="foot">Upcoming sets are listed by release date. Sets stay visible for 60 days after release. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
 </main>
 <script>
 (() => {
@@ -36,7 +36,6 @@ const el=(tag,content,cls)=>{const n=document.createElement(tag);if(content)n.te
 const dateFmt=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
 const today = new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"America/New_York"}).formatToParts(new Date()).filter(x=>x.type!=="literal").reduce((a,x)=>({...a,[x.type]:x.value}),{});
 const first=today.year+"-"+today.month+"-"+today.day;
-const last=new Date(Date.parse(first)+60*86400000).toISOString().slice(0,10);
 const cutoff=new Date(Date.parse(first)-60*86400000).toISOString().slice(0,10);
 const visibleGift=i=>!i.date || (i.end||i.date)>=first;
 const showDate=d=>dateFmt.format(new Date(d+"T00:00:00Z"));
@@ -164,15 +163,9 @@ function render(){
       cards.append(card(i));
     }
   };
-  const coming=list.filter(i=>!i.date||(i.date>first&&i.date<=last)), later=list.filter(i=>i.date>last);
+  const coming=list.filter(i=>!i.date||i.date>first);
   appendCards(results,coming);
-  if(!coming.length)results.append(el("p","No matching upcoming sets in the next 60 days.","meta"));
-  if(later.length){
-    const details=el("details"), heading=el("summary","Later releases ("+later.length+")");
-    heading.style.cssText="font-weight:750;margin:18px 0 8px;cursor:pointer";
-    details.open=!!q||!!theme.value;
-    details.append(heading); appendCards(details,later);results.append(details);
-  }
+  if(!coming.length)results.append(el("p","No matching upcoming sets.","meta"));
   const recent=[...list.filter(i=>i.date&&i.date<=first),...items.filter(i=>i.kind==="gwp"&&!visibleGift(i)&&match(i)).map(i=>({...i,date:i.end||i.date}))].sort((a,b)=>b.date.localeCompare(a.date)||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   if(recent.length){
     const past=el("section");
