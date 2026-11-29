@@ -11,7 +11,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
        Dad can tell at a glance which version he's looking at. -->
-  <meta name="pp-build" content="v2026-11-29-simple-xml-folders" />
+  <meta name="pp-build" content="v2026-11-29-xml-arrow-keys" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -270,7 +270,7 @@
       <h1>BrickLink Bulk Add XML</h1>
     </div>
     <a class="back" href="/employees/">&larr; Back to staff</a>
-    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-29-xml-folders</span>
+    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-29-xml-arrows</span>
   </div>
 
   <div class="wrap">
@@ -293,7 +293,7 @@
         <h2><span class="step">1</span> Fill in the rows</h2>
         <p style="color:var(--mid);font-size:.9rem;margin-bottom:12px">
           One part per row. <strong>Part ID</strong>, <strong>Color</strong>, <strong>Qty</strong>, and <strong>Price</strong> are required;
-          Remarks and Description are optional. Press <kbd>Tab</kbd> to move across, <kbd>Enter</kbd> to drop a row.
+          Remarks and Description are optional. Use the arrow keys to move between cells. Press <kbd>Tab</kbd> to move across, <kbd>Enter</kbd> to drop a row.
           Everything auto-saves to this browser.
         </p>
 
@@ -1267,6 +1267,25 @@
         recountGrid(); saveGridDebounced(); flagRow(tr);
       });
       el.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.defaultPrevented) return;
+        if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey &&
+            ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
+          const cell = el.closest("td");
+          const row = cell?.closest("tr");
+          if (!row || row.parentElement !== GRID_BODY) return;
+          let dest;
+          if (e.key === "ArrowUp" || e.key === "ArrowDown"){
+            const sibling = e.key === "ArrowUp" ? row.previousElementSibling : row.nextElementSibling;
+            dest = sibling?.cells[cell.cellIndex];
+          } else {
+            dest = e.key === "ArrowLeft" ? cell.previousElementSibling : cell.nextElementSibling;
+          }
+          // Grid arrows do not wrap or enter the row-number/delete columns.
+          // Modified arrows keep their native text and selection shortcuts.
+          e.preventDefault();
+          dest?.querySelector("[data-k]:not(:disabled)")?.focus();
+          return;
+        }
         if (e.key === "Enter" && !e.shiftKey && el.tagName !== "TEXTAREA"){
           e.preventDefault();
           const tr = el.closest("tr");
