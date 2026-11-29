@@ -863,6 +863,8 @@
           const fields = [
             [d.firstName || d.lastName ? 'First name' : 'Recipient',d.firstName || (!d.lastName && d.fullName)],
             ['Last name',d.lastName],
+            ['Order number',d.orderId],
+            ['Email',d.email],
             ['Address',address],
             ['City',d.city],
             ['State',d.state],
