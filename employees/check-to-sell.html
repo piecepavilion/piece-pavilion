@@ -97,11 +97,9 @@
 <div id="colorWrap" hidden><label for="partColor">Piece color</label><select id="partColor"></select></div>
 <section id="fullPartOut" aria-labelledby="fullPartOutTitle" hidden>
 <h3 id="fullPartOutTitle">Full set part-out</h3>
-<p class="helper">Every regular piece in the BrickLink inventory, at its exact color and quantity, plus the minifigures counted whole. Uses six-month sold averages, before fees and shipping.</p>
+<p class="helper">Includes all regular parts, whole minifigures, instructions, sticker sheets, and spare parts listed by BrickLink. The box is excluded. Uses six-month sold averages, before fees and shipping.</p>
 <div class="row">
 <label>Condition <select id="partOutCond"><option value="N">New</option><option value="U">Used</option></select></label>
-<label><input id="partOutExtras" type="checkbox"> Include spare pieces</label>
-<label><input id="partOutPack" type="checkbox"> Include box and instructions</label>
 </div>
 <div class="row"><button class="primary" id="calcPartOut" type="button">Calculate full part-out</button></div>
 <strong id="partOutTotal" hidden></strong>
@@ -677,7 +675,7 @@ function resetPartOut(){
   $("partOutTotal").textContent="";
   $("partOutStatus").textContent="";
 }
-for(const id of ["partOutCond","partOutExtras","partOutPack"]){
+for(const id of ["partOutCond"]){
   $(id).addEventListener("change",resetPartOut);
 }
 $("calcPartOut").addEventListener("click",async ()=>{
@@ -686,7 +684,7 @@ $("calcPartOut").addEventListener("click",async ()=>{
   const run=partOutRun=new AbortController();
   const condition=$("partOutCond").value;
   const params=new URLSearchParams({no:item.id,condition,
-    extras:$("partOutExtras").checked?"1":"0",packaging:$("partOutPack").checked?"1":"0"});
+    extras:"1",instructions:"1",box:"0"});
   $("calcPartOut").disabled=true;
   $("partOutTotal").hidden=true;
   $("partOutStatus").textContent="Loading the full BrickLink inventory…";
@@ -711,7 +709,7 @@ $("calcPartOut").addEventListener("click",async ()=>{
       ({manifest:stamp,totalLots,totalUnits,next}=data);
       last=data.checked;
       ticks+=data.ticks; pricedLots+=data.pricedLots; pricedUnits+=data.pricedUnits; noSales+=data.noSales; failed+=data.failed;
-      $("partOutStatus").textContent="Checked "+last.toLocaleString()+" of "+totalLots.toLocaleString()+" part and minifigure lots…";
+      $("partOutStatus").textContent="Checked "+last.toLocaleString()+" of "+totalLots.toLocaleString()+" inventory lots…";
     }while(next!==null);
     if(!pricedLots){
       $("partOutStatus").textContent=failed?"Couldn’t verify sold prices. Try again.":"No six-month sold prices were found for these contents.";
