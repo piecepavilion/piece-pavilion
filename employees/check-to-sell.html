@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="pp-build" content="v2026-11-29-check-to-sell">
+<meta name="pp-build" content="v2026-11-29-check-to-sell-part-prices">
 <meta name="theme-color" content="#201619">
 <title>Check to Sell · Piece Pavilion Staff</title>
 <link rel="icon" href="/favicon.svg">
@@ -95,7 +95,7 @@
 <div class="price"><span class="label">New</span><strong id="newPrice">…</strong><p class="helper" id="newNote"></p></div>
 <div class="price"><span class="label">Used</span><strong id="usedPrice">…</strong><p class="helper" id="usedNote"></p></div>
 </div>
-<p class="helper">Per item, before fees or shipping. A guide, not a guaranteed sale price.</p>
+<p class="helper" id="priceHelp">Per item, before fees or shipping. A guide, not a guaranteed sale price.</p>
 <div class="row actions"><button id="addItem" class="primary" type="button">Add to Collection</button><a id="catalogLink" class="button" target="_blank" rel="noopener noreferrer">Open on BrickLink</a></div>
 <p id="addFeedback" role="status"></p>
 </div></div>
@@ -566,6 +566,9 @@ function showItem(item, focus){
   $("catalogLink").href = bricklinkUrl(item);
   $("addFeedback").textContent = "";
   $("colorWrap").hidden = item.type !== "P";
+  $("priceHelp").textContent = item.type === "P"
+    ? "USD per piece for the selected color, before fees and shipping. Qty average gives larger orders more weight."
+    : "Per item, before fees or shipping. A guide, not a guaranteed sale price.";
   if (item.type === "P"){
     const select = $("partColor");
     select.replaceChildren(new Option("Choose a BrickLink color",""));
@@ -604,6 +607,24 @@ function currency(value, code){
     if (value >0 && value<.0001) return "< "+formatter.format(.0001);
     return formatter.format(value);
   }catch(_){return Number(value).toFixed(2)+(code ? " "+code : "");}
+}
+// Parts are often sold in large lots, so BrickLink’s ordinary and
+// quantity-weighted averages can diverge materially. Match BrickLink’s
+// Avg Price column on the main line and keep the by-quantity comparison.
+function partSoldPrice(data){
+  const positive = value => Number.isFinite(Number(value)) && Number(value)>0 ? Number(value) : 0;
+  if (data.source === "sold-capped-at-new") {
+    return {actual:0,weighted:positive(data.fallback?.capped_from)};
+  }
+  return data.source === "sold" ? {actual:positive(data.avg_price),weighted:positive(data.qty_avg_price)}
+    : {actual:0,weighted:0};
+}
+function partCurrency(amount, code){
+  try{
+    const fmt = new Intl.NumberFormat("en-US",{style:"currency",currency:code || "USD",
+      maximumFractionDigits:amount<1 ? 4 : 2});
+    return amount>0 && amount<.0001 ? "< "+fmt.format(.0001) : fmt.format(amount);
+  }catch(_){return currency(amount,code);}
 }
 async function requestJson(paths, options){
   let response;
@@ -645,11 +666,21 @@ async function getPrices(item){
       if (request.signal.aborted || activeItem !== item) return;
       // Older Staff responses may substitute live asking prices or a used
       // estimate. Keep those out of a card labeled actual six-month sales.
-      const value = unitPrice(data);
       const sold = Math.max(0,Math.floor(Number(data.sold_qty) || 0));
-      showPrice(kind,value > 0 ? currency(value,data.currency) : "No sold data",
-        value > 0 && sold > 0 ? sold.toLocaleString("en-US")+" "+(sold===1?"item":"items")+" sold" :
-        value > 0 ? "" : "No sale average for this condition.");
+      const soldCount = sold>0 ? sold.toLocaleString("en-US")+" "+(sold===1?"item":"items")+" sold" : "";
+      if(item.type==="P"){
+        const {actual,weighted}=partSoldPrice(data);
+        const value=actual || weighted;
+        const detail=actual && weighted
+          ? "Qty average "+partCurrency(weighted,data.currency)
+          : value ? (actual?"Avg Price":"Qty average") : "";
+        const note=[detail,value?soldCount:""].filter(Boolean).join(" · ");
+        showPrice(kind,value?partCurrency(value,data.currency):"No sold data",note || "No sale average for this condition.");
+      }else{
+        const value = unitPrice(data);
+        showPrice(kind,value > 0 ? currency(value,data.currency) : "No sold data",
+          value > 0 ? soldCount : "No sale average for this condition.");
+      }
       if (item.type === "S" && !item.name && typeof data.name === "string" && data.name.trim()){
         item.name = data.name.slice(0,180);
         $("itemTitle").textContent = item.name;
