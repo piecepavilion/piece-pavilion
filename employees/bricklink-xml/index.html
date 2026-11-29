@@ -11,7 +11,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
        Dad can tell at a glance which version he's looking at. -->
-  <meta name="pp-build" content="v2026-11-28-catalog-preview" />
+  <meta name="pp-build" content="v2026-11-29-saved-xml-folders" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -163,6 +163,29 @@
     @media(max-width:620px){.snippets-panel{width:calc(100vw - 28px);right:14px}}
 
     @media(max-width:620px){.topbar{padding:14px 16px}.topbar h1{font-size:1.1rem}.wrap{padding:20px 14px 40px}.card{padding:16px}}
+    .xml-folders [hidden], #xmlFolderDialog [hidden]{display:none!important}
+    .xml-library-note{font-size:.88rem;color:var(--slate);margin-bottom:12px;line-height:1.4}
+    .xml-library-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px}
+    .xml-library-layout>section{min-width:0}
+    .xml-library-layout h3{margin-bottom:8px;font-size:1rem;overflow-wrap:anywhere}
+    .xml-library-list{list-style:none;display:grid;gap:6px;max-height:21rem;overflow:auto}
+    .xml-library-item{width:100%;text-align:left;min-height:44px;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+    .xml-library-item[aria-pressed="true"]{border-color:#235f85;background:#eef7ff}
+    .xml-library-item small{display:block;font-weight:600;color:var(--slate);margin-top:1px}
+    .xml-library-table{overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:8px}
+    .xml-library-table table{border-collapse:collapse;width:100%;font-size:.84rem}
+    .xml-library-table :is(th,td){border-bottom:1px solid var(--line);padding:8px 9px;text-align:left;overflow-wrap:anywhere}
+    .xml-library-table th{position:sticky;top:0;background:#f1f4f8;white-space:nowrap}
+    .xml-library-table tr:nth-child(even){background:#fafbfd}
+    #savedBatchPreview{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+    #savedBatchTitle{font-size:1.12rem;margin:0 0 5px;overflow-wrap:anywhere}
+    #savedBatchXml{min-height:110px;margin-top:7px}
+    #xmlFolderDialog{position:fixed;margin:auto;max-width:calc(100% - 24px);width:440px;max-height:calc(100% - 24px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+    #xmlFolderDialog::backdrop{background:rgba(21,21,31,.56)}
+    #xmlFolderDialog h2{font-size:1.2rem;margin-bottom:6px}
+    #xmlFolderDialog label{display:block;font-weight:800;margin:10px 0 4px}
+    #xmlFolderDialog input,#xmlFolderDialog select{display:block;width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:1rem}
+    @media(max-width:560px){.xml-library-layout{grid-template-columns:minmax(0,1fr);gap:12px}.xml-library-list{max-height:14rem}}
   </style>
 </head>
 <body>
@@ -439,6 +462,7 @@
         <button class="btn copy" id="copyBtn" disabled>&#128203; Copy to clipboard</button>
         <button class="btn ghost" id="downloadBtn" disabled>&darr; Download .xml</button>
         <button class="btn ghost" id="clearOutBtn" type="button">Clear output</button>
+        <button class="btn ghost" id="putFolderBtn" type="button" disabled>Put in Folder</button>
       </div>
       <div class="stats" id="stats" style="display:none">
         <span class="stat">Items <strong id="statItems">0</strong></span>
@@ -447,6 +471,57 @@
       </div>
       <div id="outMsg" class="msg hidden"></div>
     </div>
+
+    <section id="xmlSavedFolders" class="card xml-folders" aria-labelledby="xmlSavedFoldersTitle">
+      <h2 id="xmlSavedFoldersTitle">Saved XML Folders</h2>
+      <p class="xml-library-note">Saved in this browser on this device. Saving a batch does not upload it to BrickLink or change your current grid.</p>
+      <p id="xmlFolderStatus" class="xml-library-note" role="status"></p>
+      <div class="xml-library-layout">
+        <section aria-labelledby="xmlFolderListTitle">
+          <h3 id="xmlFolderListTitle">Folders</h3>
+          <ul class="xml-library-list" id="xmlFolderList"></ul>
+        </section>
+        <section id="xmlFolderBatches" aria-labelledby="xmlBatchListTitle" hidden>
+          <h3 id="xmlBatchListTitle"></h3>
+          <ul class="xml-library-list" id="xmlBatchList"></ul>
+        </section>
+      </div>
+      <section id="savedBatchPreview" aria-labelledby="savedBatchTitle" hidden>
+        <h3 id="savedBatchTitle" tabindex="-1"></h3>
+        <p id="savedBatchSummary" class="xml-library-note"></p>
+        <div class="xml-library-table" tabindex="0" role="region" aria-label="Saved batch rows">
+          <table aria-label="Saved batch preview"><thead><tr>
+            <th scope="col">Item ID</th><th scope="col">Color</th><th scope="col">Qty</th>
+            <th scope="col">Price</th><th scope="col">Condition</th><th scope="col">Description</th><th scope="col">Remarks</th>
+          </tr></thead><tbody id="savedBatchRows"></tbody></table>
+        </div>
+        <div class="row"><button class="btn copy" id="copySavedBatch" type="button">Copy to clipboard</button></div>
+        <p id="savedBatchCopyStatus" class="xml-library-note" role="status"></p>
+        <details id="savedRawXml"><summary>View raw XML</summary>
+          <textarea id="savedBatchXml" aria-label="Saved XML" readonly></textarea>
+        </details>
+      </section>
+    </section>
+
+    <dialog id="xmlFolderDialog" aria-labelledby="xmlFolderDialogTitle">
+      <form id="xmlFolderForm">
+        <h2 id="xmlFolderDialogTitle">Put in Folder</h2>
+        <p id="xmlSaveSummary" class="xml-library-note"></p>
+        <label for="xmlFolderChoice">Folder</label>
+        <select id="xmlFolderChoice" required></select>
+        <div id="xmlNewFolderFields">
+          <label for="xmlNewFolder">New folder name <small>(optional)</small></label>
+          <input id="xmlNewFolder" maxlength="80" placeholder="Defaults to the date">
+        </div>
+        <label for="xmlBatchDate">Date</label>
+        <input id="xmlBatchDate" type="date" required>
+        <label for="xmlBatchName">Batch name <small>(optional)</small></label>
+        <input id="xmlBatchName" maxlength="100" placeholder="Defaults to the date and time">
+        <p id="xmlSaveError" class="msg hidden" role="alert"></p>
+        <div class="row"><button class="btn" type="submit" id="saveXmlBatch">Save batch</button>
+          <button class="btn ghost" type="button" id="cancelXmlSave">Cancel</button></div>
+      </form>
+    </dialog>
 
     <details>
       <summary>Required fields &amp; valid values (click to expand)</summary>
@@ -775,7 +850,15 @@
   const $ = (s) => document.querySelector(s);
   const inEl = $("#in"), outEl = $("#out");
   const inMsg = $("#inMsg"), outMsg = $("#outMsg");
-  const copyBtn = $("#copyBtn"), dlBtn = $("#downloadBtn");
+  const copyBtn = $("#copyBtn"), dlBtn = $("#downloadBtn"), putFolderBtn = $("#putFolderBtn");
+  let readyXml = "";
+  function clearXmlOutput(){
+    readyXml = "";
+    outEl.value = "";
+    putFolderBtn.disabled = copyBtn.disabled = dlBtn.disabled = true;
+    $("#stats").style.display = "none";
+    hideMsg(outMsg);
+  }
 
   function setMsg(el, kind, html){
     el.className = "msg " + kind;
@@ -783,12 +866,9 @@
   }
   function hideMsg(el){ el.className = "msg hidden"; el.innerHTML = ""; }
 
-  function convert(){
+  function convert({fromGrid = false} = {}){
     const raw = inEl.value.trim();
-    hideMsg(inMsg); hideMsg(outMsg);
-    outEl.value = "";
-    copyBtn.disabled = true; dlBtn.disabled = true;
-    $("#stats").style.display = "none";
+    hideMsg(inMsg); clearXmlOutput();
 
     if (!raw){
       setMsg(inMsg, "err", "Nothing to convert &mdash; paste or upload first.");
@@ -818,7 +898,7 @@
     const defColor = (document.getElementById("defaultColor").value || "").trim();
     const defColorId = defColor.replace(/[^0-9]/g,"");
     const autofilled = [];
-    if (defColorId){
+    if (defColorId && !fromGrid){
       cleaned.forEach((it, i) => {
         // Only autofill when COLOR is genuinely missing. Skip rows where the
         // sheet gave an unknown color name (_COLOR_UNKNOWN set in cleanItem)
@@ -834,8 +914,10 @@
     const { warnings, errors } = validate(cleaned);
     const xml = buildXML(cleaned);
     outEl.value = xml;
-    copyBtn.disabled = false;
-    dlBtn.disabled = false;
+    if (!errors.length){
+      readyXml = xml;
+      putFolderBtn.disabled = copyBtn.disabled = dlBtn.disabled = false;
+    }
 
     // Stats
     let totalQty = 0, totalVal = 0;
@@ -852,11 +934,11 @@
 
     // Feedback
     const parts = ["Found <strong>" + cleaned.length + "</strong> item"+(cleaned.length===1?"":"s")+" via "+mode+"."];
-    if (autofilled.length) parts.push("<br/>&#9989; Filled in default COLOR <strong>"+defColorId+"</strong> on row"+(autofilled.length===1?"":"s")+" "+autofilled.join(", ")+".");
-    if (warnings.length) parts.push("<br/>&#9888; " + warnings.join("<br/>&#9888; "));
+    if (autofilled.length) parts.push("<br/>&#9989; Filled in default COLOR <strong>"+defColorId+"</strong> on row"+(autofilled.length===1?"":"s")+" "+autofilled.map(escXML).join(", ")+".");
+    if (warnings.length) parts.push("<br/>&#9888; " + warnings.map(escXML).join("<br/>&#9888; "));
     if (errors.length){
       setMsg(outMsg, "err",
-        parts.join("") + "<br/><strong>Fix these before uploading:</strong><br/>" + errors.join("<br/>"));
+        parts.join("") + "<br/><strong>Fix these before uploading:</strong><br/>" + errors.map(escXML).join("<br/>"));
     } else if (warnings.length){
       setMsg(outMsg, "warn", parts.join(""));
     } else {
@@ -867,10 +949,8 @@
   // Wire buttons
   $("#convertBtn").addEventListener("click", convert);
   $("#clearBtn").addEventListener("click", () => {
-    inEl.value = ""; outEl.value = "";
-    hideMsg(inMsg); hideMsg(outMsg);
-    copyBtn.disabled = true; dlBtn.disabled = true;
-    $("#stats").style.display = "none";
+    inEl.value = "";
+    hideMsg(inMsg); clearXmlOutput();
     inEl.focus();
   });
   $("#sampleBtn").addEventListener("click", () => {
@@ -899,13 +979,7 @@
   });
 
   // Copy & download
-  $("#clearOutBtn").addEventListener("click", () => {
-    outEl.value = "";
-    copyBtn.disabled = true; dlBtn.disabled = true;
-    document.getElementById("stats").style.display = "none";
-    const om = document.getElementById("outMsg");
-    om.className = "msg hidden"; om.textContent = "";
-  });
+  $("#clearOutBtn").addEventListener("click", clearXmlOutput);
 
   copyBtn.addEventListener("click", async () => {
     try {
@@ -928,6 +1002,233 @@
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   });
+
+  // Save the exact validated upload, not a pointer to the editable grid.
+  // IndexedDB keeps completed batches independent of grid storage and makes
+  // creating a folder + its first batch a single atomic write.
+  const xmlFolderDbName = "pp_staff_bulk_xml_folders";
+  const xmlDialog = $("#xmlFolderDialog"), xmlForm = $("#xmlFolderForm");
+  const xmlChoice = $("#xmlFolderChoice"), xmlSave = $("#saveXmlBatch");
+  let xmlFolderDb, xmlFolders = [], xmlBatches = [];
+  let activeFolder = "", activeBatch = "", pendingBatch = null, savingBatch = false, loadSequence = 0;
+  function openXmlFolderDb(){
+    if (!xmlFolderDb){
+      xmlFolderDb = new Promise((resolve, reject) => {
+        const req = indexedDB.open(xmlFolderDbName, 1);
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore("folders", {keyPath:"id"});
+          req.result.createObjectStore("batches", {keyPath:"id"});
+        };
+        req.onblocked = () => reject(new Error("Folder storage is blocked by another tab."));
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => { db.close(); xmlFolderDb = null; };
+          resolve(db);
+        };
+      }).catch(err => { xmlFolderDb = null; throw err; });
+    }
+    return xmlFolderDb;
+  }
+  function txDone(tx){
+    return new Promise((resolve,reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error || new Error("Folder storage transaction was canceled."));
+    });
+  }
+  function fileDate(d){
+    return [String(d.getFullYear()).padStart(4,"0"),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  }
+  function showBatchDate(value){
+    const ymd = value && value.match(/^(\d{4})-(\d\d)-(\d\d)$/);
+    return ymd ? new Date(+ymd[1],+ymd[2]-1,+ymd[3],12).toLocaleDateString(undefined,
+      {year:"numeric",month:"short",day:"numeric"}) : (value || "");
+  }
+  async function readXmlFolders(){
+    const db = await openXmlFolderDb();
+    const tx = db.transaction(["folders","batches"],"readonly"), done = txDone(tx);
+    const folders = tx.objectStore("folders").getAll(), batches = tx.objectStore("batches").getAll();
+    await done;
+    return [folders.result.sort((a,b)=> b.createdAt-a.createdAt),
+      batches.result.sort((a,b)=> b.createdAt-a.createdAt)];
+  }
+  function xmlListButton(list, title, note, selected, activate){
+    const row = document.createElement("li"), button = document.createElement("button");
+    button.type = "button";
+    button.className = "xml-library-item";
+    button.setAttribute("aria-pressed",String(selected));
+    button.textContent = title;
+    const meta = document.createElement("small");
+    meta.textContent = note;
+    button.appendChild(meta);
+    button.addEventListener("click",activate);
+    row.appendChild(button);
+    list.appendChild(row);
+  }
+  function renderXmlFolders(){
+    const folders = $("#xmlFolderList"), batches = $("#xmlBatchList");
+    const folder = xmlFolders.find(f => f.id === activeFolder);
+    const status = $("#xmlFolderStatus");
+    status.textContent = xmlFolders.length ? "" : "No saved batches yet. Build XML, then choose Put in Folder.";
+    folders.replaceChildren();
+    batches.replaceChildren();
+    const counts = new Map();
+    for (const b of xmlBatches) counts.set(b.folderId,(counts.get(b.folderId)||0)+1);
+    xmlFolders.forEach(f => {
+      const count = counts.get(f.id)||0;
+      xmlListButton(folders,f.name,showBatchDate(f.date)+" · "+count+(count===1?" batch":" batches"),
+        f.id===activeFolder,() => {
+          if(activeFolder!==f.id) activeBatch="";
+          activeFolder=f.id; renderXmlFolders();
+          folders.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+        });
+    });
+    $("#xmlFolderBatches").hidden = !folder;
+    $("#savedBatchPreview").hidden = true;
+    if (!folder) return;
+    $("#xmlBatchListTitle").textContent = folder.name + " batches";
+    xmlBatches.filter(b => b.folderId===folder.id).forEach(b => {
+      xmlListButton(batches,b.name,showBatchDate(b.date)+" · "+b.items+(b.items===1?" row":" rows"),
+        activeBatch===b.id,() => {
+          activeBatch=b.id;
+          renderXmlFolders();
+          $("#savedBatchTitle").focus();
+        });
+    });
+    const batch = xmlBatches.find(b => b.id===activeBatch && b.folderId===folder.id);
+    if (batch) renderSavedBatch(batch);
+  }
+  function renderSavedBatch(batch){
+    $("#savedBatchPreview").hidden = false;
+    $("#savedBatchTitle").textContent = batch.name;
+    $("#savedBatchSummary").textContent = showBatchDate(batch.date) + " · " + batch.items +
+      (batch.items===1?" row":" rows") + " · Qty " + batch.qty + " · " + batch.total;
+    $("#savedBatchXml").value = batch.xml;
+    $("#savedBatchCopyStatus").textContent = "";
+    $("#savedRawXml").open = false;
+    const body = $("#savedBatchRows"), fragment = document.createDocumentFragment();
+    for (const row of parseXmlItems(batch.xml)){
+      const tr = document.createElement("tr");
+      const color = batch.colorLabels?.[row.COLOR];
+      const cond = row.CONDITION==="U"?"Used":row.CONDITION==="N"?"New":row.CONDITION;
+      const id = row.ITEMTYPE && row.ITEMTYPE!=="P" ? row.ITEMTYPE + " " + row.ITEMID : row.ITEMID;
+      [id,color ? color+" ("+row.COLOR+")" : row.COLOR,row.QTY,row.PRICE,cond,row.DESCRIPTION,row.REMARKS].forEach(value=>{
+        const td = document.createElement("td"); td.textContent = value || "·"; tr.appendChild(td);
+      });
+      fragment.appendChild(tr);
+    }
+    body.replaceChildren(fragment);
+  }
+  function xmlSaveError(message){
+    const error = $("#xmlSaveError");
+    error.textContent = message;
+    error.className = "msg " + (message ? "err" : "hidden");
+  }
+  function updateXmlNewFolder(){
+    $("#xmlNewFolderFields").hidden = xmlChoice.value !== "new";
+  }
+  async function showSaveXml(){
+    if (!readyXml || readyXml !== outEl.value || xmlDialog.open) return;
+    const snapshot = {xml:readyXml, items:Number($("#statItems").textContent),
+      qty:$("#statQty").textContent,total:$("#statVal").textContent};
+    putFolderBtn.disabled = true;
+    try {
+      [xmlFolders,xmlBatches] = await readXmlFolders();
+      if (snapshot.xml !== readyXml || snapshot.xml !== outEl.value) return;
+      pendingBatch = snapshot;
+      xmlForm.reset();
+      xmlSaveError("");
+      xmlChoice.replaceChildren();
+      for (const folder of xmlFolders) xmlChoice.add(new Option(folder.name+" ("+showBatchDate(folder.date)+")",folder.id));
+      xmlChoice.add(new Option("Create a new folder","new"));
+      xmlChoice.value = xmlFolders.some(f=>f.id===activeFolder) ? activeFolder : "new";
+      $("#xmlBatchDate").value = fileDate(new Date());
+      $("#xmlSaveSummary").textContent = snapshot.items+(snapshot.items===1?" row":" rows")+" · Qty "+snapshot.qty+" · "+snapshot.total;
+      updateXmlNewFolder();
+      xmlDialog.showModal();
+    } catch (_) {
+      $("#xmlFolderStatus").textContent = "Folder storage isn’t available in this browser. You can still copy or download your XML.";
+      $("#xmlFolderStatus").scrollIntoView({block:"nearest"});
+    } finally {
+      putFolderBtn.disabled = !readyXml;
+    }
+  }
+  putFolderBtn.addEventListener("click",showSaveXml);
+  xmlChoice.addEventListener("change",updateXmlNewFolder);
+  $("#cancelXmlSave").addEventListener("click",()=>xmlDialog.close());
+  xmlDialog.addEventListener("cancel",event => { if (savingBatch) event.preventDefault(); });
+  xmlForm.addEventListener("submit",async event => {
+    event.preventDefault();
+    if (!pendingBatch || savingBatch || !xmlForm.reportValidity()) return;
+    savingBatch = true;
+    xmlSave.disabled = $("#cancelXmlSave").disabled = true;
+    xmlSaveError("");
+    try {
+      const db = await openXmlFolderDb();
+      const date = $("#xmlBatchDate").value, now = new Date();
+      const newFolder = xmlChoice.value === "new";
+      const folderId = newFolder ? crypto.randomUUID() : xmlChoice.value;
+      const folder = newFolder ? {id:folderId,name:$("#xmlNewFolder").value.trim() || showBatchDate(date),date,createdAt:now.getTime()} : null;
+      const batch = {...pendingBatch, id:crypto.randomUUID(), folderId,date,createdAt:now.getTime(),
+        name:$("#xmlBatchName").value.trim() || showBatchDate(date)+" · "+now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})};
+      batch.colorLabels = {};
+      const usedColors = new Set(parseXmlItems(batch.xml).map(row=>row.COLOR).filter(Boolean));
+      for (const id of usedColors){
+        const label = BL_COLORS?.[id]?.name;
+        if (label) batch.colorLabels[id] = label;
+      }
+      const tx = db.transaction(["folders","batches"],"readwrite"), done = txDone(tx);
+      if (folder) tx.objectStore("folders").add(folder);
+      tx.objectStore("batches").add(batch);
+      await done;
+      ++loadSequence;
+      if (folder) xmlFolders = [folder,...xmlFolders];
+      xmlBatches = [batch,...xmlBatches];
+      activeFolder = folderId;
+      activeBatch = batch.id;
+      pendingBatch = null;
+      xmlDialog.close();
+      renderXmlFolders();
+      $("#xmlFolderStatus").textContent = "Saved “" + batch.name + "”.";
+      $("#savedBatchTitle").focus();
+    } catch (_) {
+      xmlSaveError("Couldn’t save this batch. Your XML is still here. Try again or download it.");
+    } finally {
+      savingBatch = false;
+      xmlSave.disabled = $("#cancelXmlSave").disabled = false;
+    }
+  });
+  $("#copySavedBatch").addEventListener("click",async () => {
+    const batch = xmlBatches.find(b=>b.id===activeBatch && b.folderId===activeFolder);
+    if (!batch) return;
+    const status = $("#savedBatchCopyStatus");
+    let copied = false;
+    try { await navigator.clipboard.writeText(batch.xml); copied = true; } catch (_) {}
+    if (activeBatch!==batch.id) return;
+    if (!copied){
+      $("#savedRawXml").open = true;
+      const input = $("#savedBatchXml");
+      input.focus(); input.select(); input.setSelectionRange(0,input.value.length);
+      try { copied = !!document.execCommand("copy"); } catch (_) {}
+    }
+    status.textContent = copied ? "Copied. Paste this batch into BrickLink when you’re ready." : "Clipboard access was blocked. Copy the selected XML manually.";
+  });
+  async function refreshXmlFolders(){
+    const sequence = ++loadSequence;
+    try {
+      const data = await readXmlFolders();
+      if (sequence !== loadSequence) return;
+      [xmlFolders,xmlBatches] = data;
+      activeFolder = activeFolder || (xmlFolders[0]?.id || "");
+      renderXmlFolders();
+    } catch (_) {
+      if (sequence === loadSequence) $("#xmlFolderStatus").textContent = "Folder storage isn’t available in this browser.";
+    }
+  }
+  document.addEventListener("visibilitychange",()=> {
+    if (!document.hidden && !savingBatch && !xmlDialog.open) refreshXmlFolders();
+  });
+  refreshXmlFolders();
 
   // Keyboard: Ctrl/Cmd+Enter to convert
   inEl.addEventListener("keydown", (e) => {
@@ -1038,7 +1339,7 @@
       tr.classList.remove("row-complete"); tr.classList.remove("row-err");
       return;
     }
-    const ok = partId && get("QTY") && get("PRICE") && get("CONDITION");
+    const ok = partId && get("COLOR") && get("QTY") && get("PRICE") && get("CONDITION");
     tr.classList.toggle("row-complete", ok);
     tr.classList.toggle("row-err", !ok);
   }
@@ -1389,11 +1690,12 @@
       if (!qty) problems.push("Row " + n + ": Qty missing");
       if (!price) problems.push("Row " + n + ": Price missing");
       if (!cond) problems.push("Row " + n + ": Condition missing");
+      if (!colorRaw) problems.push("Row " + n + ": Color missing");
       if (colorRaw && !color) problems.push("Row " + n + ': Color "' + colorRaw + '" not recognized');
       rows.push({ ITEMTYPE:"P", ITEMID:itemid, COLOR:color, QTY:qty, PRICE:price,
                   CONDITION:cond, REMARKS:remarks, DESCRIPTION:desc });
     });
-    if (!rows.length){ gridMsg("err", "No rows filled in. Type at least one Part ID."); return; }
+    if (!rows.length){ clearXmlOutput(); gridMsg("err", "No rows filled in. Type at least one Part ID."); return; }
     if (problems.length){ gridMsg("warn", "Fix these before BL will accept it:\n• " + problems.join("\n• ")); }
 
     // Combine duplicate lines when EVERYTHING matches: Part ID + Color +
@@ -1430,8 +1732,8 @@
     });
     xmlParts.push("</INVENTORY>");
     inEl.value = xmlParts.join("\n");
-    convert();  // run the existing cleanup flow
-    if (!problems.length){
+    convert({fromGrid:true});  // grid colors are explicit, not the separate Paste default
+    if (!problems.length && readyXml){
       const msg = combinedCount
         ? "Built XML — " + rowsOut.length + " line" + (rowsOut.length===1?"":"s") + " after combining " + combinedCount + " duplicate" + (combinedCount===1?"":"s") + " (same ID+color+price+condition+remarks)."
         : "Built XML for " + rowsOut.length + " row" + (rowsOut.length===1?"":"s") + ".";
@@ -1977,6 +2279,26 @@
     return [x, y, Math.min(w, Math.ceil(r+mx))-x, Math.min(h, Math.ceil(bt+my))-y, [l-x,t-y,r-x,bt-y]];
   }
 
+  // Mild camera color casts are clearest on a pale, even border. Never
+  // normalize a dark, saturated, textured or clipped surface as "white".
+  function neutralizeSingleScanLight(rgb,data,width,height,focus){
+    if(!rgb) return null;
+    const samples=[];
+    for(let y=1;y<height-1;y+=2) for(let x=1;x<width-1;x+=2){
+      if (x>=width*.08 && x<width*.92 && y>=height*.08 && y<height*.92) continue;
+      if (focus && x>=focus[0] && x<=focus[2] && y>=focus[1] && y<=focus[3]) continue;
+      const p=(y*width+x)*4;
+      if(data[p+3]>=250) samples.push([data[p],data[p+1],data[p+2]]);
+    }
+    if(samples.length<24) return rgb;
+    const med = [0,1,2].map(c=>samples.map(p=>p[c]).sort((a,b)=>a-b)[samples.length>>1]);
+    const low=Math.min(...med), high=Math.max(...med);
+    if(low<207 || high>248 || high-low<7 || high-low>23) return rgb;
+    if(samples.filter(p=>p.every((v,c)=>Math.abs(v-med[c])<=9)).length<samples.length*.8) return rgb;
+    const luma=(med[0]+2*med[1]+med[2])/4;
+    return rgb.map((v,c)=>Math.max(0,Math.min(255,Math.round(v*(1+.8*(luma/med[c]-1))))));
+  }
+
   async function samplePhotoRgb(fileOrBlob, box){
     return new Promise(resolve=>{
       const img=new Image(),url=URL.createObjectURL(fileOrBlob);
@@ -1989,7 +2311,9 @@
           cv.height=Math.max(1,Math.round(h*scale));
           const ctx=cv.getContext('2d'); ctx.drawImage(img,x,y,w,h,0,0,cv.width,cv.height);
           const target=focus && focus.map((v,i)=>v*(i%2 ? cv.height/h : cv.width/w));
-          resolve(sampleSingleScanSurface(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,target));
+          const data=ctx.getImageData(0,0,cv.width,cv.height).data;
+          const sample=sampleSingleScanSurface(data,cv.width,cv.height,target);
+          resolve(neutralizeSingleScanLight(sample,data,cv.width,cv.height,target));
         }catch(_){resolve(null);}finally{URL.revokeObjectURL(url);}
       };
       img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};
@@ -2150,24 +2474,109 @@
     } catch(_){ return 0; }
   }
 
-  function pickSingleScanColor(rgb, colorMap, predictions){
-    if (!rgb || !colorMap) return null;
-    const ranked = rankBlColors(rgb, colorMap);
-    if (!ranked.length || ranked[0].dist > 29) return null;
-    const norm = name => String(name || "").toLowerCase().replace(/[\s_-]/g, "");
-    // Only use the recognition model as a near-tie breaker for this photo.
-    // The same catalog part exists in different colors; never reuse its last color.
-    const scores = c => Math.max(0, ...predictions.filter(p => p &&
-      ((p.id != null && String(p.id) === String(c.id)) ||
-       (p.name && norm(p.name) === norm(c.name))))
-      .map(p => Math.max(0, Math.min(1, Number(p.score) || 0))));
-    let best = ranked[0].color, metric = ranked[0].dist - 4*scores(best);
-    for (const {color, dist} of ranked.slice(1)){
-      if (dist - ranked[0].dist > 4) break;
-      const value = dist - 4*scores(color);
-      if (value < metric){ best = color; metric = value; }
+  // Cross-check one part at a time with BrickLink's actual color list. The
+  // photo, not catalog popularity, still decides which of those colors it is.
+  // Cache only good results for this visit; recover from timeouts on the next scan.
+  const SINGLE_PART_PALETTES = new Map();
+  let SINGLE_PACKED_PALETTES = null;
+  async function singlePartPalette(no){
+    const key = String(no || "").trim().toLowerCase();
+    if (!/^[a-z0-9_-]{1,75}$/.test(key)) return null;
+    if (SINGLE_PART_PALETTES.has(key)) return SINGLE_PART_PALETTES.get(key);
+    const validIds = rows => new Set((Array.isArray(rows) ? rows : [])
+      .map(row => String(row && row.id)).filter(id => /^[1-9]\d*$/.test(id)));
+    const matchesPart = part => String(part?.no || "").toLowerCase() === key;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    let live = null;
+    try {
+      const r = await fetch("/employees/api/colors/part?no=" + encodeURIComponent(key),
+        { credentials:"include", signal:controller.signal });
+      if (r.ok) {
+        const part = await r.json();
+        if (matchesPart(part)) live = validIds(part.colors);
+      }
+    } catch (_) {} finally { clearTimeout(timer); }
+    if (live?.size) {
+      if (SINGLE_PART_PALETTES.size >= 80) SINGLE_PART_PALETTES.delete(SINGLE_PART_PALETTES.keys().next().value);
+      SINGLE_PART_PALETTES.set(key, live);
+      return live;
     }
-    return best;
+    // Use only exact, BrickLink-verified entries from the bundled fallback.
+    // Do not assume a similarly-numbered variant has the same colors.
+    if (!SINGLE_PACKED_PALETTES) {
+      const timeout = new AbortController();
+      const id = setTimeout(() => timeout.abort(), 1250);
+      SINGLE_PACKED_PALETTES = fetch("/employees/colors/parts_bl.json",
+        { credentials:"include", signal:timeout.signal })
+        .then(r => r.ok ? r.json() : null)
+        .then(j => j?.parts || null)
+        .catch(() => null)
+        .finally(() => clearTimeout(id));
+    }
+    const packed = await SINGLE_PACKED_PALETTES;
+    if (!packed) { SINGLE_PACKED_PALETTES = null; return null; }
+    const part = Object.prototype.hasOwnProperty.call(packed,key) && packed[key];
+    const ids = part?.bl_verified && matchesPart(part) ? validIds(part.colors) : null;
+    return ids?.size ? ids : null;
+  }
+
+  function pickSingleScanColor(rgb, colorMap, predictions, partIds){
+    if (!rgb || !colorMap) return null;
+    const sample = rgb2lab(...rgb);
+    const sampleChroma = Math.hypot(sample[1],sample[2]);
+    const norm = name => String(name || "").toLowerCase().replace(/[\s_-]/g, "");
+    // Use the model only as supporting evidence from this photo. Prefer
+    // matching names where present (different catalogs can use the same ID).
+    const scores = c => Math.max(0, ...predictions.filter(p => p &&
+      (p.name ? norm(p.name) === norm(c.name) : String(p.id) === String(c.id)))
+      .map(p => Math.max(0, Math.min(1, Number(p.score) || 0))));
+    const ranked = [];
+    for (const color of Object.values(colorMap)){
+      if (!color || !(Number(color.id)>0) || ![color.r,color.g,color.b].every(Number.isFinite)) continue;
+      const type = String(color.type || "").toLowerCase();
+      if (/speckle|glitter|modulex/.test(type)) continue;
+      const lab = rgb2lab(color.r,color.g,color.b);
+      const chroma = Math.hypot(lab[1],lab[2]);
+      const score = scores(color);
+      const listed = !!partIds?.has(String(color.id));
+      const special = /trans|chrome|metallic|pearl|milky|glow|satin/.test(type);
+      // Matte and transparent surfaces can look alike in a still photo.
+      // Don't infer a finish from a swatch alone.
+      if (special && !(listed && score >= .76)) continue;
+      const distance = labDist(sample,lab);
+      const hue = sampleChroma>=15 && chroma>=15 ?
+        Math.max(-1,Math.min(1,(sample[1]*lab[1]+sample[2]*lab[2])/(sampleChroma*chroma))) : 1;
+      const penalty = (sampleChroma>=25 && chroma<12 ? 7 : 0) + (hue<.5 ? (0.5-hue)*17 : 0);
+      const visual = distance + penalty + (special ? 3 : 0);
+      ranked.push({color,visual,score,chroma,listed});
+    }
+    ranked.sort((a,b)=>a.visual-b.visual);
+    const globalBest = ranked[0];
+    if (!globalBest) return null;
+    const catalog = ranked.filter(c=>c.listed);
+    if (partIds?.size && !catalog.length) return null;
+    const pool = catalog.length ? catalog : ranked;
+    const bestVisual = pool[0];
+    // A restricted palette can break real near ties, not turn a blue
+    // piece red or an unlit part black simply because that color exists.
+    // On near-neutral shades, an exact match to a color absent from
+    // the catalog is a conflict, not evidence for a neighboring gray.
+    const catalogTolerance = sampleChroma<24 ? 4.4 : 7;
+    if (catalog.length && bestVisual.visual-globalBest.visual > catalogTolerance) return null;
+    const contenders = pool.filter(c=>c.visual-bestVisual.visual <= 5)
+      .map(c=>({...c, fit:c.visual-3.2*c.score})).sort((a,b)=>a.fit-b.fit);
+    const best = contenders[0], second = contenders[1];
+    const supported = best.score>=.76 && (!second || best.score-second.score>=.23);
+    if (best.visual > (supported ? 25 : 20)) return null;
+    const muted = sampleChroma<24 && best.chroma<26;
+    const close = muted ? 3.1 : 2.4;
+    // With weak photo evidence, a retake is preferable to silently putting
+    // the wrong gray/brown in the upload. Exact swatch matches remain valid.
+    if (String(best.color.id)==="11" && sampleChroma>11 && best.visual>7) return null;
+    if (muted && best.visual>8 && second && Math.abs(second.visual-best.visual)<3.5) return null;
+    if (best.visual>1.55 && second && second.fit-best.fit<close && !supported) return null;
+    return best.color;
   }
 
   async function processSinglePhoto(fileOrBlob){
@@ -2219,20 +2628,21 @@
       scan.itemType = top.type || "";
       renderScanOne(); // Add Piece is usable without waiting for color or prices.
       const predictions = Array.isArray(j.colors) ? j.colors : [];
-      let colorMap = null;
-      try { colorMap = await blColors(); } catch(_){}
-      if (SCAN_ONE !== scan) return;
       const isMinifig = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(fixedId);
-      const sampledRgb = isMinifig ? null : await samplePhotoRgb(fileOrBlob, j.bbox);
+      const [colorMap, sampledRgb, partIds] = isMinifig ? [null,null,null] : await Promise.all([
+        blColors().catch(() => null),
+        samplePhotoRgb(fileOrBlob, j.bbox),
+        singlePartPalette(fixedId).catch(() => null)
+      ]);
       if (SCAN_ONE !== scan) return;
-      const picked = pickSingleScanColor(sampledRgb, colorMap, predictions);
+      const picked = pickSingleScanColor(sampledRgb, colorMap, predictions, partIds);
       const colorName = picked ? picked.name : "";
       const colorIdNum = picked ? String(picked.id) : "";
       const colorBit = picked ? " | color: " + colorName : "";
       if (!picked && !isMinifig){
         scan.colorHint = !colorMap || !Object.keys(colorMap).length
           ? "Color lookup is unavailable. Use Add Piece to enter the color yourself."
-          : "Couldn’t read the color. Retake the photo or use Add Piece to enter the color yourself.";
+          : "Couldn’t match the color confidently. Retake in even light on plain paper, or use Add Piece to enter it yourself.";
       }
 
       // Update the preview panel with what we know BEFORE the price fetches
