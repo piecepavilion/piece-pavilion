@@ -22,18 +22,24 @@
 <label class="wide">Official LEGO image link (optional) <input name="image" type="url" maxlength="450"></label>
 <label class="wide">BrickLink minifigure IDs in this set (optional, comma-separated) <input name="figs" maxlength="400" placeholder="Example: sw1234, sw1235"></label>
 <label class="wide">Piece Pavilion blog path (optional) <input name="article" maxlength="180" placeholder="/blog/your-post/"></label>
+<label class="wide">Type <select name="kind"><option value="set">Set release</option><option value="gwp">Gift with purchase</option></select></label>
+<label>Gift offer end date (optional) <input name="end" type="date"></label>
+<label class="wide">Gift offer terms / status <input name="terms" maxlength="240" placeholder="U.S. qualification, exclusions, or terms pending"></label>
 </div><div class="row"><button class="primary" type="submit">Save release</button></div>
-</form></fieldset></main>
+</form>
+<details style="margin-top:18px"><summary>Import verified releases</summary><p>Paste a calendar JSON list. It adds new set numbers only; existing edits and removals are preserved.</p><label>Release JSON <textarea id="import-json" rows="4" style="display:block;width:100%;font:inherit" maxlength="48000"></textarea></label><button type="button" id="import">Add new releases</button></details>
+</fieldset></main>
 <script>
 (() => {
 const by=id=>document.getElementById(id), form=by("form"), fields=form.elements, picker=by("picker"), controls=by("controls"), reload=by("reload"), status=by("status"), remove=by("remove");
 const path="/employees/api/blog/releases";
-const keys=["title","number","theme","date","early","price","pieces","official","image","article","figs"];
+const keys=["title","number","theme","date","early","price","pieces","official","image","article","figs","kind","end","terms"];
 let state=null;
 function select(){
   const item=state.items.find(i=>i.number===picker.value);
   form.reset();
   for(const k of keys)fields[k].value=item?(k==="price"&&item.price!==null?(item.price/100).toFixed(2):k==="figs"?(item.figs||[]).join(", "):item[k]??""):"";
+  fields.kind.value=item?.kind||"set";
   fields.number.readOnly=!!item;
   remove.disabled=!item;
 }
@@ -60,7 +66,12 @@ async function load(){
 async function save(action,selection,change){
   if(!state||controls.disabled)return;
   controls.disabled=true;reload.hidden=true;status.textContent="Saving…";
-  try{display(await request({action,version:state.version,...change}),selection);status.textContent=action==="remove"?"Release removed.":"Saved to the public calendar.";}
+  try{
+    const result=await request({action,version:state.version,...change});
+    display(result,selection);
+    if(action==="import"){by("import-json").value="";status.textContent=result.added+" new release(s) added to the public calendar.";}
+    else status.textContent=action==="remove"?"Release removed.":"Saved to the public calendar.";
+  }
   catch(e){status.textContent=e.message;reload.hidden=false;}
   finally{controls.disabled=false;}
 }
@@ -70,10 +81,18 @@ form.addEventListener("submit",ev=>{
   const entry=Object.fromEntries(keys.map(k=>[k,fields[k].value.trim()]));
   entry.price=entry.price===""?null:Math.round(Number(entry.price)*100);
   entry.pieces=entry.pieces===""?null:Number(entry.pieces);
+  if(entry.kind==="gwp")entry.price=null;
+  else {entry.end="";entry.terms="";}
   entry.figs=entry.figs.toLowerCase().split(/[,\s]+/).filter(Boolean);
   save("save",entry.number,{entry,number:picker.value});
 });
 remove.addEventListener("click",()=>{if(confirm("Remove this release from the public calendar?"))save("remove","",{number:picker.value});});
+by("import").addEventListener("click",()=>{
+  let entries;
+  try { entries=JSON.parse(by("import-json").value); if(!Array.isArray(entries))throw Error(); }
+  catch { status.textContent="Paste a JSON list of releases.";return; }
+  save("import","",{entries});
+});
 load();
 })();
 </script></body></html>
