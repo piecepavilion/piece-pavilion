@@ -42,6 +42,15 @@
   .pane { position:absolute; inset:0; display:none; }
   .pane.active { display:block; }
   .pane iframe { width:100%; height:100%; border:0; display:block; background:var(--bg); }
+  .newsroom-pane.active { display:flex; flex-direction:column; }
+  .newsroom-tabs { display:flex; flex:none; flex-wrap:wrap; gap:6px; padding:7px 12px;
+    background:var(--cream); border-bottom:1px solid var(--line); }
+  .newsroom-tab { min-height:44px; padding:6px 12px; border:1px solid #aab2c0; border-radius:8px;
+    cursor:pointer; font:800 .88rem system-ui; background:var(--surface); color:var(--ink); }
+  .newsroom-tab[aria-selected="true"] { border-color:var(--blue); background:var(--blue); color:#fff; }
+  .newsroom-tab:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .newsroom-panel { flex:1; min-height:0; }
+  .newsroom-panel[hidden] { display:none; }
 </style>
 <style id="pp-touch-layout">
 .mobile-editor{display:none}
@@ -72,52 +81,86 @@
   <label for="editor-picker">Editing</label>
   <select id="editor-picker" aria-label="Choose editor"></select>
 </div>
-<div class="tabs" role="tablist">
-  <button class="tab" role="tab" data-pane="magazine" aria-selected="false"><span class="ico">&#128240;</span> Newsroom article</button>
+<div class="tabs" role="tablist" aria-label="Content editors">
+  <button class="tab" id="tab-newsroom" role="tab" data-pane="newsroom" aria-selected="false" aria-controls="pane-newsroom"><span class="ico" aria-hidden="true">&#128240;</span> Newsroom</button>
   <button class="tab active" role="tab" data-pane="featured" aria-selected="true">
     <span class="ico">&#11088;</span> Featured items
-  </button>
-  <button class="tab" role="tab" data-pane="spotlight" aria-selected="false">
-    <span class="ico">&#128250;</span> Newsroom slideshow
   </button>
   <button class="tab" role="tab" data-pane="breaking-news" aria-selected="false"><span class="ico" aria-hidden="true">&#128308;</span> Breaking News</button>
   <button class="tab" role="tab" data-pane="featured-story" aria-selected="false"><span class="ico" aria-hidden="true">&#128214;</span> Featured Story</button>
   <button class="tab" role="tab" data-pane="coming-soon" aria-selected="false"><span class="ico" aria-hidden="true">&#128197;</span> Coming Soon</button>
 </div>
 <div class="panes">
-  <section class="pane" id="pane-magazine" role="tabpanel"><iframe src="/employees/magazine/?embed=1" title="Newsroom article editor"></iframe></section>
+  <section class="pane newsroom-pane" id="pane-newsroom" role="tabpanel" aria-labelledby="tab-newsroom">
+    <div class="newsroom-tabs" role="tablist" aria-label="Newsroom editors">
+      <button class="newsroom-tab" id="newsroom-spotlight" role="tab" type="button" data-newsroom="spotlight" aria-controls="newsroom-panel-spotlight" aria-selected="false" tabindex="-1">Newsroom slideshow</button>
+      <button class="newsroom-tab" id="newsroom-magazine" role="tab" type="button" data-newsroom="magazine" aria-controls="newsroom-panel-magazine" aria-selected="true">Newsroom article</button>
+    </div>
+    <section class="newsroom-panel" id="newsroom-panel-spotlight" role="tabpanel" aria-labelledby="newsroom-spotlight" hidden>
+      <iframe src="/employees/spotlight/?embed=1" title="Newsroom slideshow editor"></iframe>
+    </section>
+    <section class="newsroom-panel" id="newsroom-panel-magazine" role="tabpanel" aria-labelledby="newsroom-magazine">
+      <iframe src="/employees/magazine/?embed=1" title="Newsroom article editor"></iframe>
+    </section>
+  </section>
   <section class="pane active" id="pane-featured" role="tabpanel">
     <iframe src="/employees/featured-items/?embed=1" title="Featured items editor"></iframe>
   </section>
-  <section class="pane" id="pane-spotlight" role="tabpanel">
-    <iframe src="/employees/spotlight/?embed=1" title="Newsroom slideshow editor"></iframe>
-  </section>
   <section class="pane" id="pane-breaking-news" role="tabpanel"><iframe src="/employees/breaking-news/?embed=1&amp;v=20261111text-colors" title="Breaking News editor"></iframe></section>
   <section class="pane" id="pane-featured-story" role="tabpanel"><iframe src="/employees/content/featured-story.html?v=20261127-phonecover" title="Homepage featured story editor" loading="lazy"></iframe></section>
-  <section class="pane" id="pane-coming-soon" role="tabpanel"><iframe src="/employees/content/coming-soon.html?v=20261129-release-import" title="Coming Soon release editor" loading="lazy"></iframe></section>
+  <section class="pane" id="pane-coming-soon" role="tabpanel"><iframe src="/employees/content/coming-soon.html?v=20261129-featured-releases" title="Coming Soon release editor" loading="lazy"></iframe></section>
 </div>
 <script>
   const editorTabs = [...document.querySelectorAll('.tab')];
   const picker = document.getElementById('editor-picker');
-  function selectEditor(name, writeHash) {
+  const newsroomTabs = [...document.querySelectorAll('.newsroom-tab')];
+  const newsroomRoutes = ['magazine', 'spotlight'];
+  let newsroomEditor = 'magazine';
+
+  function selectNewsroom(name) {
+    newsroomEditor = name;
+    newsroomTabs.forEach(tab => {
+      const active = tab.dataset.newsroom === name;
+      tab.setAttribute('aria-selected', active);
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+    });
+  }
+
+  function selectEditor(route, writeHash) {
+    const isNewsroomEditor = newsroomRoutes.includes(route);
+    const name = isNewsroomEditor ? 'newsroom' : route;
     if (!editorTabs.some(tab => tab.dataset.pane === name)) return;
     picker.value = name;
+    if (name === 'newsroom') selectNewsroom(isNewsroomEditor ? route : newsroomEditor);
     editorTabs.forEach(t => {
       const on = t.dataset.pane === name;
       t.classList.toggle('active', on);
       t.setAttribute('aria-selected', on);
     });
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
-    if (writeHash) history.replaceState(null, '', '#' + name);
+    if (writeHash) history.replaceState(null, '', '#' + (name === 'newsroom' ? newsroomEditor : name));
   }
   editorTabs.forEach(tab => {
     const label = [...tab.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent.trim()).join(' ').trim();
     picker.add(new Option(label, tab.dataset.pane));
     tab.addEventListener('click', () => selectEditor(tab.dataset.pane, true));
   });
+  newsroomTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectEditor(tab.dataset.newsroom, true));
+    tab.addEventListener('keydown', event => {
+      const count = newsroomTabs.length;
+      const target = {ArrowLeft:(index + count - 1) % count, ArrowRight:(index + 1) % count,
+        Home:0, End:count - 1}[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      newsroomTabs[target].focus();
+      selectEditor(newsroomTabs[target].dataset.newsroom, true);
+    });
+  });
   const readHash = () => {
     const pane = location.hash.slice(1);
-    selectEditor(editorTabs.some(t => t.dataset.pane === pane) ? pane : 'featured', false);
+    selectEditor(newsroomRoutes.includes(pane) || editorTabs.some(t => t.dataset.pane === pane) ? pane : 'featured', false);
   };
   readHash();
   window.addEventListener('hashchange', readHash);
@@ -127,6 +170,7 @@
 </script>
 </body>
 </html>
+
 
 
 

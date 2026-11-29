@@ -7,6 +7,17 @@
 <p id="status" class="status" role="status">Loading…</p>
 <button type="button" id="reload" hidden>Reload calendar</button>
 <fieldset id="controls" disabled>
+<section class="form" aria-labelledby="pick-heading" style="margin-bottom:12px">
+<h2 id="pick-heading" style="margin:0">Featured sets</h2>
+<p>Choose up to five sets, in the order they should rotate on Coming Soon. Leave a slot blank to use fewer.</p>
+<form id="picks">
+<div class="form-grid" id="pick-slots"></div>
+<div class="row"><button class="primary" type="submit">Save featured sets</button></div>
+</form>
+<p><a href="/employees/site-tracker/#coming-soon" target="_top">Edit the calendar message in Site Tracker</a></p>
+</section>
+<details id="set-details" class="form">
+<summary style="font-weight:800;cursor:pointer;min-height:34px">Add New Set / Edit a release</summary>
 <label>Choose a release <select id="picker"><option value="">Add a new set</option></select></label>
 <div class="row"><button type="button" id="remove" disabled>Remove release</button></div>
 <form class="form" id="form">
@@ -27,6 +38,7 @@
 <label class="wide">Gift offer terms / status <input name="terms" maxlength="240" placeholder="U.S. qualification, exclusions, or terms pending"></label>
 </div><div class="row"><button class="primary" type="submit">Save release</button></div>
 </form>
+</details>
 <details style="margin-top:18px"><summary>Import verified releases</summary><p>Paste a calendar JSON list. It adds new set numbers only; existing edits and removals are preserved.</p><label>Release JSON <textarea id="import-json" rows="4" style="display:block;width:100%;font:inherit" maxlength="48000"></textarea></label><button type="button" id="import">Add new releases</button></details>
 </fieldset></main>
 <script>
@@ -35,6 +47,11 @@ const by=id=>document.getElementById(id), form=by("form"), fields=form.elements,
 const path="/employees/api/blog/releases";
 const keys=["title","number","theme","date","early","price","pieces","official","image","article","figs","kind","end","terms"];
 let state=null;
+const picksForm=by("picks");
+const pickSlots=Array.from({length:5},(_,i)=>{
+  const label=document.createElement("label");label.textContent="Featured set "+(i+1);
+  const select=document.createElement("select");label.append(select);by("pick-slots").append(label);return select;
+});
 function select(){
   const item=state.items.find(i=>i.number===picker.value);
   form.reset();
@@ -49,6 +66,12 @@ function display(current,selection){
   picker.replaceChildren(new Option("Add a new set",""));
   [...state.items].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.title.localeCompare(b.title)).forEach(i=>picker.add(new Option(i.title+" (#"+i.number+")",i.number)));
   picker.value=state.items.some(i=>i.number===selection)?selection:"";
+  const options=state.items.filter(i=>i.kind!=="gwp").sort((a,b)=>a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
+  pickSlots.forEach((choice,i)=>{
+    choice.replaceChildren(new Option("None",""));
+    for(const o of options)choice.add(new Option(o.theme+" · "+o.title+" (#"+o.number+")",o.number));
+    choice.value=state.picks?.[i]||"";
+  });
   select();
 }
 async function request(body){
@@ -70,7 +93,7 @@ async function save(action,selection,change){
     const result=await request({action,version:state.version,...change});
     display(result,selection);
     if(action==="import"){by("import-json").value="";status.textContent=result.added+" new release(s) added to the public calendar.";}
-    else status.textContent=action==="remove"?"Release removed.":"Saved to the public calendar.";
+    else status.textContent=action==="picks"?"Featured sets saved.":action==="remove"?"Release removed.":"Saved to the public calendar.";
   }
   catch(e){status.textContent=e.message;reload.hidden=false;}
   finally{controls.disabled=false;}
@@ -87,6 +110,11 @@ form.addEventListener("submit",ev=>{
   save("save",entry.number,{entry,number:picker.value});
 });
 remove.addEventListener("click",()=>{if(confirm("Remove this release from the public calendar?"))save("remove","",{number:picker.value});});
+picksForm.addEventListener("submit",evt=>{
+  evt.preventDefault(); const picks=pickSlots.map(s=>s.value).filter(Boolean);
+  if(new Set(picks).size!==picks.length){status.textContent="Choose a different set for each slot.";return;}
+  save("picks",picker.value,{picks});
+});
 by("import").addEventListener("click",()=>{
   let entries;
   try { entries=JSON.parse(by("import-json").value); if(!Array.isArray(entries))throw Error(); }
