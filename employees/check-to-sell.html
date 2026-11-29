@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="pp-build" content="v2026-11-29-check-to-sell-full-set">
+<meta name="pp-build" content="v2026-11-29-check-to-sell-partout-only">
 <meta name="theme-color" content="#201619">
 <title>Check to Sell · Piece Pavilion Staff</title>
 <link rel="icon" href="/favicon.svg">
@@ -105,12 +105,14 @@
 <strong id="partOutTotal" hidden></strong>
 <p id="partOutStatus" class="helper" role="status"></p>
 </section>
+<div id="individualPrices" hidden>
 <h3 class="helper" id="soldPriceTitle">BrickLink six-month sold averages</h3>
 <div class="prices" id="prices" aria-live="polite">
 <div class="price"><span class="label">New</span><strong id="newPrice">…</strong><p class="helper" id="newNote"></p></div>
 <div class="price"><span class="label">Used</span><strong id="usedPrice">…</strong><p class="helper" id="usedNote"></p></div>
 </div>
 <p class="helper" id="priceHelp">Per item, before fees or shipping. A guide, not a guaranteed sale price.</p>
+</div>
 <div class="row actions"><button id="addItem" class="primary" type="button">Add to Collection</button><a id="catalogLink" class="button" target="_blank" rel="noopener noreferrer">Open on BrickLink</a></div>
 <p id="addFeedback" role="status"></p>
 </div></div>
@@ -583,7 +585,7 @@ function showItem(item, focus){
   $("addFeedback").textContent = "";
   $("colorWrap").hidden = item.type !== "P";
   $("fullPartOut").hidden=item.type!=="S";
-  $("soldPriceTitle").textContent=item.type==="S"?"Complete set · BrickLink six-month sold averages":"BrickLink six-month sold averages";
+  $("individualPrices").hidden=item.type==="S";
   $("priceHelp").textContent = item.type === "P"
     ? "USD per piece for the selected color, before fees and shipping. Qty average gives larger orders more weight."
     : "Per item, before fees or shipping. A guide, not a guaranteed sale price.";
@@ -766,10 +768,6 @@ async function getPrices(item){
         showPrice(kind,value > 0 ? currency(value,data.currency) : "No sold data",
           value > 0 ? soldCount : "No sale average for this condition.");
       }
-      if (item.type === "S" && !item.name && typeof data.name === "string" && data.name.trim()){
-        item.name = data.name.slice(0,180);
-        $("itemTitle").textContent = item.name;
-      }
     }catch(e){
       if (request.signal.aborted || activeItem !== item) return;
       if (e.status===401 || e.status===403) showPrice(kind,"Unavailable","Sign in to Staff, then try again.");
@@ -782,12 +780,20 @@ async function getPrices(item){
 $("setForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const id = normalizeSet($("setNo").value);
-  const token = startActivity(id ? "Looking up BrickLink sales…" : "Enter a set number, such as 76419 or 76419-1.");
+  const token = startActivity(id ? "" : "Enter a set number, such as 76419 or 76419-1.");
   if (!id){$("status").dataset.error="true";return;}
   const item = {id,type:"S",name:"",color:"",reference:"",note:""};
   showItem(item,true);
-  await getPrices(item);
-  if (activity===token) setStatus("");
+  // The existing authenticated lookup also returns the catalog name.
+  // For set results this request populates only the title; no set prices render.
+  try{
+    const qs=new URLSearchParams({no:id,type:"S",condition:"N",sold_only:"1"});
+    const data=await requestJson(endpoint+"price?"+qs,{signal:token.signal});
+    if(activity===token && activeItem===item && typeof data.name==="string" && data.name.trim()){
+      item.name=data.name.slice(0,180);
+      $("itemTitle").textContent=item.name;
+    }
+  }catch(_){}
 });
 $("cameraBtn").addEventListener("click", ()=>$("cameraInput").click());
 $("uploadBtn").addEventListener("click", ()=>$("fileInput").click());
