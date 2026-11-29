@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="pp-build" content="v2026-11-29-check-to-sell-part-prices">
+<meta name="pp-build" content="v2026-11-29-check-to-sell-full-set">
 <meta name="theme-color" content="#201619">
 <title>Check to Sell · Piece Pavilion Staff</title>
 <link rel="icon" href="/favicon.svg">
@@ -63,6 +63,11 @@
   #collectionList button{padding:7px 9px;background:none;color:#8d1424;border:0}
   @media(max-width:650px){.methods{grid-template-columns:1fr}.card{padding:13px}.head,main{padding-left:13px;padding-right:13px}.resultBody{grid-template-columns:86px minmax(0,1fr);gap:10px}.imageBox{min-height:82px}.imageBox img{height:76px}.row{gap:7px}}
   @media(max-width:350px){.resultBody{grid-template-columns:1fr}.imageBox{max-width:112px}.price{padding:7px}.head{padding-top:13px;padding-bottom:13px}}
+  #fullPartOut{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:12px;background:#fff9eb}
+  #fullPartOut h3{margin:0 0 5px}
+  #fullPartOut label{font-size:.87rem}
+  #fullPartOut input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;vertical-align:middle;margin-right:4px}
+  #partOutTotal:not([hidden]){display:block;font-size:1.19rem;margin-top:8px}
 </style>
 </head>
 <body>
@@ -90,7 +95,19 @@
 <div><div class="imageBox"><img id="itemPhoto" alt="" hidden referrerpolicy="no-referrer"><span id="imageState">Loading catalog image…</span></div><p class="helper" id="imageNote"></p></div>
 <div><p class="item-line" id="itemInfo"></p><h2 id="itemTitle" tabindex="-1"></h2><p id="matchNote" hidden></p>
 <div id="colorWrap" hidden><label for="partColor">Piece color</label><select id="partColor"></select></div>
-<h3 class="helper">BrickLink six-month sold averages</h3>
+<section id="fullPartOut" aria-labelledby="fullPartOutTitle" hidden>
+<h3 id="fullPartOutTitle">Full set part-out</h3>
+<p class="helper">Every regular piece in the BrickLink inventory, at its exact color and quantity, plus the minifigures counted whole. Uses six-month sold averages, before fees and shipping.</p>
+<div class="row">
+<label>Condition <select id="partOutCond"><option value="N">New</option><option value="U">Used</option></select></label>
+<label><input id="partOutExtras" type="checkbox"> Include spare pieces</label>
+<label><input id="partOutPack" type="checkbox"> Include box and instructions</label>
+</div>
+<div class="row"><button class="primary" id="calcPartOut" type="button">Calculate full part-out</button></div>
+<strong id="partOutTotal" hidden></strong>
+<p id="partOutStatus" class="helper" role="status"></p>
+</section>
+<h3 class="helper" id="soldPriceTitle">BrickLink six-month sold averages</h3>
 <div class="prices" id="prices" aria-live="polite">
 <div class="price"><span class="label">New</span><strong id="newPrice">…</strong><p class="helper" id="newNote"></p></div>
 <div class="price"><span class="label">Used</span><strong id="usedPrice">…</strong><p class="helper" id="usedNote"></p></div>
@@ -547,6 +564,7 @@ function showImage(img, item, note, state){
   next();
 }
 function startActivity(message){
+  resetPartOut();
   activity?.abort();
   priceRun?.abort();
   activity = new AbortController();
@@ -566,6 +584,8 @@ function showItem(item, focus){
   $("catalogLink").href = bricklinkUrl(item);
   $("addFeedback").textContent = "";
   $("colorWrap").hidden = item.type !== "P";
+  $("fullPartOut").hidden=item.type!=="S";
+  $("soldPriceTitle").textContent=item.type==="S"?"Complete set · BrickLink six-month sold averages":"BrickLink six-month sold averages";
   $("priceHelp").textContent = item.type === "P"
     ? "USD per piece for the selected color, before fees and shipping. Qty average gives larger orders more weight."
     : "Per item, before fees or shipping. A guide, not a guaranteed sale price.";
@@ -648,6 +668,73 @@ async function requestJson(paths, options){
     upstream?.removeEventListener("abort",stop);
   }
 }
+let partOutRun = null;
+function resetPartOut(){
+  partOutRun?.abort();
+  partOutRun=null;
+  $("calcPartOut").disabled=false;
+  $("partOutTotal").hidden=true;
+  $("partOutTotal").textContent="";
+  $("partOutStatus").textContent="";
+}
+for(const id of ["partOutCond","partOutExtras","partOutPack"]){
+  $(id).addEventListener("change",resetPartOut);
+}
+$("calcPartOut").addEventListener("click",async ()=>{
+  const item=activeItem;
+  if(item?.type!=="S" || partOutRun) return;
+  const run=partOutRun=new AbortController();
+  const condition=$("partOutCond").value;
+  const params=new URLSearchParams({no:item.id,condition,
+    extras:$("partOutExtras").checked?"1":"0",packaging:$("partOutPack").checked?"1":"0"});
+  $("calcPartOut").disabled=true;
+  $("partOutTotal").hidden=true;
+  $("partOutStatus").textContent="Loading the full BrickLink inventory…";
+  let next=0, stamp="", totalLots=null, totalUnits=null, last=null;
+  let ticks=0, pricedLots=0, pricedUnits=0, noSales=0, failed=0;
+  const nonnegative=x=>Number.isSafeInteger(x)&&x>=0;
+  try{
+    do{
+      params.set("offset",String(next));
+      if(stamp)params.set("manifest",stamp);
+      const data=await requestJson(endpoint+"set-part-out?"+params,{signal:run.signal});
+      if(run.signal.aborted || activeItem!==item)return;
+      if(data.no!==item.id || data.cond!==condition || data.currency!=="USD" ||
+         (stamp&&data.manifest!==stamp) || !/^[a-f0-9]{24}$/.test(data.manifest||"") ||
+         ![data.checked,data.totalLots,data.totalUnits,data.ticks,data.pricedLots,data.pricedUnits,data.noSales,data.failed].every(nonnegative) ||
+         data.checked<=next || data.checked>data.totalLots || data.totalLots>2200 ||
+         (stamp&&(data.totalLots!==totalLots || data.totalUnits!==totalUnits)) ||
+         data.pricedLots+data.noSales+data.failed!==data.checked-next ||
+         (data.next===null ? data.checked!==data.totalLots : data.next!==data.checked)){
+        throw Error("Invalid part-out result");
+      }
+      ({manifest:stamp,totalLots,totalUnits,next}=data);
+      last=data.checked;
+      ticks+=data.ticks; pricedLots+=data.pricedLots; pricedUnits+=data.pricedUnits; noSales+=data.noSales; failed+=data.failed;
+      $("partOutStatus").textContent="Checked "+last.toLocaleString()+" of "+totalLots.toLocaleString()+" part and minifigure lots…";
+    }while(next!==null);
+    if(!pricedLots){
+      $("partOutStatus").textContent=failed?"Couldn’t verify sold prices. Try again.":"No six-month sold prices were found for these contents.";
+      return;
+    }
+    $("partOutTotal").textContent=(failed||noSales?"Known sold value: ":"Estimated part-out value: ")+currency(ticks/10000,"USD");
+    $("partOutTotal").hidden=false;
+    const lines=["Priced "+pricedUnits.toLocaleString()+" of "+totalUnits.toLocaleString()+" pieces and items ("+
+      pricedLots.toLocaleString()+" of "+totalLots.toLocaleString()+" lots)."];
+    if(noSales)lines.push(noSales+" "+(noSales===1?"lot has":"lots have")+" no recent sold price.");
+    if(failed)lines.push(failed+" "+(failed===1?"lot couldn’t":"lots couldn’t")+" load. This total is incomplete; you can retry.");
+    $("partOutStatus").textContent=lines.join(" ");
+  }catch(err){
+    if(!run.signal.aborted && activeItem===item) $("partOutStatus").textContent=
+      err.status===404?"BrickLink doesn’t have an inventory for this set.":
+      err.status===429?"BrickLink is limiting price lookups. Try again later.":
+      err.status===401||err.status===403?"Sign in to Staff, then try again.":
+      "Couldn’t finish checking the entire set. Try again.";
+  }finally{
+    if(partOutRun===run){partOutRun=null;$("calcPartOut").disabled=false;}
+  }
+});
+
 async function getPrices(item){
   priceRun?.abort();
   const request = priceRun = new AbortController();
