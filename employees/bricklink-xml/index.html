@@ -11,7 +11,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
        Dad can tell at a glance which version he's looking at. -->
-  <meta name="pp-build" content="v2026-11-29-saved-xml-folders" />
+  <meta name="pp-build" content="v2026-11-29-simple-xml-folders" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -163,29 +163,24 @@
     @media(max-width:620px){.snippets-panel{width:calc(100vw - 28px);right:14px}}
 
     @media(max-width:620px){.topbar{padding:14px 16px}.topbar h1{font-size:1.1rem}.wrap{padding:20px 14px 40px}.card{padding:16px}}
-    .xml-folders [hidden], #xmlFolderDialog [hidden]{display:none!important}
-    .xml-library-note{font-size:.88rem;color:var(--slate);margin-bottom:12px;line-height:1.4}
-    .xml-library-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px}
-    .xml-library-layout>section{min-width:0}
-    .xml-library-layout h3{margin-bottom:8px;font-size:1rem;overflow-wrap:anywhere}
+    #savedFolderView[hidden], #deleteXmlFolder[hidden], #putFolderBtn[hidden], #out[hidden]{display:none!important}
+    .xml-library-note{font-size:.88rem;color:var(--slate);margin-bottom:10px;line-height:1.4}
     .xml-library-list{list-style:none;display:grid;gap:6px;max-height:21rem;overflow:auto}
     .xml-library-item{width:100%;text-align:left;min-height:44px;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
     .xml-library-item[aria-pressed="true"]{border-color:#235f85;background:#eef7ff}
-    .xml-library-item small{display:block;font-weight:600;color:var(--slate);margin-top:1px}
+    .xml-library-item small{float:right;margin-left:8px;font-weight:600;color:var(--slate)}
     .xml-library-table{overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:8px}
     .xml-library-table table{border-collapse:collapse;width:100%;font-size:.84rem}
     .xml-library-table :is(th,td){border-bottom:1px solid var(--line);padding:8px 9px;text-align:left;overflow-wrap:anywhere}
     .xml-library-table th{position:sticky;top:0;background:#f1f4f8;white-space:nowrap}
     .xml-library-table tr:nth-child(even){background:#fafbfd}
-    #savedBatchPreview{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-    #savedBatchTitle{font-size:1.12rem;margin:0 0 5px;overflow-wrap:anywhere}
-    #savedBatchXml{min-height:110px;margin-top:7px}
-    #xmlFolderDialog{position:fixed;margin:auto;max-width:calc(100% - 24px);width:440px;max-height:calc(100% - 24px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+    #xmlOutputTitle{scroll-margin-top:16px;overflow-wrap:anywhere}
+    #deleteXmlFolder{color:#a11824}
+    #xmlFolderDialog{position:fixed;margin:auto;max-width:calc(100% - 24px);width:420px;max-height:calc(100% - 24px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:var(--shadow)}
     #xmlFolderDialog::backdrop{background:rgba(21,21,31,.56)}
     #xmlFolderDialog h2{font-size:1.2rem;margin-bottom:6px}
     #xmlFolderDialog label{display:block;font-weight:800;margin:10px 0 4px}
-    #xmlFolderDialog input,#xmlFolderDialog select{display:block;width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:1rem}
-    @media(max-width:560px){.xml-library-layout{grid-template-columns:minmax(0,1fr);gap:12px}.xml-library-list{max-height:14rem}}
+    #xmlFolderDialog input{display:block;width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:1rem}
   </style>
 </head>
 <body>
@@ -275,7 +270,7 @@
       <h1>BrickLink Bulk Add XML</h1>
     </div>
     <a class="back" href="/employees/">&larr; Back to staff</a>
-    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-28-catalog-preview</span>
+    <span style="color:rgba(255,255,255,.4);font-size:.7rem;font-family:'JetBrains Mono','Consolas',monospace;margin-left:8px;align-self:center">v11-29-xml-folders</span>
   </div>
 
   <div class="wrap">
@@ -456,13 +451,23 @@
 
     <!-- STEP 2: OUTPUT (shared by both modes) -->
     <div class="card">
-      <h2><span class="step">2</span> BrickLink-ready XML</h2>
-      <textarea id="out" readonly placeholder="Your clean XML will appear here..."></textarea>
+      <h2 id="xmlOutputTitle" tabindex="-1"><span class="step">2</span> <span id="xmlOutputLabel">BrickLink-ready XML</span></h2>
+      <div id="savedFolderView" hidden>
+        <p id="savedFolderDate" class="xml-library-note"></p>
+        <div class="xml-library-table" tabindex="0" role="region" aria-label="Saved XML rows">
+          <table aria-label="Saved XML preview"><thead><tr>
+            <th scope="col">Item ID</th><th scope="col">Color</th><th scope="col">Qty</th>
+            <th scope="col">Price</th><th scope="col">Condition</th><th scope="col">Description</th><th scope="col">Remarks</th>
+          </tr></thead><tbody id="savedFolderRows"></tbody></table>
+        </div>
+      </div>
+      <textarea id="out" readonly aria-label="BrickLink XML" placeholder="Your clean XML will appear here..."></textarea>
       <div class="row">
         <button class="btn copy" id="copyBtn" disabled>&#128203; Copy to clipboard</button>
         <button class="btn ghost" id="downloadBtn" disabled>&darr; Download .xml</button>
         <button class="btn ghost" id="clearOutBtn" type="button">Clear output</button>
         <button class="btn ghost" id="putFolderBtn" type="button" disabled>Put in Folder</button>
+        <button class="btn ghost" id="deleteXmlFolder" type="button" hidden>Delete</button>
       </div>
       <div class="stats" id="stats" style="display:none">
         <span class="stat">Items <strong id="statItems">0</strong></span>
@@ -472,53 +477,21 @@
       <div id="outMsg" class="msg hidden"></div>
     </div>
 
-    <section id="xmlSavedFolders" class="card xml-folders" aria-labelledby="xmlSavedFoldersTitle">
-      <h2 id="xmlSavedFoldersTitle">Saved XML Folders</h2>
-      <p class="xml-library-note">Saved in this browser on this device. Saving a batch does not upload it to BrickLink or change your current grid.</p>
+    <section id="xmlSavedFolders" class="card" aria-labelledby="xmlSavedFoldersTitle">
+      <h2 id="xmlSavedFoldersTitle" tabindex="-1">Saved XML Folders</h2>
       <p id="xmlFolderStatus" class="xml-library-note" role="status"></p>
-      <div class="xml-library-layout">
-        <section aria-labelledby="xmlFolderListTitle">
-          <h3 id="xmlFolderListTitle">Folders</h3>
-          <ul class="xml-library-list" id="xmlFolderList"></ul>
-        </section>
-        <section id="xmlFolderBatches" aria-labelledby="xmlBatchListTitle" hidden>
-          <h3 id="xmlBatchListTitle"></h3>
-          <ul class="xml-library-list" id="xmlBatchList"></ul>
-        </section>
-      </div>
-      <section id="savedBatchPreview" aria-labelledby="savedBatchTitle" hidden>
-        <h3 id="savedBatchTitle" tabindex="-1"></h3>
-        <p id="savedBatchSummary" class="xml-library-note"></p>
-        <div class="xml-library-table" tabindex="0" role="region" aria-label="Saved batch rows">
-          <table aria-label="Saved batch preview"><thead><tr>
-            <th scope="col">Item ID</th><th scope="col">Color</th><th scope="col">Qty</th>
-            <th scope="col">Price</th><th scope="col">Condition</th><th scope="col">Description</th><th scope="col">Remarks</th>
-          </tr></thead><tbody id="savedBatchRows"></tbody></table>
-        </div>
-        <div class="row"><button class="btn copy" id="copySavedBatch" type="button">Copy to clipboard</button></div>
-        <p id="savedBatchCopyStatus" class="xml-library-note" role="status"></p>
-        <details id="savedRawXml"><summary>View raw XML</summary>
-          <textarea id="savedBatchXml" aria-label="Saved XML" readonly></textarea>
-        </details>
-      </section>
+      <ul class="xml-library-list" id="xmlFolderList"></ul>
     </section>
 
     <dialog id="xmlFolderDialog" aria-labelledby="xmlFolderDialogTitle">
       <form id="xmlFolderForm">
         <h2 id="xmlFolderDialogTitle">Put in Folder</h2>
-        <p id="xmlSaveSummary" class="xml-library-note"></p>
-        <label for="xmlFolderChoice">Folder</label>
-        <select id="xmlFolderChoice" required></select>
-        <div id="xmlNewFolderFields">
-          <label for="xmlNewFolder">New folder name <small>(optional)</small></label>
-          <input id="xmlNewFolder" maxlength="80" placeholder="Defaults to the date">
-        </div>
-        <label for="xmlBatchDate">Date</label>
-        <input id="xmlBatchDate" type="date" required>
-        <label for="xmlBatchName">Batch name <small>(optional)</small></label>
-        <input id="xmlBatchName" maxlength="100" placeholder="Defaults to the date and time">
+        <label for="xmlFolderName">Name <small>(optional)</small></label>
+        <input id="xmlFolderName" maxlength="100" placeholder="Leave blank to use the date">
+        <label for="xmlFolderDate">Date</label>
+        <input id="xmlFolderDate" type="date" required>
         <p id="xmlSaveError" class="msg hidden" role="alert"></p>
-        <div class="row"><button class="btn" type="submit" id="saveXmlBatch">Save batch</button>
+        <div class="row"><button class="btn" type="submit" id="saveXmlFolder">Save</button>
           <button class="btn ghost" type="button" id="cancelXmlSave">Cancel</button></div>
       </form>
     </dialog>
@@ -851,12 +824,22 @@
   const inEl = $("#in"), outEl = $("#out");
   const inMsg = $("#inMsg"), outMsg = $("#outMsg");
   const copyBtn = $("#copyBtn"), dlBtn = $("#downloadBtn"), putFolderBtn = $("#putFolderBtn");
-  let readyXml = "";
+  let readyXml = "", openedXmlFolder = "";
   function clearXmlOutput(){
     readyXml = "";
     outEl.value = "";
     putFolderBtn.disabled = copyBtn.disabled = dlBtn.disabled = true;
     $("#stats").style.display = "none";
+    $("#xmlOutputLabel").textContent = "BrickLink-ready XML";
+    $("#savedFolderView").hidden = true;
+    outEl.hidden = false;
+    putFolderBtn.hidden = false;
+    $("#deleteXmlFolder").hidden = true;
+    if (openedXmlFolder){
+      openedXmlFolder = "";
+      const selected = $("#xmlFolderList button[aria-pressed='true']");
+      if (selected) selected.setAttribute("aria-pressed","false");
+    }
     hideMsg(outMsg);
   }
 
@@ -989,8 +972,13 @@
       setTimeout(() => { copyBtn.innerHTML = old; }, 1600);
     } catch (err) {
       // Fallback
+      outEl.hidden = false;
+      outEl.focus();
       outEl.select();
-      document.execCommand && document.execCommand("copy");
+      outEl.setSelectionRange(0,outEl.value.length);
+      try {
+        if (!document.execCommand("copy")) setMsg(outMsg,"warn","Clipboard access was blocked. Copy the selected XML manually.");
+      } catch (_) { setMsg(outMsg,"warn","Clipboard access was blocked. Copy the selected XML manually."); }
     }
   });
   dlBtn.addEventListener("click", () => {
@@ -1003,14 +991,12 @@
     URL.revokeObjectURL(url);
   });
 
-  // Save the exact validated upload, not a pointer to the editable grid.
-  // IndexedDB keeps completed batches independent of grid storage and makes
-  // creating a folder + its first batch a single atomic write.
+  // One saved XML file per visible folder. Keep the existing database so
+  // earlier XML stays readable without an irreversible migration.
   const xmlFolderDbName = "pp_staff_bulk_xml_folders";
   const xmlDialog = $("#xmlFolderDialog"), xmlForm = $("#xmlFolderForm");
-  const xmlChoice = $("#xmlFolderChoice"), xmlSave = $("#saveXmlBatch");
-  let xmlFolderDb, xmlFolders = [], xmlBatches = [];
-  let activeFolder = "", activeBatch = "", pendingBatch = null, savingBatch = false, loadSequence = 0;
+  const xmlSave = $("#saveXmlFolder"), xmlDelete = $("#deleteXmlFolder"), xmlCancel = $("#cancelXmlSave");
+  let xmlFolderDb, foldersView = [], pendingFolder = null, savingFolder = false, loadSequence = 0;
   function openXmlFolderDb(){
     if (!xmlFolderDb){
       xmlFolderDb = new Promise((resolve, reject) => {
@@ -1039,194 +1025,154 @@
   function fileDate(d){
     return [String(d.getFullYear()).padStart(4,"0"),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
   }
-  function showBatchDate(value){
+  function showFolderDate(value){
     const ymd = value && value.match(/^(\d{4})-(\d\d)-(\d\d)$/);
     return ymd ? new Date(+ymd[1],+ymd[2]-1,+ymd[3],12).toLocaleDateString(undefined,
       {year:"numeric",month:"short",day:"numeric"}) : (value || "");
   }
-  async function readXmlFolders(){
-    const db = await openXmlFolderDb();
-    const tx = db.transaction(["folders","batches"],"readonly"), done = txDone(tx);
-    const folders = tx.objectStore("folders").getAll(), batches = tx.objectStore("batches").getAll();
-    await done;
-    return [folders.result.sort((a,b)=> b.createdAt-a.createdAt),
-      batches.result.sort((a,b)=> b.createdAt-a.createdAt)];
+  function folderStatus(message){ $("#xmlFolderStatus").textContent = message; }
+  async function refreshXmlFolders(){
+    const sequence = ++loadSequence;
+    try {
+      const db = await openXmlFolderDb();
+      const tx = db.transaction(["folders","batches"],"readonly"), done = txDone(tx);
+      const folders = tx.objectStore("folders").getAll(), batches = tx.objectStore("batches").getAll();
+      await done;
+      if (sequence !== loadSequence) return;
+      const byId = new Map(folders.result.map(f=>[f.id,f]));
+      foldersView = batches.result.sort((a,b)=>b.createdAt-a.createdAt).map(b => {
+        const f = byId.get(b.folderId);
+        // Old saves may have two names for one file. Use the original folder
+        // name for its first file unless it was the date placeholder.
+        const folderNamed = f?.name && f.name !== (f.defaultName || showFolderDate(f.date));
+        const originalFile = f?.createdAt === b.createdAt;
+        const title = (originalFile && folderNamed ? f.name : b.name) || f?.name || showFolderDate(b.date);
+        return {...b,title};
+      });
+      if (openedXmlFolder && !foldersView.some(item=>item.id===openedXmlFolder)) clearXmlOutput();
+      const list = $("#xmlFolderList");
+      list.replaceChildren();
+      foldersView.forEach(item => {
+        const li = document.createElement("li"), button = document.createElement("button");
+        button.type = "button";
+        button.className = "xml-library-item";
+        button.dataset.folderId = item.id;
+        button.setAttribute("aria-pressed",String(item.id===openedXmlFolder));
+        button.textContent = item.title;
+        if (item.title !== showFolderDate(item.date)){
+          const date = document.createElement("small");
+          date.textContent = showFolderDate(item.date);
+          button.appendChild(date);
+        }
+        button.addEventListener("click",()=> showSavedFolder(item));
+        li.appendChild(button);
+        list.appendChild(li);
+      });
+      folderStatus(foldersView.length ? "" : "No saved folders yet.");
+    } catch (_) {
+      if (sequence === loadSequence) folderStatus("Folder storage isn’t available in this browser.");
+    }
   }
-  function xmlListButton(list, title, note, selected, activate){
-    const row = document.createElement("li"), button = document.createElement("button");
-    button.type = "button";
-    button.className = "xml-library-item";
-    button.setAttribute("aria-pressed",String(selected));
-    button.textContent = title;
-    const meta = document.createElement("small");
-    meta.textContent = note;
-    button.appendChild(meta);
-    button.addEventListener("click",activate);
-    row.appendChild(button);
-    list.appendChild(row);
-  }
-  function renderXmlFolders(){
-    const folders = $("#xmlFolderList"), batches = $("#xmlBatchList");
-    const folder = xmlFolders.find(f => f.id === activeFolder);
-    const status = $("#xmlFolderStatus");
-    status.textContent = xmlFolders.length ? "" : "No saved batches yet. Build XML, then choose Put in Folder.";
-    folders.replaceChildren();
-    batches.replaceChildren();
-    const counts = new Map();
-    for (const b of xmlBatches) counts.set(b.folderId,(counts.get(b.folderId)||0)+1);
-    xmlFolders.forEach(f => {
-      const count = counts.get(f.id)||0;
-      xmlListButton(folders,f.name,showBatchDate(f.date)+" · "+count+(count===1?" batch":" batches"),
-        f.id===activeFolder,() => {
-          if(activeFolder!==f.id) activeBatch="";
-          activeFolder=f.id; renderXmlFolders();
-          folders.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
-        });
-    });
-    $("#xmlFolderBatches").hidden = !folder;
-    $("#savedBatchPreview").hidden = true;
-    if (!folder) return;
-    $("#xmlBatchListTitle").textContent = folder.name + " batches";
-    xmlBatches.filter(b => b.folderId===folder.id).forEach(b => {
-      xmlListButton(batches,b.name,showBatchDate(b.date)+" · "+b.items+(b.items===1?" row":" rows"),
-        activeBatch===b.id,() => {
-          activeBatch=b.id;
-          renderXmlFolders();
-          $("#savedBatchTitle").focus();
-        });
-    });
-    const batch = xmlBatches.find(b => b.id===activeBatch && b.folderId===folder.id);
-    if (batch) renderSavedBatch(batch);
-  }
-  function renderSavedBatch(batch){
-    $("#savedBatchPreview").hidden = false;
-    $("#savedBatchTitle").textContent = batch.name;
-    $("#savedBatchSummary").textContent = showBatchDate(batch.date) + " · " + batch.items +
-      (batch.items===1?" row":" rows") + " · Qty " + batch.qty + " · " + batch.total;
-    $("#savedBatchXml").value = batch.xml;
-    $("#savedBatchCopyStatus").textContent = "";
-    $("#savedRawXml").open = false;
-    const body = $("#savedBatchRows"), fragment = document.createDocumentFragment();
-    for (const row of parseXmlItems(batch.xml)){
+  function showSavedFolder(item){
+    clearXmlOutput();
+    openedXmlFolder = item.id;
+    $("#xmlFolderList").querySelectorAll("button").forEach(b=> b.setAttribute("aria-pressed",String(b.dataset.folderId===item.id)));
+    $("#xmlOutputLabel").textContent = item.title;
+    $("#savedFolderDate").textContent = showFolderDate(item.date);
+    $("#savedFolderView").hidden = false;
+    outEl.value = item.xml;
+    outEl.hidden = true;
+    copyBtn.disabled = dlBtn.disabled = false;
+    putFolderBtn.hidden = true;
+    xmlDelete.hidden = false;
+    const fragment = document.createDocumentFragment();
+    for (const row of parseXmlItems(item.xml)){
       const tr = document.createElement("tr");
-      const color = batch.colorLabels?.[row.COLOR];
+      const color = item.colorLabels?.[row.COLOR];
       const cond = row.CONDITION==="U"?"Used":row.CONDITION==="N"?"New":row.CONDITION;
-      const id = row.ITEMTYPE && row.ITEMTYPE!=="P" ? row.ITEMTYPE + " " + row.ITEMID : row.ITEMID;
+      const id = row.ITEMTYPE && row.ITEMTYPE!=="P" ? row.ITEMTYPE+" "+row.ITEMID : row.ITEMID;
       [id,color ? color+" ("+row.COLOR+")" : row.COLOR,row.QTY,row.PRICE,cond,row.DESCRIPTION,row.REMARKS].forEach(value=>{
         const td = document.createElement("td"); td.textContent = value || "·"; tr.appendChild(td);
       });
       fragment.appendChild(tr);
     }
-    body.replaceChildren(fragment);
+    $("#savedFolderRows").replaceChildren(fragment);
+    const title = $("#xmlOutputTitle");
+    title.focus({preventScroll:true});
+    title.scrollIntoView({block:"start"});
   }
   function xmlSaveError(message){
     const error = $("#xmlSaveError");
     error.textContent = message;
     error.className = "msg " + (message ? "err" : "hidden");
   }
-  function updateXmlNewFolder(){
-    $("#xmlNewFolderFields").hidden = xmlChoice.value !== "new";
-  }
-  async function showSaveXml(){
+  putFolderBtn.addEventListener("click",() => {
     if (!readyXml || readyXml !== outEl.value || xmlDialog.open) return;
-    const snapshot = {xml:readyXml, items:Number($("#statItems").textContent),
+    pendingFolder = {xml:readyXml, items:Number($("#statItems").textContent),
       qty:$("#statQty").textContent,total:$("#statVal").textContent};
-    putFolderBtn.disabled = true;
-    try {
-      [xmlFolders,xmlBatches] = await readXmlFolders();
-      if (snapshot.xml !== readyXml || snapshot.xml !== outEl.value) return;
-      pendingBatch = snapshot;
-      xmlForm.reset();
-      xmlSaveError("");
-      xmlChoice.replaceChildren();
-      for (const folder of xmlFolders) xmlChoice.add(new Option(folder.name+" ("+showBatchDate(folder.date)+")",folder.id));
-      xmlChoice.add(new Option("Create a new folder","new"));
-      xmlChoice.value = xmlFolders.some(f=>f.id===activeFolder) ? activeFolder : "new";
-      $("#xmlBatchDate").value = fileDate(new Date());
-      $("#xmlSaveSummary").textContent = snapshot.items+(snapshot.items===1?" row":" rows")+" · Qty "+snapshot.qty+" · "+snapshot.total;
-      updateXmlNewFolder();
-      xmlDialog.showModal();
-    } catch (_) {
-      $("#xmlFolderStatus").textContent = "Folder storage isn’t available in this browser. You can still copy or download your XML.";
-      $("#xmlFolderStatus").scrollIntoView({block:"nearest"});
-    } finally {
-      putFolderBtn.disabled = !readyXml;
-    }
-  }
-  putFolderBtn.addEventListener("click",showSaveXml);
-  xmlChoice.addEventListener("change",updateXmlNewFolder);
-  $("#cancelXmlSave").addEventListener("click",()=>xmlDialog.close());
-  xmlDialog.addEventListener("cancel",event => { if (savingBatch) event.preventDefault(); });
+    xmlForm.reset();
+    xmlSaveError("");
+    $("#xmlFolderDate").value = fileDate(new Date());
+    xmlDialog.showModal();
+  });
+  xmlCancel.addEventListener("click",()=>xmlDialog.close());
+  xmlDialog.addEventListener("cancel",event => { if (savingFolder) event.preventDefault(); });
   xmlForm.addEventListener("submit",async event => {
     event.preventDefault();
-    if (!pendingBatch || savingBatch || !xmlForm.reportValidity()) return;
-    savingBatch = true;
-    xmlSave.disabled = $("#cancelXmlSave").disabled = true;
+    if (!pendingFolder || savingFolder || !xmlForm.reportValidity()) return;
+    savingFolder = true;
+    xmlSave.disabled = xmlCancel.disabled = true;
     xmlSaveError("");
     try {
       const db = await openXmlFolderDb();
-      const date = $("#xmlBatchDate").value, now = new Date();
-      const newFolder = xmlChoice.value === "new";
-      const folderId = newFolder ? crypto.randomUUID() : xmlChoice.value;
-      const folder = newFolder ? {id:folderId,name:$("#xmlNewFolder").value.trim() || showBatchDate(date),date,createdAt:now.getTime()} : null;
-      const batch = {...pendingBatch, id:crypto.randomUUID(), folderId,date,createdAt:now.getTime(),
-        name:$("#xmlBatchName").value.trim() || showBatchDate(date)+" · "+now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})};
-      batch.colorLabels = {};
-      const usedColors = new Set(parseXmlItems(batch.xml).map(row=>row.COLOR).filter(Boolean));
-      for (const id of usedColors){
+      const date = $("#xmlFolderDate").value, now = Date.now();
+      const defaultName = showFolderDate(date);
+      const name = $("#xmlFolderName").value.trim() || defaultName;
+      const folder = {id:crypto.randomUUID(),name,date,createdAt:now,defaultName};
+      const item = {...pendingFolder,id:crypto.randomUUID(),folderId:folder.id,name,date,createdAt:now,colorLabels:{}};
+      for (const id of new Set(parseXmlItems(item.xml).map(row=>row.COLOR).filter(Boolean))){
         const label = BL_COLORS?.[id]?.name;
-        if (label) batch.colorLabels[id] = label;
+        if (label) item.colorLabels[id] = label;
       }
       const tx = db.transaction(["folders","batches"],"readwrite"), done = txDone(tx);
-      if (folder) tx.objectStore("folders").add(folder);
-      tx.objectStore("batches").add(batch);
+      tx.objectStore("folders").add(folder);
+      tx.objectStore("batches").add(item);
       await done;
-      ++loadSequence;
-      if (folder) xmlFolders = [folder,...xmlFolders];
-      xmlBatches = [batch,...xmlBatches];
-      activeFolder = folderId;
-      activeBatch = batch.id;
-      pendingBatch = null;
+      pendingFolder = null;
       xmlDialog.close();
-      renderXmlFolders();
-      $("#xmlFolderStatus").textContent = "Saved “" + batch.name + "”.";
-      $("#savedBatchTitle").focus();
+      await refreshXmlFolders();
+      showSavedFolder(foldersView.find(x=>x.id===item.id) || {...item,title:name});
     } catch (_) {
-      xmlSaveError("Couldn’t save this batch. Your XML is still here. Try again or download it.");
+      xmlSaveError("Couldn’t save this folder. Your XML is still here.");
     } finally {
-      savingBatch = false;
-      xmlSave.disabled = $("#cancelXmlSave").disabled = false;
+      savingFolder = false;
+      xmlSave.disabled = xmlCancel.disabled = false;
     }
   });
-  $("#copySavedBatch").addEventListener("click",async () => {
-    const batch = xmlBatches.find(b=>b.id===activeBatch && b.folderId===activeFolder);
-    if (!batch) return;
-    const status = $("#savedBatchCopyStatus");
-    let copied = false;
-    try { await navigator.clipboard.writeText(batch.xml); copied = true; } catch (_) {}
-    if (activeBatch!==batch.id) return;
-    if (!copied){
-      $("#savedRawXml").open = true;
-      const input = $("#savedBatchXml");
-      input.focus(); input.select(); input.setSelectionRange(0,input.value.length);
-      try { copied = !!document.execCommand("copy"); } catch (_) {}
-    }
-    status.textContent = copied ? "Copied. Paste this batch into BrickLink when you’re ready." : "Clipboard access was blocked. Copy the selected XML manually.";
-  });
-  async function refreshXmlFolders(){
-    const sequence = ++loadSequence;
+  xmlDelete.addEventListener("click",async () => {
+    const item = foldersView.find(f=>f.id===openedXmlFolder);
+    if (!item || !confirm('Delete “'+item.title+'” from this browser? This can’t be undone.')) return;
+    xmlDelete.disabled = true;
     try {
-      const data = await readXmlFolders();
-      if (sequence !== loadSequence) return;
-      [xmlFolders,xmlBatches] = data;
-      activeFolder = activeFolder || (xmlFolders[0]?.id || "");
-      renderXmlFolders();
-    } catch (_) {
-      if (sequence === loadSequence) $("#xmlFolderStatus").textContent = "Folder storage isn’t available in this browser.";
-    }
-  }
-  document.addEventListener("visibilitychange",()=> {
-    if (!document.hidden && !savingBatch && !xmlDialog.open) refreshXmlFolders();
+      const db = await openXmlFolderDb();
+      const tx = db.transaction(["folders","batches"],"readwrite"), done = txDone(tx);
+      const batches = tx.objectStore("batches");
+      batches.delete(item.id);
+      // For an older folder with more than one XML file, keep its other files.
+      const remaining = batches.getAll();
+      remaining.onsuccess = () => {
+        if (!remaining.result.some(b=>b.folderId===item.folderId)) tx.objectStore("folders").delete(item.folderId);
+      };
+      await done;
+      if (openedXmlFolder===item.id) clearXmlOutput();
+      await refreshXmlFolders();
+      folderStatus("Folder deleted.");
+      $("#xmlSavedFoldersTitle").focus();
+    } catch (_) { setMsg(outMsg,"err","Couldn’t delete this folder. Try again."); }
+    finally { xmlDelete.disabled = false; }
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if (!document.hidden && !savingFolder && !xmlDialog.open) refreshXmlFolders();
   });
   refreshXmlFolders();
 
