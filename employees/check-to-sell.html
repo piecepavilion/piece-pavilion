@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="pp-build" content="v2026-11-29-check-to-sell">
+<meta name="theme-color" content="#201619">
+<title>Check to Sell · Piece Pavilion Staff</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root{--ink:#1d1b22;--muted:#514956;--border:#e8e4e8;--bg:#f7f5f5;--paper:#fff;--red:#bc1425;--red-dark:#98111f;--gold:#ffcb47}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{background:var(--bg);color:var(--ink);margin:0;font:1rem/1.5 system-ui,-apple-system,sans-serif}
+  header{background:linear-gradient(120deg,#1a1720,#391e26);color:#fff;border-bottom:3px solid var(--gold)}
+  .head{max-width:970px;margin:auto;padding:23px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:space-between}
+  .brand{display:block;color:var(--gold);font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.17em}
+  h1,h2,h3,p{margin:0}h1{font-size:clamp(1.65rem,6vw,2.25rem);line-height:1.1;margin-top:4px}
+  main{max-width:970px;margin:auto;padding:22px 20px 52px}
+  .lede{color:var(--muted);margin:0 0 18px}
+  .methods{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{min-width:0;background:var(--paper);border:1px solid var(--border);border-radius:15px;padding:18px;box-shadow:0 3px 10px #2515190c}
+  .card h2{font-size:1.15rem;line-height:1.25;margin-bottom:10px}
+  .helper{color:var(--muted);font-size:.87rem;margin-top:6px}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .setRow input{min-width:126px;flex:1}
+  input:not([hidden]):not([type=file]),select{width:100%;min-height:44px;border:1px solid #aaa3aa;background:#fff;border-radius:8px;padding:8px 10px;font:inherit;color:var(--ink)}
+  .setRow input:not([hidden]){width:auto}
+  label,.label{font-weight:690;font-size:.88rem;display:block}
+  label{margin-bottom:4px}
+  button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;color:var(--ink);border:1px solid #aaa3aa;background:#fff;border-radius:8px;font:700 .91rem/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;text-decoration:none}
+  button:hover,.button:hover{background:#f6f2f2}
+  .primary{background:var(--red);color:#fff;border-color:var(--red)}
+  .primary:hover{background:var(--red-dark);border-color:var(--red-dark)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  :focus-visible{outline:3px solid #ac4e00;outline-offset:3px}
+  header .button{border-color:#84636a;background:transparent;color:#fff}
+  header .button:hover{background:#50343b}
+  #status{min-height:1.4rem;margin:13px 0;color:var(--muted)}
+  #status[data-error=true]{color:#951928;font-weight:650}
+  #result,#collection{margin-top:12px;scroll-margin-top:12px}
+  #result{border-top:3px solid var(--red)}
+  .resultBody{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px}
+  .imageBox{background:#f8f7f7;border:1px solid var(--border);border-radius:10px;width:100%;min-height:112px;display:grid;place-items:center;padding:8px;text-align:center;color:var(--muted);font-size:.76rem}
+  .imageBox img{width:100%;height:114px;object-fit:contain}
+  .item-line{font-size:.84rem;color:var(--muted);margin-bottom:2px;overflow-wrap:anywhere}
+  #itemTitle{font-size:clamp(1.22rem,4.7vw,1.6rem);overflow-wrap:anywhere}
+  #colorWrap{margin-top:9px;max-width:254px}
+  #matchNote{margin:7px 0;color:#754500;font-size:.88rem}
+  #photoNotice{margin-top:8px}
+  .prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  .price{background:#f8f6f6;border-radius:8px;padding:10px 11px}
+  .price strong{display:block;font-size:clamp(1rem,4vw,1.36rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .price .helper{font-size:.78rem;margin:3px 0 0}
+  .actions{margin-top:13px}
+  a{color:#9f1321}
+  #addFeedback{font-size:.87rem;color:var(--muted);margin-top:7px}
+  #collectionList{list-style:none;margin:10px 0 0;padding:0}
+  #collectionList li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--border);padding:9px 0;overflow-wrap:anywhere}
+  #collectionList img{width:52px;height:46px;object-fit:contain}
+  #collectionList a{font-weight:670}
+  #collectionList button{padding:7px 9px;background:none;color:#8d1424;border:0}
+  @media(max-width:650px){.methods{grid-template-columns:1fr}.card{padding:13px}.head,main{padding-left:13px;padding-right:13px}.resultBody{grid-template-columns:86px minmax(0,1fr);gap:10px}.imageBox{min-height:82px}.imageBox img{height:76px}.row{gap:7px}}
+  @media(max-width:350px){.resultBody{grid-template-columns:1fr}.imageBox{max-width:112px}.price{padding:7px}.head{padding-top:13px;padding-bottom:13px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><span class="brand">Piece Pavilion · Staff</span><h1>Check to Sell</h1></div><a href="/employees/" class="button">Back to Staff</a></div></header>
+<main>
+<p class="lede">Look up a set or scan a minifigure or piece. See what it actually sold for on BrickLink.</p>
+<div class="methods">
+<section class="card" aria-labelledby="setTitle"><h2 id="setTitle">Look up a set</h2>
+<form id="setForm"><label for="setNo">Set number</label><div class="row setRow"><input id="setNo" type="text" required maxlength="28" autocomplete="off" placeholder="e.g. 76419-1"><button class="primary">Check set</button></div></form>
+</section>
+<section class="card" aria-labelledby="scanTitle"><h2 id="scanTitle">Scan an item</h2>
+<label for="scanKind">What are you scanning?</label><select id="scanKind"><option value="minifig">Minifigure</option><option value="part">Piece</option></select>
+<div class="row actions">
+<button type="button" id="cameraBtn" class="primary">Take photo</button>
+<button type="button" id="uploadBtn">Choose photo</button>
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileInput" accept="image/*" hidden>
+</div>
+<p class="helper" id="photoNotice">Use one item on a plain background. Photos are sent to Brickognize for identification.</p>
+</section>
+</div>
+<p id="status" role="status"></p>
+<section class="card" id="result" aria-labelledby="itemTitle" hidden>
+<div class="resultBody">
+<div><div class="imageBox"><img id="itemPhoto" alt="" hidden referrerpolicy="no-referrer"><span id="imageState">Loading catalog image…</span></div><p class="helper" id="imageNote"></p></div>
+<div><p class="item-line" id="itemInfo"></p><h2 id="itemTitle" tabindex="-1"></h2><p id="matchNote" hidden></p>
+<div id="colorWrap" hidden><label for="partColor">Piece color</label><select id="partColor"></select></div>
+<h3 class="helper">BrickLink six-month sold averages</h3>
+<div class="prices" id="prices" aria-live="polite">
+<div class="price"><span class="label">New</span><strong id="newPrice">…</strong><p class="helper" id="newNote"></p></div>
+<div class="price"><span class="label">Used</span><strong id="usedPrice">…</strong><p class="helper" id="usedNote"></p></div>
+</div>
+<p class="helper">Per item, before fees or shipping. A guide, not a guaranteed sale price.</p>
+<div class="row actions"><button id="addItem" class="primary" type="button">Add to Collection</button><a id="catalogLink" class="button" target="_blank" rel="noopener noreferrer">Open on BrickLink</a></div>
+<p id="addFeedback" role="status"></p>
+</div></div>
+</section>
+<section id="collection" class="card" aria-labelledby="collectionTitle">
+<h2 id="collectionTitle">My Collection</h2>
+<p class="helper" id="storageNote">Saved in this browser only. Nothing is listed on BrickLink.</p>
+<p class="helper" id="collectionEmpty">No items saved yet.</p>
+<ul id="collectionList"></ul>
+</section>
+</main>
+<script>
+(function() {
+"use strict";
+function samplePiecePixels(data, width, height, focus){
+    const n = width * height;
+    const median = values => { values.sort((a,b)=>a-b); return values[values.length >> 1]; };
+    const border = [[],[],[]];
+    for (let y=0;y<height;y++) for(let x=0;x<width;x++){
+      if (x < width*.07 || x >= width*.93 || y < height*.07 || y >= height*.93){
+        const p=(y*width+x)*4;
+        if(data[p+3]<128) continue;
+        for(let c=0;c<3;c++) border[c].push(data[p+c]);
+      }
+    }
+    if (!border[0].length) return null;
+    const bg=border.map(median);
+    const distance = p => Math.hypot(data[p]-bg[0],data[p+1]-bg[1],data[p+2]-bg[2]);
+    const spread=[];
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+      if((x<width*.07 || x>=width*.93 || y<height*.07 || y>=height*.93) && data[(y*width+x)*4+3]>=128) spread.push(distance((y*width+x)*4));
+    }
+    const noise=median(spread);
+    if(noise>(focus ? 52 : 35)) return null; // require a clearer shot when background and subject cannot be separated
+    const threshold=Math.max(20, noise*(focus ? 2.3 : 3));
+    const seen=new Uint8Array(n);
+    let best=null, bestScore=0;
+    for(let start=0;start<n;start++){
+      if(seen[start] || data[start*4+3]<128 || distance(start*4)<=threshold) continue;
+      const queue=[start]; seen[start]=1;
+      let sx=0,sy=0,touches=0,inside=0;
+      for(let q=0;q<queue.length;q++){
+        const i=queue[q],x=i%width,y=Math.floor(i/width); sx+=x; sy+=y;
+        if(x===0||y===0||x===width-1||y===height-1) touches++;
+        if(focus && x>=focus[0] && x<=focus[2] && y>=focus[1] && y<=focus[3]) inside++;
+        for(const j of [x?i-1:-1,x<width-1?i+1:-1,y?i-width:-1,y<height-1?i+width:-1]){
+          if(j<0||seen[j]) continue;
+          seen[j]=1;
+          if(data[j*4+3]>=128 && distance(j*4)>threshold) queue.push(j);
+        }
+      }
+      if(queue.length<n*(focus ? .003 : .006) || queue.length>n*.78 || touches>2) continue;
+      const cx=focus ? (focus[0]+focus[2])/2 : width/2;
+      const cy=focus ? (focus[1]+focus[3])/2 : height/2;
+      const dx=(sx/queue.length-cx)/width, dy=(sy/queue.length-cy)/height;
+      if(Math.hypot(dx,dy)>.32 || (focus && inside<queue.length*.52)) continue;
+      const score=(focus ? inside*(inside/queue.length) : queue.length)/(1+30*(dx*dx+dy*dy));
+      if(score>bestScore){
+        best=focus ? queue.filter(i=>i%width>=focus[0] && i%width<=focus[2] &&
+          Math.floor(i/width)>=focus[1] && Math.floor(i/width)<=focus[3]) : queue;
+        bestScore=score;
+      }
+    }
+    if(!best) return null;
+    // Dominant RGB cluster, not independent medians of unrelated background
+    // and piece pixels. Shadows/highlights lose to the main surface color.
+    const bins=new Map();
+    for(const i of best){
+      const p=i*4, key=(data[p]>>4)+','+(data[p+1]>>4)+','+(data[p+2]>>4);
+      if(!bins.has(key)) bins.set(key,[]);
+      bins.get(key).push(i);
+    }
+    const largest=Array.from(bins.values()).sort((a,b)=>b.length-a.length)[0];
+    const seed=[0,1,2].map(c=>median(largest.map(i=>data[i*4+c])));
+    const surface=best.filter(i=>Math.hypot(data[i*4]-seed[0],data[i*4+1]-seed[1],data[i*4+2]-seed[2])<40);
+    if(surface.length<best.length*.25) return null;
+    return [0,1,2].map(c=>median(surface.map(i=>data[i*4+c])));
+  }
+
+  // Separate the piece from textured backgrounds by its color, even when the
+  // cloth's highlights and shadows differ more in brightness than the plastic.
+  // Ignore isolated specks and color that continues out to the photo edges.
+  function sampleSingleScanChroma(data, width, height, focus){
+    const n = width * height;
+    const median = a => { a.sort((x,y)=>x-y); return a[a.length >> 1]; };
+    const u = new Float32Array(n), v = new Float32Array(n);
+    const borderU = [], borderV = [], rim = [];
+    const padX = width*.08, padY = height*.08;
+    for (let i=0; i<n; i++){
+      const p=i*4, x=i%width, y=Math.floor(i/width);
+      const r=data[p], g=data[p+1], b=data[p+2];
+      if (data[p+3]<128 || r+g+b<90) continue;
+      const den=r+g+b+50;
+      u[i]=255*(r-g)/den;
+      v[i]=255*(g-b)/den;
+      const inBox=focus && x>=focus[0] && x<=focus[2] && y>=focus[1] && y<=focus[3];
+      if (!inBox && (x<padX || x>=width-padX || y<padY || y>=height-padY)){
+        borderU.push(u[i]); borderV.push(v[i]); rim.push(i);
+      }
+    }
+    if (rim.length < n*.03) return null;
+    const bgU=median(borderU),bgV=median(borderV);
+    const d = i => Math.hypot(u[i]-bgU,v[i]-bgV);
+    const spread=rim.map(d).sort((a,b)=>a-b);
+    const gate=Math.max(13,spread[Math.floor(spread.length*.9)]+8);
+    const core=focus || [width*.12,height*.12,width*.88,height*.88];
+    const cx=(core[0]+core[2])/2,cy=(core[1]+core[3])/2;
+    const boxArea=(core[2]-core[0])*(core[3]-core[1]);
+    const seen=new Uint8Array(n), candidates=[];
+    const foreground = i => {
+      const p=i*4,r=data[p],g=data[p+1],b=data[p+2],sum=r+g+b;
+      return data[p+3]>=128 && sum>=90 && d(i)>=gate &&
+        Math.hypot(u[i],v[i])>=11 && Math.max(r,g,b)-Math.min(r,g,b)>=22;
+    };
+    for (let start=0;start<n;start++){
+      if(seen[start] || !foreground(start)) continue;
+      const q=[start]; seen[start]=1;
+      const corePixels=[];
+      let sx=0,sy=0,edges=0;
+      for(let k=0;k<q.length;k++){
+        const i=q[k],x=i%width,y=Math.floor(i/width);
+        sx+=x; sy+=y;
+        if(x<1 || x>=width-1 || y<1 || y>=height-1) edges++;
+        if(x>=core[0] && x<=core[2] && y>=core[1] && y<=core[3]) corePixels.push(i);
+        for(const j of [x>0?i-1:-1,x<width-1?i+1:-1,y>0?i-width:-1,y<height-1?i+width:-1]){
+          if(j<0 || seen[j]) continue;
+          // Do not join different colored objects merely because they touch.
+          if(foreground(j) && Math.hypot(u[i]-u[j],v[i]-v[j])<12){
+            q.push(j);seen[j]=1;
+          }
+        }
+      }
+      if (edges>2 || corePixels.length<Math.max(18,n*.003,boxArea*.022) ||
+          corePixels.length<q.length*(focus?.68:.85) || corePixels.length>boxArea*.96) continue;
+      const dx=(sx/q.length-cx)/Math.max(1,core[2]-core[0]);
+      const dy=(sy/q.length-cy)/Math.max(1,core[3]-core[1]);
+      const center=Math.hypot(dx,dy);
+      if(center>(focus?.39:.37)) continue;
+      const s=corePixels.length/(1+14*center*center);
+      candidates.push({pixels:corePixels,score:s});
+    }
+    candidates.sort((a,b)=>b.score-a.score);
+    if(!candidates.length) return null;
+    const pixels=candidates[0].pixels;
+    const mu=median(pixels.map(i=>u[i])),mv=median(pixels.map(i=>v[i]));
+    const surface=pixels.filter(i=>Math.hypot(u[i]-mu,v[i]-mv)<10);
+    if(surface.length<pixels.length*.55 || Math.hypot(mu-bgU,mv-bgV)<gate+3) return null;
+    if(candidates[1]?.score>candidates[0].score*.6){
+      const other=candidates[1].pixels;
+      if(Math.hypot(median(other.map(i=>u[i]))-mu,median(other.map(i=>v[i]))-mv)>14) return null;
+    }
+    return [0,1,2].map(c=>median(surface.map(i=>data[i*4+c])));
+  }
+
+  function sampleSingleScanSurface(data,width,height,focus){
+    const color=sampleSingleScanChroma(data,width,height,focus);
+    const general=samplePiecePixels(data,width,height,focus);
+    if (!color) return general;
+    if (!general) return color;
+    const c=rgb2lab(...color), g=rgb2lab(...general);
+    // Require a distinct color signal before overruling the brightness mask.
+    // Otherwise preserve the original sample, including true grays/black/white.
+    const chroma=Math.hypot(c[1],c[2]), other=Math.hypot(g[1],g[2]);
+    return chroma>=other+13 || Math.hypot(c[1]-g[1],c[2]-g[2])<=13 ? color : general;
+  }
+
+  function singleScanCrop(box, w, h){
+    const keys = ["left","upper","right","lower","image_width","image_height","score"];
+    if (!box || keys.some(k => !Number.isFinite(box[k])) || box.score < .8 || box.score > 1 ||
+        box.image_width <= 0 || box.image_height <= 0 ||
+        Math.abs((box.image_width / box.image_height) / (w / h) - 1) > .05 ||
+        box.left < 0 || box.upper < 0 || box.right > box.image_width ||
+        box.lower > box.image_height || box.right <= box.left || box.lower <= box.upper) return null;
+    const l = box.left*w/box.image_width, r = box.right*w/box.image_width;
+    const t = box.upper*h/box.image_height, bt = box.lower*h/box.image_height;
+    if (r-l < 4 || bt-t < 4) return null;
+    const mx = (r-l)*.25, my = (bt-t)*.25;
+    const x = Math.max(0, Math.floor(l-mx)), y = Math.max(0, Math.floor(t-my));
+    return [x, y, Math.min(w, Math.ceil(r+mx))-x, Math.min(h, Math.ceil(bt+my))-y, [l-x,t-y,r-x,bt-y]];
+  }
+
+  // Mild camera color casts are clearest on a pale, even border. Never
+  // normalize a dark, saturated, textured or clipped surface as "white".
+  function neutralizeSingleScanLight(rgb,data,width,height,focus){
+    if(!rgb) return null;
+    const samples=[];
+    for(let y=1;y<height-1;y+=2) for(let x=1;x<width-1;x+=2){
+      if (x>=width*.08 && x<width*.92 && y>=height*.08 && y<height*.92) continue;
+      if (focus && x>=focus[0] && x<=focus[2] && y>=focus[1] && y<=focus[3]) continue;
+      const p=(y*width+x)*4;
+      if(data[p+3]>=250) samples.push([data[p],data[p+1],data[p+2]]);
+    }
+    if(samples.length<24) return rgb;
+    const med = [0,1,2].map(c=>samples.map(p=>p[c]).sort((a,b)=>a-b)[samples.length>>1]);
+    const low=Math.min(...med), high=Math.max(...med);
+    if(low<207 || high>248 || high-low<7 || high-low>23) return rgb;
+    if(samples.filter(p=>p.every((v,c)=>Math.abs(v-med[c])<=9)).length<samples.length*.8) return rgb;
+    const luma=(med[0]+2*med[1]+med[2])/4;
+    return rgb.map((v,c)=>Math.max(0,Math.min(255,Math.round(v*(1+.8*(luma/med[c]-1))))));
+  }
+
+  async function samplePhotoRgb(fileOrBlob, box){
+    return new Promise(resolve=>{
+      const img=new Image(),url=URL.createObjectURL(fileOrBlob);
+      img.onload=()=>{
+        try{
+          const [x,y,w,h,focus] = singleScanCrop(box,img.naturalWidth,img.naturalHeight) || [0,0,img.naturalWidth,img.naturalHeight];
+          const scale=200/Math.max(w,h);
+          const cv=document.createElement('canvas');
+          cv.width=Math.max(1,Math.round(w*scale));
+          cv.height=Math.max(1,Math.round(h*scale));
+          const ctx=cv.getContext('2d'); ctx.drawImage(img,x,y,w,h,0,0,cv.width,cv.height);
+          const target=focus && focus.map((v,i)=>v*(i%2 ? cv.height/h : cv.width/w));
+          const data=ctx.getImageData(0,0,cv.width,cv.height).data;
+          const sample=sampleSingleScanSurface(data,cv.width,cv.height,target);
+          resolve(neutralizeSingleScanLight(sample,data,cv.width,cv.height,target));
+        }catch(_){resolve(null);}finally{URL.revokeObjectURL(url);}
+      };
+      img.onerror=()=>{URL.revokeObjectURL(url);resolve(null);};
+      img.src=url;
+    });
+  }
+
+const SINGLE_PART_PALETTES = new Map();
+  let SINGLE_PACKED_PALETTES = null;
+  async function singlePartPalette(no){
+    const key = String(no || "").trim().toLowerCase();
+    if (!/^[a-z0-9_-]{1,75}$/.test(key)) return null;
+    if (SINGLE_PART_PALETTES.has(key)) return SINGLE_PART_PALETTES.get(key);
+    const validIds = rows => new Set((Array.isArray(rows) ? rows : [])
+      .map(row => String(row && row.id)).filter(id => /^[1-9]\d*$/.test(id)));
+    const matchesPart = part => String(part?.no || "").toLowerCase() === key;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    let live = null;
+    try {
+      const r = await fetch("/employees/api/colors/part?no=" + encodeURIComponent(key),
+        { credentials:"include", signal:controller.signal });
+      if (r.ok) {
+        const part = await r.json();
+        if (matchesPart(part)) live = validIds(part.colors);
+      }
+    } catch (_) {} finally { clearTimeout(timer); }
+    if (live?.size) {
+      if (SINGLE_PART_PALETTES.size >= 80) SINGLE_PART_PALETTES.delete(SINGLE_PART_PALETTES.keys().next().value);
+      SINGLE_PART_PALETTES.set(key, live);
+      return live;
+    }
+    // Use only exact, BrickLink-verified entries from the bundled fallback.
+    // Do not assume a similarly-numbered variant has the same colors.
+    if (!SINGLE_PACKED_PALETTES) {
+      const timeout = new AbortController();
+      const id = setTimeout(() => timeout.abort(), 1250);
+      SINGLE_PACKED_PALETTES = fetch("/employees/colors/parts_bl.json",
+        { credentials:"include", signal:timeout.signal })
+        .then(r => r.ok ? r.json() : null)
+        .then(j => j?.parts || null)
+        .catch(() => null)
+        .finally(() => clearTimeout(id));
+    }
+    const packed = await SINGLE_PACKED_PALETTES;
+    if (!packed) { SINGLE_PACKED_PALETTES = null; return null; }
+    const part = Object.prototype.hasOwnProperty.call(packed,key) && packed[key];
+    const ids = part?.bl_verified && matchesPart(part) ? validIds(part.colors) : null;
+    return ids?.size ? ids : null;
+  }
+
+  function pickSingleScanColor(rgb, colorMap, predictions, partIds){
+    if (!rgb || !colorMap) return null;
+    const sample = rgb2lab(...rgb);
+    const sampleChroma = Math.hypot(sample[1],sample[2]);
+    const norm = name => String(name || "").toLowerCase().replace(/[\s_-]/g, "");
+    // Use the model only as supporting evidence from this photo. Prefer
+    // matching names where present (different catalogs can use the same ID).
+    const scores = c => Math.max(0, ...predictions.filter(p => p &&
+      (p.name ? norm(p.name) === norm(c.name) : String(p.id) === String(c.id)))
+      .map(p => Math.max(0, Math.min(1, Number(p.score) || 0))));
+    const ranked = [];
+    for (const color of Object.values(colorMap)){
+      if (!color || !(Number(color.id)>0) || ![color.r,color.g,color.b].every(Number.isFinite)) continue;
+      const type = String(color.type || "").toLowerCase();
+      if (/speckle|glitter|modulex/.test(type)) continue;
+      const lab = rgb2lab(color.r,color.g,color.b);
+      const chroma = Math.hypot(lab[1],lab[2]);
+      const score = scores(color);
+      const listed = !!partIds?.has(String(color.id));
+      const special = /trans|chrome|metallic|pearl|milky|glow|satin/.test(type);
+      // Matte and transparent surfaces can look alike in a still photo.
+      // Don't infer a finish from a swatch alone.
+      if (special && !(listed && score >= .76)) continue;
+      const distance = labDist(sample,lab);
+      const hue = sampleChroma>=15 && chroma>=15 ?
+        Math.max(-1,Math.min(1,(sample[1]*lab[1]+sample[2]*lab[2])/(sampleChroma*chroma))) : 1;
+      const penalty = (sampleChroma>=25 && chroma<12 ? 7 : 0) + (hue<.5 ? (0.5-hue)*17 : 0);
+      const visual = distance + penalty + (special ? 3 : 0);
+      ranked.push({color,visual,score,chroma,listed});
+    }
+    ranked.sort((a,b)=>a.visual-b.visual);
+    const globalBest = ranked[0];
+    if (!globalBest) return null;
+    const catalog = ranked.filter(c=>c.listed);
+    if (partIds?.size && !catalog.length) return null;
+    const pool = catalog.length ? catalog : ranked;
+    const bestVisual = pool[0];
+    // A restricted palette can break real near ties, not turn a blue
+    // piece red or an unlit part black simply because that color exists.
+    // On near-neutral shades, an exact match to a color absent from
+    // the catalog is a conflict, not evidence for a neighboring gray.
+    const catalogTolerance = sampleChroma<24 ? 4.4 : 7;
+    if (catalog.length && bestVisual.visual-globalBest.visual > catalogTolerance) return null;
+    const contenders = pool.filter(c=>c.visual-bestVisual.visual <= 5)
+      .map(c=>({...c, fit:c.visual-3.2*c.score})).sort((a,b)=>a.fit-b.fit);
+    const best = contenders[0], second = contenders[1];
+    const supported = best.score>=.76 && (!second || best.score-second.score>=.23);
+    if (best.visual > (supported ? 25 : 20)) return null;
+    const muted = sampleChroma<24 && best.chroma<26;
+    const close = muted ? 3.1 : 2.4;
+    // With weak photo evidence, a retake is preferable to silently putting
+    // the wrong gray/brown in the upload. Exact swatch matches remain valid.
+    if (String(best.color.id)==="11" && sampleChroma>11 && best.visual>7) return null;
+    if (muted && best.visual>8 && second && Math.abs(second.visual-best.visual)<3.5) return null;
+    if (best.visual>1.55 && second && second.fit-best.fit<close && !supported) return null;
+    return best.color;
+  }
+
+let BL_COLORS = null, BL_COLORS_P = null;
+  async function blColors(){
+    if (BL_COLORS) return BL_COLORS;
+    if (!BL_COLORS_P){
+      BL_COLORS_P = fetch("/employees/colors/catalog.json", { credentials: "include" })
+        .then((r) => r.ok ? r.json() : null)
+        .then((j) => {
+          const map = {};
+          if (j && j.colors){
+            Object.values(j.colors).forEach((c) => {
+              const hex = (c.hex || "").replace("#", "");
+              if (hex.length === 6){
+                const r = parseInt(hex.slice(0,2),16);
+                const g = parseInt(hex.slice(2,4),16);
+                const b = parseInt(hex.slice(4,6),16);
+                map[c.id] = { id: c.id, name: c.name, r, g, b, type: c.type || "" };
+              }
+            });
+          }
+          BL_COLORS = map;
+          return map;
+        }).catch(() => ({}));
+    }
+    return BL_COLORS_P;
+  }
+
+function rgb2lab(R, G, B){
+    let r = R / 255, g = G / 255, b = B / 255;
+    r = r > 0.04045 ? Math.pow((r+0.055)/1.055, 2.4) : r/12.92;
+    g = g > 0.04045 ? Math.pow((g+0.055)/1.055, 2.4) : g/12.92;
+    b = b > 0.04045 ? Math.pow((b+0.055)/1.055, 2.4) : b/12.92;
+    let x = (r*0.4124 + g*0.3576 + b*0.1805) / 0.95047;
+    let y = (r*0.2126 + g*0.7152 + b*0.0722) / 1.00000;
+    let z = (r*0.0193 + g*0.1192 + b*0.9505) / 1.08883;
+    const f = (t) => t > 0.008856 ? Math.pow(t, 1/3) : (7.787 * t + 16/116);
+    x = f(x); y = f(y); z = f(z);
+    return [116*y - 16, 500*(x - y), 200*(y - z)];
+  }
+  function labDist(a, b){
+    const dL = a[0]-b[0], dA = a[1]-b[1], dB = a[2]-b[2];
+    return Math.sqrt(dL*dL + dA*dA + dB*dB);  // ΔE*ab
+  }
+const $ = (id) => document.getElementById(id);
+const endpoint = "/employees/api/colors/";
+const storageKey = "pp.staff.check-to-sell.collection.v1";
+const cdn = "https://img.bricklink.com/";
+const catalogHost = "https://www.bricklink.com/v2/catalog/catalogitem.page";
+const typeLabel = {S:"Set",M:"Minifigure",P:"Piece"};
+let activity, activeItem, priceRun, imageRun = 0;
+let collection = [];
+let collectionReadable = false;
+
+function setStatus(message, error = false){
+  $("status").textContent = message;
+  $("status").dataset.error = String(error);
+}
+function validId(id){
+  return /^[a-z0-9][a-z0-9._-]{0,74}$/i.test(id);
+}
+function normalizeSet(input){
+  const raw = input.trim().replace(/^#\s*/,"").replace(/[–—]/g,"-");
+  if (!/^\d{3,9}(?:-[1-9]\d{0,2})?$/.test(raw)) return "";
+  return raw.includes("-") ? raw : raw+"-1";
+}
+function normalizeColor(id){
+  const s = String(id || "");
+  return /^[1-9]\d{0,4}$/.test(s) ? s : "";
+}
+function bricklinkUrl(item){
+  const url = new URL(catalogHost);
+  url.searchParams.set(item.type,item.id);
+  if (item.color && item.type === "P") url.searchParams.set("C",item.color);
+  return url.toString();
+}
+function providerPhoto(value){
+  try{
+    const u = new URL(value);
+    if (u.protocol === "https:" && u.hostname === "storage.googleapis.com" && !u.port &&
+        !u.username && !u.password && u.pathname.startsWith("/brickognize-static/thumbnails/") &&
+        /\.(?:png|jpe?g|webp)$/i.test(u.pathname)) return u.origin+u.pathname;
+  }catch(_){}
+  return "";
+}
+function imageCandidates(item){
+  const id = encodeURIComponent(item.id);
+  if (item.type === "S") return [[cdn+"SL/"+id+".jpg","BrickLink set image"]];
+  if (item.type === "M") return [[cdn+"ML/"+id+".jpg","BrickLink minifigure image"],
+    [cdn+"ItemImage/MN/0/"+id+".png","BrickLink minifigure image"],
+    [item.reference,"Brickognize catalog image"]];
+  return [
+    [item.color && cdn+"ItemImage/PN/"+item.color+"/"+id+".png","BrickLink image in this color"],
+    [cdn+"PL/"+id+".jpg","BrickLink reference image. Color may differ."],
+    [item.reference,"Brickognize reference image. Color may differ."]
+  ];
+}
+function showImage(img, item, note, state){
+  const run = ++imageRun;
+  img.onload = img.onerror = null;
+  img.hidden = true;
+  img.removeAttribute("src");
+  if (note) note.textContent = "";
+  if (state){state.hidden = false; state.textContent = "Loading catalog image…";}
+  const candidates = imageCandidates(item).filter(([url]) => url);
+  let i = 0;
+  function next(){
+    if (run !== imageRun) return;
+    const candidate = candidates[i++];
+    if (!candidate){
+      img.onload = img.onerror = null;
+      img.removeAttribute("src");
+      if (state) state.textContent = "Catalog image unavailable";
+      return;
+    }
+    img.onerror = next;
+    img.onload = () => {
+      if (run !== imageRun) return;
+      if (img.naturalWidth < 12 || img.naturalHeight < 12) { next(); return; }
+      img.hidden = false;
+      if (state) state.hidden = true;
+      if (note) note.textContent = candidate[1];
+    };
+    img.src = candidate[0];
+  }
+  next();
+}
+function startActivity(message){
+  activity?.abort();
+  priceRun?.abort();
+  activity = new AbortController();
+  activeItem = null;
+  $("result").hidden = true;
+  $("addFeedback").textContent = "";
+  setStatus(message);
+  return activity;
+}
+function showItem(item, focus){
+  activeItem = item;
+  $("result").hidden = false;
+  $("itemTitle").textContent = item.name || typeLabel[item.type] + " " + item.id;
+  $("itemInfo").textContent = typeLabel[item.type] + " · " + item.id;
+  $("matchNote").textContent = item.note || "";
+  $("matchNote").hidden = !item.note;
+  $("catalogLink").href = bricklinkUrl(item);
+  $("addFeedback").textContent = "";
+  $("colorWrap").hidden = item.type !== "P";
+  if (item.type === "P"){
+    const select = $("partColor");
+    select.replaceChildren(new Option("Choose a BrickLink color",""));
+    item.palette.forEach(({id,name})=>select.add(new Option(name || "Color "+id,id)));
+    select.value = item.color || "";
+  }
+  showImage($("itemPhoto"),item,$("imageNote"),$("imageState"));
+  updateAdd();
+  if (focus){
+    $("itemTitle").focus({preventScroll:true});
+    const box = $("result").getBoundingClientRect();
+    if (box.bottom > innerHeight || box.top < 0) $("result").scrollIntoView({block:"nearest"});
+  }
+}
+function showPrice(kind, amount, note){
+  $(kind+"Price").textContent = amount;
+  $(kind+"Note").textContent = note;
+}
+function unitPrice(data){
+  if (data.source === "sold-capped-at-new"){
+    const raw = data.fallback?.capped_from;
+    return Number.isFinite(Number(raw)) && Number(raw)>0 ? Number(raw) : 0;
+  }
+  if (data.source !== "sold") return 0;
+  const weighted = Number(data.qty_avg_price);
+  const average = Number(data.avg_price);
+  return weighted > 0 && Number.isFinite(weighted) ? weighted :
+    average > 0 && Number.isFinite(average) ? average : 0;
+}
+function currency(value, code){
+  try {
+    const formatter = new Intl.NumberFormat("en-US",{
+      style:"currency",currency:code || "USD",
+      ...(value>=.01 || value===0 ? {} : {maximumFractionDigits:4})
+    });
+    if (value >0 && value<.0001) return "< "+formatter.format(.0001);
+    return formatter.format(value);
+  }catch(_){return Number(value).toFixed(2)+(code ? " "+code : "");}
+}
+async function requestJson(paths, options){
+  let response;
+  const timeout = new AbortController();
+  const upstream = options?.signal;
+  const stop = () => timeout.abort();
+  if (upstream?.aborted) stop();
+  else upstream?.addEventListener("abort",stop,{once:true});
+  const timer = setTimeout(stop, 28000);
+  try {
+    response = await fetch(paths,{credentials:"include",...options,signal:timeout.signal});
+    const data = await response.json().catch(()=>null);
+    if (!response.ok || !data || data.error){
+      const err = new Error("Could not load catalog data.");
+      err.status = response.status;
+      throw err;
+    }
+    return data;
+  } finally{
+    clearTimeout(timer);
+    upstream?.removeEventListener("abort",stop);
+  }
+}
+async function getPrices(item){
+  priceRun?.abort();
+  const request = priceRun = new AbortController();
+  if (item.type === "P" && !item.color){
+    showPrice("new","—","Choose the piece color above.");
+    showPrice("used","—","Choose the piece color above.");
+    return;
+  }
+  showPrice("new","…","Looking up sales…");
+  showPrice("used","…","Looking up sales…");
+  const fetchOne = async (kind, condition) => {
+    try{
+      const qs = new URLSearchParams({no:item.id,type:item.type,condition,sold_only:"1"});
+      if (item.type === "P") qs.set("color_id",item.color);
+      const data = await requestJson(endpoint+"price?"+qs,{signal:request.signal});
+      if (request.signal.aborted || activeItem !== item) return;
+      // Older Staff responses may substitute live asking prices or a used
+      // estimate. Keep those out of a card labeled actual six-month sales.
+      const value = unitPrice(data);
+      const sold = Math.max(0,Math.floor(Number(data.sold_qty) || 0));
+      showPrice(kind,value > 0 ? currency(value,data.currency) : "No sold data",
+        value > 0 && sold > 0 ? sold.toLocaleString("en-US")+" "+(sold===1?"item":"items")+" sold" :
+        value > 0 ? "" : "No sale average for this condition.");
+      if (item.type === "S" && !item.name && typeof data.name === "string" && data.name.trim()){
+        item.name = data.name.slice(0,180);
+        $("itemTitle").textContent = item.name;
+      }
+    }catch(e){
+      if (request.signal.aborted || activeItem !== item) return;
+      if (e.status===401 || e.status===403) showPrice(kind,"Unavailable","Sign in to Staff, then try again.");
+      else if (e.status===404) showPrice(kind,"Not found","Check the exact BrickLink item number.");
+      else showPrice(kind,"Unavailable","Couldn’t load BrickLink prices. Try again.");
+    }
+  };
+  await Promise.all([fetchOne("new","N"),fetchOne("used","U")]);
+}
+$("setForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const id = normalizeSet($("setNo").value);
+  const token = startActivity(id ? "Looking up BrickLink sales…" : "Enter a set number, such as 76419 or 76419-1.");
+  if (!id){$("status").dataset.error="true";return;}
+  const item = {id,type:"S",name:"",color:"",reference:"",note:""};
+  showItem(item,true);
+  await getPrices(item);
+  if (activity===token) setStatus("");
+});
+$("cameraBtn").addEventListener("click", ()=>$("cameraInput").click());
+$("uploadBtn").addEventListener("click", ()=>$("fileInput").click());
+
+async function preparePhoto(file){
+  if (!file.size) throw new Error("Choose a photo that isn’t empty.");
+  if (file.type && !/^image\/(?:jpeg|png|webp|gif|bmp|avif|heic|heif|tiff)$/i.test(file.type)) {
+    throw new Error("Choose a photo file, such as a JPG or PNG.");
+  }
+  let objectURL;
+  try{
+    // Borrow the browser's image decoder so rotated phone photos are sent
+    // upright. Converting on-device strips EXIF and reduces upload size.
+    objectURL = URL.createObjectURL(file);
+    const img = await new Promise((resolve,reject)=>{
+      const image = new Image();
+      image.onload=()=>resolve(image); image.onerror=reject; image.src=objectURL;
+    });
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) throw new Error("Couldn’t read this photo.");
+    const scale = Math.min(1,1400/Math.max(w,h));
+    const canvas = document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(w*scale)); canvas.height=Math.max(1,Math.round(h*scale));
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const normalized=await new Promise((resolve)=>canvas.toBlob(resolve,"image/jpeg",.9));
+    if (normalized?.size) return normalized;
+  }catch(_){}
+  finally{if(objectURL) URL.revokeObjectURL(objectURL);}
+  if (file.size<=5*1024*1024 && /^image\/(jpeg|png|webp)$/i.test(file.type)) return file;
+  throw new Error("Couldn’t read this photo. Try taking a new photo or choose a JPG or PNG under 5 MB.");
+}
+function detectType(top){
+  const type = String(top?.type || "").trim().toLowerCase();
+  if (/^(m|fig|figure|minifig|minifigure)$/.test(type)) return "M";
+  if (/^(p|part|piece)$/.test(type)) return "P";
+  if (/^(s|set)$/.test(type)) return "S";
+  return "";
+}
+async function scanPhoto(file){
+  const kind = $("scanKind").value==="minifig" ? "minifig" : "part";
+  const type = kind==="minifig" ? "M" : "P";
+  const token = startActivity("Identifying your "+typeLabel[type].toLowerCase()+"…");
+  let photo;
+  try{ photo=await preparePhoto(file); }
+  catch(e){ if(activity===token) setStatus(e.message,true); return; }
+  if (activity!==token) return;
+  try{
+    const data = new FormData();
+    const suffix = photo.type==="image/png" ? ".png" : photo.type==="image/webp" ? ".webp" : ".jpg";
+    data.append("query_image",photo,"item-photo"+suffix);
+    data.append("kind",kind);
+    data.append("predict_color",type==="P"?"true":"false");
+    data.append("top_k_items","3");
+    data.append("top_k_colors","5");
+    const response = await requestJson(endpoint+"scan",{method:"POST",body:data,signal:token.signal});
+    if (activity!==token) return;
+    const top = response.top;
+    const reportedType = detectType(top);
+    if (!top || !validId(String(top.id || "")) || (reportedType && reportedType!==type) ||
+        (top.score != null && (!Number.isFinite(Number(top.score)) || Number(top.score)<.32))){
+      setStatus("No confident "+typeLabel[type].toLowerCase()+" match. Check the scan type and try a closer photo.",true);
+      return;
+    }
+    const name = typeof top.name==="string" ? top.name.slice(0,180) : "";
+    const item = {id:String(top.id),type,name,reference:providerPhoto(top.img_url),
+      color:"",colorName:"",palette:[],
+      note:Number(top.score) >= .80 ? "" : "Check the catalog image before saving this possible match."};
+    if (type==="P"){
+      const [colors,sample,palette] = await Promise.all([
+        blColors().catch(()=>null),samplePhotoRgb(photo,response.bbox),singlePartPalette(item.id).catch(()=>null)
+      ]);
+      if (activity!==token) return;
+      const listed = palette?.size ? [...palette] : Object.keys(colors||{});
+      item.palette=listed.map(id=>({id:normalizeColor(id),name:colors?.[id]?.name || "Color "+id}))
+        .filter(c=>c.id).sort((a,b)=>a.name.localeCompare(b.name));
+      const picked=pickSingleScanColor(sample,colors || {},Array.isArray(response.colors) ? response.colors : [],palette);
+      if (picked && normalizeColor(picked.id)){
+        item.color=String(picked.id);
+        item.colorName=picked.name || "Color "+picked.id;
+      } else {
+        item.note += (item.note ? " " : "") + (item.palette.length ?
+          "Choose the piece’s color to see its prices." : "Couldn’t load the BrickLink colors. Try this scan again.");
+      }
+    }
+    showItem(item,true);
+    setStatus("");
+    await getPrices(item);
+  }catch(e){
+    if(activity!==token || token.signal.aborted) return;
+    if(e.status===401 || e.status===403) setStatus("Sign in to Staff, then try the scan again.",true);
+    else setStatus("The photo scan was unavailable. Try again with one item against a plain background.",true);
+  }
+}
+for (const id of ["cameraInput","fileInput"]){
+  $(id).addEventListener("change",(event)=>{
+    const file = event.target.files[0];
+    event.target.value = "";
+    if(file) scanPhoto(file);
+  });
+}
+$("partColor").addEventListener("change",()=>{
+  if(activeItem?.type!=="P") return;
+  const chosen = activeItem.palette.find(c=>c.id===$("partColor").value);
+  const item = {...activeItem,color:chosen?.id || "",colorName:chosen?.name || ""};
+  if (chosen) item.note = item.note.replace(/(?:^| )Choose the piece’s color to see its prices\.$/,"");
+  showItem(item,false);
+  getPrices(item);
+});
+
+const keyFor = (item)=>item.type+":"+item.id.toLowerCase()+":"+(item.color || "");
+function loadCollection(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(raw)) throw new Error("Invalid collection");
+    collection = raw.filter(item=>item && (item.type==="S"||item.type==="M"||item.type==="P") && typeof item.id==="string" && validId(item.id) &&
+      (item.type!=="P" || normalizeColor(item.color)));
+    collectionReadable = true;
+  }catch(_){
+    $("storageNote").textContent = "This browser couldn’t open your saved collection.";
+  }
+}
+function storeCollection(next){
+  if (!collectionReadable) return false;
+  try { localStorage.setItem(storageKey,JSON.stringify(next)); collection=next; return true; }
+  catch(_){ return false; }
+}
+function updateAdd(){
+  const button = $("addItem");
+  const saved = !!activeItem && collection.some(item=>keyFor(item)===keyFor(activeItem));
+  button.hidden = !activeItem || activeItem.type==="S";
+  button.disabled = button.hidden || (activeItem.type==="P" && !activeItem.color) || saved;
+  button.textContent=saved ? "In Collection" : "Add to Collection";
+}
+function renderCollection(){
+  $("collectionEmpty").hidden = !!collection.length;
+  $("collectionList").replaceChildren();
+  for (const item of collection){
+    const li=document.createElement("li");
+    const img=document.createElement("img");
+    img.loading="lazy"; img.alt=""; img.referrerPolicy="no-referrer";
+    const safe = {type:item.type,id:item.id,color:normalizeColor(item.color),reference:providerPhoto(item.reference)};
+    const options=imageCandidates(safe).map(([url])=>url).filter(Boolean);
+    let next=0;
+    const further=()=>{
+      const url=options[next++];
+      if(url) img.src=url; else { img.onerror=img.onload=null; img.removeAttribute("src"); }
+    };
+    img.onerror=further;
+    img.onload=()=>{if(img.naturalWidth<12 || img.naturalHeight<12) further();};
+    further();
+    const info=document.createElement("div");
+    const link=document.createElement("a");
+    link.href=bricklinkUrl(safe);
+    link.target="_blank"; link.rel="noopener noreferrer";
+    link.textContent=item.name || typeLabel[item.type]+" "+item.id;
+    const meta=document.createElement("p");
+    meta.className="helper";
+    meta.textContent=typeLabel[item.type]+" · "+item.id+(item.colorName ? " · "+item.colorName : "");
+    info.append(link,meta);
+    const remove=document.createElement("button");
+    remove.type="button"; remove.textContent="Remove"; remove.setAttribute("aria-label","Remove "+link.textContent);
+    remove.addEventListener("click",()=>{
+      if (!confirm("Remove this item from your collection?")) return;
+      if(storeCollection(collection.filter(saved=>keyFor(saved)!==keyFor(item)))){
+        renderCollection();updateAdd();
+      }else{$("storageNote").textContent="Couldn’t save that change in this browser.";}
+    });
+    li.append(img,info,remove);
+    $("collectionList").append(li);
+  }
+}
+$("addItem").addEventListener("click",()=>{
+  if (!activeItem || $("addItem").disabled) return;
+  const {id,type,name,color,colorName,reference}=activeItem;
+  if(storeCollection([{id,type,name,color,colorName,reference,addedAt:new Date().toISOString()},...collection])){
+    $("addFeedback").textContent="Added to My Collection.";
+    updateAdd();renderCollection();
+  }else{$("addFeedback").textContent="Couldn’t save to this browser. Check that site storage is allowed.";}
+});
+loadCollection();
+renderCollection();
+
+})();
+</script>
+</body>
+</html>
