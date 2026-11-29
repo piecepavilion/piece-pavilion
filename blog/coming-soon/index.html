@@ -21,9 +21,10 @@
 <label>Theme <select id="theme"><option value="">All themes</option></select></label>
 </div>
 <p id="status" role="status">Loading releases…</p>
+<section id="gift-results" aria-label="Gifts with purchase"></section>
 <div id="results"></div>
 <noscript>Turn on JavaScript to browse the calendar, or <a href="https://www.lego.com/en-us/categories/coming-soon">see upcoming sets on LEGO.com</a>.</noscript>
-<p class="foot">A curated look at the next 60 days. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
+<p class="foot">Next 60 days first, with later announced dates listed separately. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
 </main>
 <script>
 (() => {
@@ -33,6 +34,7 @@ const today = new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",da
 const first=today.year+"-"+today.month+"-"+today.day;
 const last=new Date(Date.parse(first)+60*86400000).toISOString().slice(0,10);
 const showDate=d=>dateFmt.format(new Date(d+"T00:00:00Z"));
+const gifts=document.getElementById("gift-results");
 const search=document.getElementById("search"), theme=document.getElementById("theme"), results=document.getElementById("results"), status=document.getElementById("status");
 const priceFmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
 let items=null,stock=new Map();
@@ -63,6 +65,12 @@ function card(item) {
   const meta=el("p",details.join(" · "),"meta");
   if(item.price!==null) {meta.append(" · ",el("strong",priceFmt.format(item.price/100),"price"));}
   text.append(meta);
+  if(item.kind==="gwp"){
+    let range=item.date?showDate(item.date):"U.S. offer date not confirmed";
+    if(item.end&&item.end!==item.date)range+=" to "+showDate(item.end);
+    text.append(el("p",range,"meta"));
+    if(item.terms)text.append(el("p",item.terms,"meta"));
+  }
   if(item.early) text.append(el("span","Insiders: "+showDate(item.early),"early"));
   if(item.article){const link=el("a","Read the roundup","guide");link.href=item.article;link.setAttribute("aria-label","Read the roundup for "+item.title);text.append(link);}
   const badges=stockBadges(item);if(badges)text.append(badges);
@@ -71,24 +79,43 @@ function card(item) {
 function render(){
   if(!items)return;
   const q=search.value.trim().toLowerCase();
-  const list=items.filter(i=>(!theme.value||theme.value===i.theme)&&(!q||[i.title,i.number,i.theme].some(s=>s.toLowerCase().includes(q.replace(/^#/,"")))));
+  const list=items.filter(i=>i.kind!=="gwp").filter(i=>(!theme.value||theme.value===i.theme)&&(!q||[i.title,i.number,i.theme].some(s=>s.toLowerCase().includes(q.replace(/^#/,"")))));
+  gifts.replaceChildren();
+  const offers=items.filter(i=>i.kind==="gwp");
+  gifts.append(el("h2","Gifts with purchase"));
+  if(offers.length){
+    const offerCards=el("div",null,"cards");
+    offers.forEach(i=>offerCards.append(card(i)));
+    gifts.append(offerCards);
+  } else gifts.append(el("p","No upcoming U.S. gifts with purchase are confirmed yet.","meta"));
   results.replaceChildren();
+  results.append(el("h2","Upcoming sets"));
   status.textContent=list.length?list.length+" "+(list.length===1?"release":"releases"):"No releases match. Try another theme or search.";
-  let prior=null, cards;
-  for(const i of list){
-    if(i.date!==prior){
-      prior=i.date;
-      const section=el("section"), title=el("h2",i.date?showDate(i.date):"Date TBA");
-      cards=el("div",null,"cards");section.append(title,cards);results.append(section);
+  const appendCards=(target,entries)=>{
+    let prior=null,cards;
+    for(const i of entries){
+      if(i.date!==prior){
+        prior=i.date;
+        const section=el("section"), title=el("h2",i.date?showDate(i.date):"Date TBA");
+        cards=el("div",null,"cards");section.append(title,cards);target.append(section);
+      }
+      cards.append(card(i));
     }
-    cards.append(card(i));
+  };
+  const coming=list.filter(i=>!i.date||i.date<=last), later=list.filter(i=>i.date>last);
+  appendCards(results,coming);
+  if(later.length){
+    const details=el("details"), heading=el("summary","Later releases ("+later.length+")");
+    heading.style.cssText="font-weight:750;margin:18px 0 8px;cursor:pointer";
+    details.open=!!q||!!theme.value;
+    details.append(heading); appendCards(details,later);results.append(details);
   }
 }
 search.addEventListener("input",render);theme.addEventListener("change",render);
 fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(s=>{
   if(!Array.isArray(s.items))throw Error();
-  items=s.items.filter(i=>!i.date||(i.date>=first&&i.date<=last)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.title.localeCompare(b.title));
-  [...new Set(items.map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
+  items=s.items.filter(i=>i.kind==="gwp"?(!i.date||(i.date<=last&&(i.end||i.date)>=first)):(!i.date||i.date>=first)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.title.localeCompare(b.title));
+  [...new Set(items.filter(i=>i.kind!=="gwp").map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
   render();
 }).catch(()=>{status.textContent="The calendar couldn’t load. Refresh the page or check LEGO’s U.S. listings below.";});
 fetch("/finder-data.json",{headers:{Accept:"application/json"},cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
