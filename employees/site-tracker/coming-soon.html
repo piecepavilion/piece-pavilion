@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Site Tracker Coming Soon Edition</title>
+<style>body{margin:0;background:#f5f6f9;color:#251d20;font:16px/1.45 system-ui,sans-serif}main{max-width:660px;margin:auto;padding:20px 16px}h1{margin:0;font-size:1.6rem}label{font-weight:750}textarea{box-sizing:border-box;width:100%;margin:6px 0;padding:10px;border:1px solid #8c7e81;border-radius:9px;font:inherit;resize:vertical}button{font:inherit;padding:8px 13px;border-radius:8px;min-height:42px;border:1px solid #a73c46;cursor:pointer}button[type=submit]{background:#a01929;color:#fff}a{color:#971327}.small{font-size:.86rem}</style>
+<main><h1>Site Tracker Coming Soon Edition</h1><p>Add a short note under the <a href="/blog/coming-soon/" target="_blank" rel="noopener">Coming Soon</a> heading. Leave the box empty and save to remove the note.</p>
+<form id="message-form"><label for="message">Public calendar message</label><textarea id="message" rows="5" maxlength="480" disabled></textarea><div class="small" id="counter">0 / 480</div><p><button type="submit" id="save" disabled>Save message</button> <button type="button" id="reload">Reload</button></p></form>
+<p id="status" role="status"></p></main>
+<script>
+(() => {
+const by=id=>document.getElementById(id), input=by("message"), save=by("save"),reload=by("reload"),status=by("status");
+let version;
+const count=()=>by("counter").textContent=input.value.length+" / 480";
+const lock=value=>{input.disabled=save.disabled=value;};
+async function request(body){
+ const res=await fetch("/employees/api/blog/releases",body?{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)}:{cache:"no-store",headers:{Accept:"application/json"}});
+ if(!res.headers.get("Content-Type")?.includes("application/json"))throw Error("Staff sign-in or calendar service unavailable.");
+ const data=await res.json(); if(!res.ok)throw Error(data.error||"Calendar did not save.");
+ return data;
+}
+async function load(){
+ lock(true);status.textContent="Loading…";
+ try{const data=await request();version=data.version;input.value=data.message||"";count();status.textContent=input.value?"Current note loaded.":"No message is showing.";lock(false);}
+ catch(e){status.textContent=e.message;}
+}
+input.addEventListener("input",count);reload.addEventListener("click",load);
+by("message-form").addEventListener("submit",async e=>{
+ e.preventDefault();if(save.disabled)return;lock(true);
+ try{const data=await request({action:"message",version,message:input.value});version=data.version;input.value=data.message;count();status.textContent=input.value?"Message saved to Coming Soon.":"Public message removed.";}
+ catch(err){status.textContent=err.message;}finally{lock(false);}
+});
+load();
+})();
+</script></html>
