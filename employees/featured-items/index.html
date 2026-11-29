@@ -174,6 +174,7 @@
   <div class="homemap" id="homemap">
     <div class="hm-head">Where each section lands on the homepage &rarr;</div>
     <div class="hm-screen">
+      <div class="hm-row hm-hero" data-key="banner"><span class="hm-dot"></span> Banner Display &mdash; scrolling strip below the site header</div>
       <div class="hm-row hm-hero" data-key="hero"><span class="hm-dot"></span> Hero carousel &mdash; top of page, right of the headline</div>
       <div class="hm-row hm-newest" data-key="newest"><span class="hm-dot"></span> Just Added &mdash; amber row below the hero</div>
       <div class="hm-row hm-featured" data-key="featured"><span class="hm-dot"></span> Featured From Our Store &mdash; middle of page with filter tabs</div>
@@ -193,6 +194,7 @@
 
 <script>
   const FE_SECTIONS = [
+    { key:'banner', label:'Banner Display', max:10, hint:'Pick up to 10 store items for the scrolling banner below the site header, instead of automatic Just Added items. News and blog announcements stay in place.' },
     { key:'hero',     label:'Hero carousel (top of homepage)',     max:5,  hint:'Up to 5 cards. First card shows first.' },
     { key:'featured', label:'Featured From Our Store (middle)',    max:12, hint:'Up to 12. Mix sets, minifigs, parts, keychains.' },
     { key:'newest',   label:'Just Added (amber row below hero)',   max:8,  hint:'Up to 8. Reads as "latest listings".' },
@@ -203,7 +205,8 @@
     { v:'PART',    label:'Part',           prefix:'P' },
     { v:'GEAR',    label:'Gear/Keychain',  prefix:'G' },
   ];
-  let feState = { hero:[], featured:[], newest:[] };
+  const sectionKeys = FE_SECTIONS.map(s => s.key);
+  let feState = { hero:[], featured:[], newest:[], banner:[] };
   let savedState = JSON.stringify(feState);
   let loading = true;
   // Inventory index: item # -> array of lots. Loaded in parallel with the saved
@@ -226,7 +229,7 @@
 
   const lookup = (no, type) => {
     const key = String(no || '').toUpperCase();
-    const lots = invByNo.get(key);
+    const lots = invByNo.get(key) || (/^\d{4,8}$/.test(key) ? invByNo.get(key + '-1') : null);
     if (!lots || !lots.length) return null;
     const t = String(type || '').toUpperCase();
     return (t && lots.find(l => l.type === t)) || lots[0];
@@ -259,7 +262,7 @@
 
   function serializeState() {
     const clean = {};
-    for (const k of ['hero','featured','newest']) {
+    for (const k of sectionKeys) {
       clean[k] = feState[k].filter(e => e.no)
         .map(e => e.type ? { no:e.no, type:e.type } : e.no);
     }
@@ -283,7 +286,8 @@
       const r = await fetch('/employees/api/featured/get?v=' + Date.now());
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
-      for (const k of ['hero','featured','newest']) {
+      if (!Array.isArray(d.banner)) throw new Error("The Banner Display service is not ready.");
+      for (const k of sectionKeys) {
         feState[k] = (d[k] || []).map(e => typeof e === 'string'
           ? { no:e.toUpperCase(), type:'' }
           : { no:(e.no||'').toUpperCase(), type:(e.type||'').toUpperCase() });
@@ -316,10 +320,10 @@
         throw new Error('HTTP ' + r.status + (txt ? ' — ' + txt.slice(0,120) : ''));
       }
       const d = await r.json();
-      if (!d || !d.ok) throw new Error('Server rejected payload');
+      if (!d || !d.ok || !Array.isArray(d.saved?.banner)) throw new Error('Server did not confirm Banner Display picks');
       // The worker returns the cleaned payload — use it as the new saved state
       // so we match server-side normalisation (dedup, uppercase, etc.).
-      for (const k of ['hero','featured','newest']) {
+      for (const k of sectionKeys) {
         feState[k] = (d.saved[k] || []).map(e => typeof e === 'string'
           ? { no:e.toUpperCase(), type:'' }
           : { no:(e.no||'').toUpperCase(), type:(e.type||'').toUpperCase() });
@@ -331,9 +335,10 @@
       try {
         const verify = await fetch('/featured/overrides.json?v=' + Date.now());
         const live = await verify.json();
-        const total = (live.hero||[]).length + (live.featured||[]).length + (live.newest||[]).length;
-        const expected = feState.hero.filter(e=>e.no).length + feState.featured.filter(e=>e.no).length + feState.newest.filter(e=>e.no).length;
-        if (total !== expected) throw new Error('Server stored ' + total + ' items, expected ' + expected);
+        const expected = serializeState();
+        if (!verify.ok || sectionKeys.some(key => JSON.stringify(live[key]) !== JSON.stringify(expected[key]))) {
+          throw new Error('The public picks do not yet match the saved picks.');
+        }
       } catch (ve) {
         showToast('Save ack\'d but verification failed: ' + ve.message, true);
         return;
@@ -391,7 +396,7 @@
             <span style="color:var(--mid);font-size:.82rem;">${feState[sec.key].length}/${sec.max}</span>
           </div>
           <div class="fe-hint">${sec.hint}</div>
-          <div class="fe-rows">${rows || '<div class="fe-empty">Empty &rarr; falls back to automatic daily picks.</div>'}</div>
+          <div class="fe-rows">${rows || (sec.key === 'banner' ? '<div class="fe-empty">Empty: use the existing automatic Just Added banner setting.</div>' : '<div class="fe-empty">Empty &rarr; falls back to automatic daily picks.</div>')}</div>
           <button class="fe-add" data-sec="${sec.key}" ${feState[sec.key].length >= sec.max ? 'disabled' : ''}>+ Add item</button>
         </div>`;
     }).join('');
@@ -472,7 +477,7 @@
       if (!r.ok) throw new Error(r.status);
       const live = await r.json();
       const all = [];
-      for (const k of ['hero','newest','featured']) {
+      for (const k of sectionKeys) {
         for (const e of (live[k] || [])) {
           const no = typeof e === 'string' ? e : e.no;
           const type = typeof e === 'string' ? '' : (e.type || '');
@@ -486,7 +491,7 @@
         return;
       }
       strip.style.display = 'block';
-      const SECLBL = { hero:'Hero', newest:'Just Added', featured:'Featured' };
+      const SECLBL = { hero:'Hero', newest:'Just Added', featured:'Featured', banner:'Banner Display' };
       items.innerHTML = all.map(x => {
         if (!x.hit) {
           return `<div class="live-card">
