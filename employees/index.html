@@ -857,13 +857,16 @@
           if (!response.ok || data?.details?.orderId !== id) throw Error(data?.error || 'Couldn’t get details. Open the BrickLink order or try again.');
           const d = data.details;
           const list = document.createElement('dl');
+          const street = [d.address1,d.address2].filter(Boolean).join('\n');
+          const address = street && d.city && d.state && d.postal ? street : (d.fullAddress || street);
+          const zip = (d.country === 'US' || !d.country) && /^\d{5}(?:-\d{4})?$/.test(d.postal || '') ? d.postal : '';
           const fields = [
-            ['Order number',d.orderId],['Account name',d.account],['Email',d.email],
-            ['First name',d.firstName],['Last name',d.lastName],
-            ['Recipient',(!d.firstName || !d.lastName) && d.fullName],
-            ['Street address',d.address1],['Apt / unit / address line 2',d.address2],
-            ['City',d.city],['State / region',d.state],['ZIP / postal code',d.postal],['Country',d.country],
-            ['Address as entered',d.fullAddress]
+            [d.firstName || d.lastName ? 'First name' : 'Recipient',d.firstName || (!d.lastName && d.fullName)],
+            ['Last name',d.lastName],
+            ['Address',address],
+            ['City',d.city],
+            ['State',d.state],
+            ['ZIP code',zip]
           ];
           for (const [label,value] of fields) {
             if (!value) continue;
@@ -871,7 +874,7 @@
             term.textContent = label; detail.textContent = value;
             list.append(term,detail);
           }
-          if (!(d.address1 || d.fullAddress)) {
+          if (!address) {
             const term = document.createElement('dt'), detail = document.createElement('dd');
             term.textContent = 'Shipping address'; detail.textContent = 'Not provided by BrickLink. Check the order before shipping.';
             list.append(term,detail);
