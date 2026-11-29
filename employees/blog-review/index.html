@@ -334,7 +334,7 @@
     <details class="blog-requests" id="blog-requests">
       <summary>Blog Requests</summary>
       <div class="blog-request-content">
-        <p>Tell us what you want the next blog to cover. The date is a suggestion; the 5 a.m. schedule stays the same. Requests are private to Staff. Put in Drafts writes the article early and saves it here for your review. It can take a minute or two. Nothing publishes automatically.</p>
+        <p>Tell us what you want the next blog to cover. Dated requests use the existing 5 a.m. slot. Requests leave this list when their article is in Drafts or Published. Requests are private to Staff. Put in Drafts writes the article early and saves it here for your review. It can take a minute or two. Nothing publishes automatically.</p>
         <form id="blog-request-form" method="post" action="/employees/api/blog/requests">
           <div class="blog-request-fields">
             <label>Date <input name="date" type="date" min="2000-01-01" max="2099-12-31" required></label>
@@ -384,6 +384,24 @@
     const API = '/employees/api/blog';
     const state = { tab: 'drafts', items: [], selected: null, counts: {drafts:0, archived:0, published:0}, editing: false };
 
+    // These IDs come only from authenticated Drafts and Published responses.
+    // Keep the saved request itself intact for “Put back in Scheduled”.
+    const occupied = { drafts: new Set(), published: new Set() };
+    function syncOccupied(tab, posts) {
+      if (!Object.hasOwn(occupied, tab) || !Array.isArray(posts)) return;
+      occupied[tab] = new Set(posts.map(post => post.id).filter(Boolean));
+      window.refreshSuggestedVisibility?.();
+    }
+    function requestIsInBlog(item) {
+      if (item.draftId && !item.heldDraftId) return true;
+      const id = String(item.id || '');
+      const exact = String(item.savedAt || '').slice(0, 16).replace(/\D/g, '') + '-request-' + id;
+      for (const set of Object.values(occupied)) {
+        if (set.has(exact) || (/^[0-9a-f-]{36}$/.test(id) && [...set].some(key => key.endsWith('-request-' + id)))) return true;
+      }
+      return false;
+    }
+
     const $ = (id) => document.getElementById(id);
     const escHtml = (s) => String(s == null ? '' : s)
       .replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -415,7 +433,9 @@
       let cursor = null, loaded = false, loading = false, pending = null;
       let editingRequest = null, newRequestValues = null;
       const keyFor = item => (item.storageDate || item.date) + '/' + item.id;
+      window.refreshSuggestedVisibility = renderRequests;
       window.noteScheduledRequest = item => {
+        if (item.heldDraftId) occupied.drafts.delete(item.heldDraftId);
         items.set(keyFor(item), item);
         renderRequests();
       };
@@ -443,7 +463,7 @@
 
       function renderRequests() {
         list.replaceChildren();
-        const rows = [...items.values()].sort((a, b) =>
+        const rows = [...items.values()].filter(item => !requestIsInBlog(item)).sort((a, b) =>
           a.date.localeCompare(b.date) || a.savedAt.localeCompare(b.savedAt));
         for (const item of rows) {
           const li = document.createElement('li');
@@ -505,6 +525,7 @@
               const data = await api('POST', '/requests/' + keyFor(item) + '/draft');
               if (!data?.draftId || !data.request || data.draft?.id !== data.draftId) throw Error('Draft not confirmed.');
               items.set(keyFor(data.request), data.request);
+              occupied.drafts.add(data.draftId);
               renderRequests();
               activateTab('drafts');
               state.selected = data.draftId;
@@ -512,6 +533,7 @@
               await loadList();
               if (!state.items.some(item => item.id === data.draftId)) {
                 state.items.unshift(data.draft);
+                syncOccupied('drafts', state.items);
                 state.counts.drafts = state.items.length;
                 $('count-drafts').textContent = state.items.length;
                 renderList();
@@ -539,7 +561,7 @@
           li.append(note, actions);
           list.append(li);
         }
-        if (loaded) empty.textContent = rows.length ? '' : 'No requests yet.';
+        if (loaded) empty.textContent = rows.length ? '' : 'No pending suggestions.';
         empty.hidden = !empty.textContent;
         more.hidden = loaded && !cursor;
         more.textContent = loaded ? 'Load more' : 'Retry';
@@ -662,6 +684,7 @@
       if (heartBusy) { event.preventDefault(); event.returnValue = ''; }
     });
     heartSetting();
+    window.addEventListener('focus', () => { if ($('blog-requests').open) refreshCounts(); });
 
     async function refreshCounts() {
       // Fire all three list fetches in parallel to keep counts current.
@@ -669,6 +692,7 @@
       await Promise.all(Object.keys(paths).map(async (k) => {
         try {
           const r = await api('GET', paths[k]);
+          syncOccupied(k, r?.items);
           state.counts[k] = (r && r.count) || 0;
           $('count-' + k).textContent = state.counts[k];
         } catch (e) { /* leave as-is */ }
@@ -727,6 +751,7 @@
         ]);
         if (request !== listRequest || tab !== state.tab) return;
         state.items = (r && r.items) || [];
+        syncOccupied(tab, state.items);
         if (metadata) {
           livePosts = metadata;
           state.items.sort((a, b) => livePostMeta(b).iso.localeCompare(livePostMeta(a).iso));
@@ -1372,4 +1397,3 @@
   </script>
 </body>
 </html>
-
