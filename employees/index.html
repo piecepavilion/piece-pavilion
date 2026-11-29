@@ -260,6 +260,13 @@
   .today-replacement-row{display:flex;align-items:center;justify-content:space-between;gap:3px 7px;flex-wrap:wrap}
   .today-replacement-row .today-item{flex:1 1 auto}
   .today-replacement-row button{margin:3px 0}
+
+  .today-ship-detail{flex:1 0 100%;min-width:0;padding:9px 10px;border-radius:9px;background:#fbf5f1;border:1px solid #e3d5d3;font-size:.84rem;overflow-wrap:anywhere}
+  .today-ship-detail[hidden]{display:none}
+  .today-ship-detail dl{display:grid;grid-template-columns:minmax(6.5rem,auto) 1fr;gap:4px 10px;margin:0}
+  .today-ship-detail dt{font-weight:800;color:#6e1d25}
+  .today-ship-detail dd{margin:0;min-width:0;white-space:pre-wrap;user-select:text}
+
   .today-undo{margin-top:6px}
 </style>
 </head>
@@ -788,6 +795,9 @@
         renderReplacements(ids);
       } finally { busy = false; controls(); }
     }
+    function clearShippingDetails() {
+      document.querySelectorAll('#today-replace .today-detail-toggle[aria-expanded="true"]').forEach(button=>button.click());
+    }
     function replacementRow(id) {
       const row = document.createElement('div');
       row.className = 'today-replacement-row';
@@ -809,7 +819,74 @@
           note.textContent = 'Could not mark this order shipped. Try again.';
         }
       });
-      row.append(done);
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'today-action today-detail-toggle';
+      toggle.textContent = 'Details';
+      toggle.setAttribute('aria-label','Shipping details for order #' + id);
+      toggle.setAttribute('aria-controls','today-shipping-detail-' + id);
+      toggle.setAttribute('aria-expanded','false');
+      const panel = document.createElement('div');
+      panel.className = 'today-ship-detail';
+      panel.id = 'today-shipping-detail-' + id;
+      panel.hidden = true;
+      panel.setAttribute('aria-live','polite');
+      let active = null;
+      toggle.addEventListener('click', async () => {
+        if (!panel.hidden) {
+          active?.abort();
+          active = null;
+          panel.hidden = true;
+          panel.replaceChildren();
+          toggle.setAttribute('aria-expanded','false');
+          return;
+        }
+        clearShippingDetails();
+        const controller = new AbortController();
+        active = controller;
+        panel.hidden = false;
+        toggle.setAttribute('aria-expanded','true');
+        panel.textContent = 'Loading from BrickLink…';
+        const timeout = setTimeout(()=>controller.abort(),12000);
+        try {
+          const response = await fetch(shipUrl + '/details?id=' + encodeURIComponent(id), {
+            credentials:'same-origin',cache:'no-store',signal:controller.signal
+          });
+          const data = await response.json().catch(()=>null);
+          if (active !== controller || panel.hidden || !panel.isConnected) return;
+          if (!response.ok || data?.details?.orderId !== id) throw Error(data?.error || 'Couldn’t get details. Open the BrickLink order or try again.');
+          const d = data.details;
+          const list = document.createElement('dl');
+          const fields = [
+            ['Order number',d.orderId],['Account name',d.account],['Email',d.email],
+            ['First name',d.firstName],['Last name',d.lastName],
+            ['Recipient',(!d.firstName || !d.lastName) && d.fullName],
+            ['Street address',d.address1],['Apt / unit / address line 2',d.address2],
+            ['City',d.city],['State / region',d.state],['ZIP / postal code',d.postal],['Country',d.country],
+            ['Address as entered',d.fullAddress]
+          ];
+          for (const [label,value] of fields) {
+            if (!value) continue;
+            const term = document.createElement('dt'), detail = document.createElement('dd');
+            term.textContent = label; detail.textContent = value;
+            list.append(term,detail);
+          }
+          if (!(d.address1 || d.fullAddress)) {
+            const term = document.createElement('dt'), detail = document.createElement('dd');
+            term.textContent = 'Shipping address'; detail.textContent = 'Not provided by BrickLink. Check the order before shipping.';
+            list.append(term,detail);
+          }
+          panel.replaceChildren(list);
+        } catch (error) {
+          if (active === controller && !panel.hidden && panel.isConnected) {
+            panel.textContent = controller.signal.aborted ? 'BrickLink took too long. Open the order or close and reopen Details to retry.' : error.message;
+          }
+        } finally {
+          clearTimeout(timeout);
+          if (active === controller) active = null;
+        }
+      });
+      row.append(toggle,done,panel);
       return row;
     }
     form.addEventListener('submit', async event => {
@@ -840,6 +917,8 @@
       }
     });
     const toShip = $('today-replace');
+    toShip.addEventListener('toggle',()=>{if (!toShip.open) clearShippingDetails();});
+    window.addEventListener('pagehide',clearShippingDetails);
     function openDirectLink() {
       if (location.hash === '#today-replace') toShip.open = true;
     }
