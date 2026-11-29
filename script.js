@@ -150,6 +150,7 @@ const tickerState = {
   // Hardcoded fallback — read from the original HTML during initial render.
   hardcodedAnnouncement: null,
   latestBlog: null,                // {title, href} once fetched
+  bannerPicks: null,               // null uses the existing automatic setting
   justAdded: [],                   // {name, price, img, href}[]
   cfg: {
     enabled: true,
@@ -259,13 +260,13 @@ function renderTicker(force) {
       '</a>';
     }
     if (key === 'added') {
-      if (!tickerState.cfg.showJustAdded) return '';
-      return tickerState.justAdded
-        .slice(0, tickerState.cfg.justAddedCount)
+      const manual = tickerState.bannerPicks !== null;
+      if (!manual && !tickerState.cfg.showJustAdded) return '';
+      return (manual ? tickerState.bannerPicks : tickerState.justAdded.slice(0, tickerState.cfg.justAddedCount))
         .map(p =>
           '<a class="ticker-item" href="' + esc(p.href) + '" target="_blank" rel="noopener">' +
             '<img src="' + esc(p.img) + '" alt="" loading="lazy">' +
-            '<span class="ticker-pill">Just added</span>' +
+            '<span class="ticker-pill">' + (manual ? 'From our store' : 'Just added') + '</span>' +
             '<span class="ticker-text">' + esc(p.name) + '<span class="price">' + esc(p.price) + '</span></span>' +
           '</a>')
         .join('');

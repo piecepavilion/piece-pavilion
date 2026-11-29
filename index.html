@@ -1177,7 +1177,7 @@
   </div><!-- end .main-content -->
 
   <script async src="https://f.convertkit.com/ckjs/ck.5.js" integrity="sha384-jrPr3cryOobCciVpnyICbK0gXiRQxFQMYLwmA1ncyFPJg3m6jwTkIPWwOgJo2lPj" crossorigin="anonymous"></script>
-  <script src="script.js?v=20261128-drawer-focus"></script>
+  <script src="script.js?v=20261129-manual-banner"></script>
   <!--
     Client-side override for homepage featured items. Reads Dad's staff-editor
     picks from /featured/overrides.json (served by the pp-partout worker from
@@ -1196,7 +1196,7 @@
       if (!ovRes.ok || !invRes.ok) return;
       const ov = await ovRes.json();
       const inv = await invRes.json();
-      const hasAny = (ov.hero && ov.hero.length) || (ov.featured && ov.featured.length) || (ov.newest && ov.newest.length);
+      const hasAny = (ov.banner && ov.banner.length) || (ov.hero && ov.hero.length) || (ov.featured && ov.featured.length) || (ov.newest && ov.newest.length);
       if (!hasAny) return;
 
       // Index inventory by item # (uppercase). Keep all lots so we can match type.
@@ -1265,6 +1265,20 @@
         const re = new RegExp(`<!--${marker}-->[\\s\\S]*?<!--/${marker}-->`);
         el.innerHTML = el.innerHTML.replace(re, `<!--${marker}-->\n${cards}\n<!--/${marker}-->`);
       };
+
+      // Custom picks replace only the product segment of the top ticker.
+      if (Array.isArray(ov.banner) && ov.banner.length && typeof tickerState !== 'undefined') {
+        tickerState.bannerPicks = ov.banner.slice(0, 10).map(entry => {
+          const no = String(typeof entry === 'string' ? entry : entry?.no || '').toUpperCase();
+          const type = String(typeof entry === 'object' ? entry?.type || '' : '').toUpperCase();
+          const lots = byNo.get(no) || (/^\d{4,8}$/.test(no) ? byNo.get(no + '-1') : null) || [];
+          return type ? lots.find(l => l.type === type) : lots[0];
+        }).filter(it => it && it.lot && Number(it.qty) > 0).map(it => ({
+          name: niceName(it), price: price(it), img: imgURL(it),
+          href: 'https://store.bricklink.com/PiecePavilion?itemID=' + encodeURIComponent(it.lot),
+        }));
+        renderTicker(true);
+      }
 
       // Hero carousel: 1-5 items.
       if (ov.hero && ov.hero.length) {
