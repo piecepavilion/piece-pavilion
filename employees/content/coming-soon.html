@@ -8,7 +8,7 @@
 <button type="button" id="reload" hidden>Reload calendar</button>
 <fieldset id="controls" disabled>
 <label>Choose a release <select id="picker"><option value="">Add a new set</option></select></label>
-<div class="row"><button type="button" id="feature" disabled>Feature on homepage</button><button type="button" id="remove" disabled>Remove release</button></div>
+<div class="row"><button type="button" id="remove" disabled>Remove release</button></div>
 <form class="form" id="form">
 <div class="form-grid">
 <label class="wide">Set name <input name="title" maxlength="100" required></label>
@@ -26,7 +26,7 @@
 </form></fieldset></main>
 <script>
 (() => {
-const by=id=>document.getElementById(id), form=by("form"), fields=form.elements, picker=by("picker"), controls=by("controls"), reload=by("reload"), status=by("status"), feature=by("feature"), remove=by("remove");
+const by=id=>document.getElementById(id), form=by("form"), fields=form.elements, picker=by("picker"), controls=by("controls"), reload=by("reload"), status=by("status"), remove=by("remove");
 const path="/employees/api/blog/releases";
 const keys=["title","number","theme","date","early","price","pieces","official","image","article","figs"];
 let state=null;
@@ -35,14 +35,13 @@ function select(){
   form.reset();
   for(const k of keys)fields[k].value=item?(k==="price"&&item.price!==null?(item.price/100).toFixed(2):k==="figs"?(item.figs||[]).join(", "):item[k]??""):"";
   fields.number.readOnly=!!item;
-  feature.disabled=remove.disabled=!item;
-  feature.textContent=item&&state.featured===item.number?"Unfeature from homepage":"Feature on homepage";
+  remove.disabled=!item;
 }
 function display(current,selection){
   if(!Array.isArray(current.items)||!Number.isInteger(current.version))throw Error("The saved calendar couldn’t be read.");
   state=current;
   picker.replaceChildren(new Option("Add a new set",""));
-  [...state.items].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.title.localeCompare(b.title)).forEach(i=>picker.add(new Option(i.title+" (#"+i.number+")"+(state.featured===i.number?" • Featured":""),i.number)));
+  [...state.items].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.title.localeCompare(b.title)).forEach(i=>picker.add(new Option(i.title+" (#"+i.number+")",i.number)));
   picker.value=state.items.some(i=>i.number===selection)?selection:"";
   select();
 }
@@ -74,7 +73,6 @@ form.addEventListener("submit",ev=>{
   entry.figs=entry.figs.toLowerCase().split(/[,\s]+/).filter(Boolean);
   save("save",entry.number,{entry,number:picker.value});
 });
-feature.addEventListener("click",()=>save("feature",picker.value,{number:state.featured===picker.value?"":picker.value}));
 remove.addEventListener("click",()=>{if(confirm("Remove this release from the public calendar?"))save("remove","",{number:picker.value});});
 load();
 })();
