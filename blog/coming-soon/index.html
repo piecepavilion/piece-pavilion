@@ -13,11 +13,11 @@
 .message{margin:12px 0;padding:10px 13px;border:1px solid #e6c0be;border-left:4px solid #a71926;border-radius:8px;background:#fff0ed;white-space:pre-wrap;overflow-wrap:anywhere}.feature-shell{padding:10px;background:#ffece8;border:1px solid #edd0ca;border-radius:12px}.feature-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.feature-nav button{min-height:36px;font:inherit;font-size:.82rem;border:1px solid #9f3339;border-radius:8px;background:#fff;color:#871521;padding:4px 10px;cursor:pointer}.feature-count{font-size:.8rem}.theme-group{margin:7px 0 12px}.theme-title{font-size:.77rem;color:#792932;font-weight:850;margin:5px 0;text-transform:uppercase;letter-spacing:.05em}.theme-fallback{color:#7b1f26;font-weight:800;padding:3px;overflow-wrap:anywhere}.theme-fallback img{object-fit:contain;width:65%;height:66%}.card h3{font-size:.98rem}[hidden]{display:none!important}
 
 #features{margin:12px 0 20px}#features h2{margin-bottom:8px}
-.feature-shell{position:relative;width:min(100% - 32px,360px);margin:0 auto;padding:0;background:transparent;border:0;min-height:0}
-.feature-banner{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:6px;padding:14px 25px 15px;border:1px solid #eadcd4;border-radius:15px;background:#fff;box-shadow:0 5px 16px #42201a14;text-align:center;min-height:230px}
-.feature-banner .photo{width:min(100%,160px);height:clamp(108px,33vw,130px);aspect-ratio:auto;border-radius:5px;background:#fff}
+.feature-shell{position:relative;width:min(100% - 32px,520px);margin:0 auto;padding:0;background:transparent;border:0;min-height:0}
+.feature-banner{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:7px;padding:16px 25px 17px;border:1px solid #eadcd4;border-radius:15px;background:#fff;box-shadow:0 5px 16px #42201a14;text-align:center;min-height:clamp(248px,46vw,302px)}
+.feature-banner .photo{width:min(100%,245px);height:clamp(132px,37vw,182px);aspect-ratio:auto;border-radius:5px;background:#fff}
 .feature-tag{border-radius:30px;background:#fae7e5;color:#851c2a;font-size:.63rem;font-weight:850;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px}
-.feature-name{font-size:1.12rem;font-weight:850;line-height:1.16;margin:2px 0;color:#261c18;overflow-wrap:anywhere}
+.feature-name{font-size:clamp(1.12rem,3vw,1.28rem);font-weight:850;line-height:1.16;margin:2px 0;color:#261c18;overflow-wrap:anywhere}
 .feature-name a{color:inherit;text-decoration:none}.feature-name a:hover{text-decoration:underline}
 .feature-price{color:#a91726;font-size:1rem;font-weight:900}.feature-mini-date{font-size:.69rem;color:#685751}
 .feature-arrows button,.feature-dots button{font:inherit;cursor:pointer}
@@ -38,13 +38,13 @@
 <p class="eyebrow">U.S. LEGO release calendar</p><h1>Coming Soon</h1>
 <p class="sub">Upcoming sets, release dates, and the prices LEGO lists in the U.S.</p>
 <p class="message" id="calendar-message" hidden></p>
+<section id="features" aria-label="Featured sets" hidden></section>
+<section id="gift-results" aria-label="Gifts with purchase"></section>
 <div class="filters">
 <label>Find a set <input id="search" type="search" placeholder="Name or set number"></label>
 <label>Theme <select id="theme"><option value="">All themes</option></select></label>
 </div>
 <p id="status" role="status">Loading releases…</p>
-<section id="gift-results" aria-label="Gifts with purchase"></section>
-<section id="features" aria-label="Featured sets" hidden></section>
 <div id="results"></div>
 <noscript>Turn on JavaScript to browse the calendar, or <a href="https://www.lego.com/en-us/categories/coming-soon">see upcoming sets on LEGO.com</a>.</noscript>
 <p class="foot">Upcoming sets are listed by release date. Sets stay visible for 60 days after release. Gift offers stay visible for five days after they end. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
@@ -197,7 +197,7 @@ function renderFeatures(){
     featureTimer=setInterval(()=>{
       if(document.hidden||features.contains(document.activeElement)||features.matches(":hover"))return;
       featureIndex=(featureIndex+1)%chosen.length;show();
-    },5500);
+    },3500);
   }
   function step(dir){featureIndex=(featureIndex+dir+chosen.length)%chosen.length;show();}
   prev.addEventListener("click",()=>step(-1));next.addEventListener("click",()=>step(1));
