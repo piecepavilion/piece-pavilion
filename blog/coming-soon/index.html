@@ -9,6 +9,8 @@
 <link rel="icon" href="/favicon.svg">
 <style>
 *{box-sizing:border-box}html{background:#f8f5ef;color:#221c18;font:16px/1.45 system-ui,sans-serif}body{margin:0}.wrap{width:min(100% - 28px,790px);margin:auto}header{background:#fff;border-bottom:1px solid #e7ded5}header .wrap{padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:850;color:#262020;text-decoration:none;white-space:nowrap}.brick{display:inline-block;width:1.1em;height:.73em;background:#ba1724;border-radius:3px;margin-right:.35em;vertical-align:baseline;position:relative}.brick:before{content:'';position:absolute;width:.28em;height:.17em;left:.17em;top:-.14em;background:#ba1724;box-shadow:.48em 0 #ba1724}a{color:#9e1522}a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b61d2b;outline-offset:3px}main{padding:20px 0 32px}.eyebrow{color:#8d1722;font-weight:800;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;margin:8px 0 4px}h1{font-size:clamp(2.3rem,7vw,3.6rem);line-height:1.02;letter-spacing:-.045em;margin:0}.sub{margin:.5em 0 1em;color:#63534a}.filters{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:10px}.filters label{font-weight:700;font-size:.82rem}.filters input,.filters select{width:100%;min-width:0;margin-top:4px;padding:9px;border:1px solid #a69a93;border-radius:8px;background:#fff;color:inherit;min-height:44px;font:inherit;font-size:16px}h2{font-size:1.1rem;margin:18px 0 7px}.cards{display:grid;gap:7px}.card{position:relative;display:grid;grid-template-columns:clamp(66px,21vw,103px) minmax(0,1fr) 17px;align-items:center;gap:10px;background:#fff;border:1px solid #e4d8cd;border-radius:11px;padding:7px 10px 7px 7px;min-width:0}.photo{width:100%;aspect-ratio:1;object-fit:contain;background:#f7f2ed;border-radius:7px;display:block;overflow:hidden}.placeholder{display:grid;place-items:center;color:#6a5a50;font-size:.67rem;text-align:center}.card h3{font-size:.98rem;line-height:1.15;margin:2px 0;overflow-wrap:anywhere}.card h3 a{color:#221c18;text-decoration:none}.card h3 a:after{content:'';position:absolute;inset:0;border-radius:11px}.card:hover h3 a{text-decoration:underline}.card .meta{color:#5c5148;font-size:.77rem;line-height:1.35;margin:3px 0}.price{font-weight:800;color:#87202a}.early{display:inline-block;border-radius:6px;background:#ffe8e8;color:#861421;font-size:.72rem;font-weight:750;padding:2px 5px;margin-right:5px}.guide{position:relative;z-index:1;font-size:.75rem;display:inline-block;padding:3px 0}.arrow{font-size:1.35rem;color:#a61b27}#status{min-height:1.3em;font-size:.81rem;color:#63534a;margin:.7rem 0 0}.foot{border-top:1px solid #e4d8cd;padding-top:14px;margin-top:24px;color:#63534a;font-size:.82rem}noscript{display:block;padding:12px}.badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.stock{display:inline-flex;align-items:center;position:relative;z-index:1;border-radius:20px;font-weight:750;padding:3px 7px;gap:4px;font-size:.72rem;text-decoration:none;min-height:26px;max-width:100%}.stock:before{content:'';border-radius:50%;background:currentColor;width:.55em;height:.55em}.stock:hover{text-decoration:underline}.in-set{background:#ffe4e6;color:#8d1422}.in-fig{background:#fff1b6;color:#5b4100}
+
+.message{margin:12px 0;padding:10px 13px;border:1px solid #e6c0be;border-left:4px solid #a71926;border-radius:8px;background:#fff0ed;white-space:pre-wrap;overflow-wrap:anywhere}.feature-shell{padding:10px;background:#ffece8;border:1px solid #edd0ca;border-radius:12px}.feature-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.feature-nav button{min-height:36px;font:inherit;font-size:.82rem;border:1px solid #9f3339;border-radius:8px;background:#fff;color:#871521;padding:4px 10px;cursor:pointer}.feature-count{font-size:.8rem}.theme-group{margin:7px 0 12px}.theme-title{font-size:.77rem;color:#792932;font-weight:850;margin:5px 0;text-transform:uppercase;letter-spacing:.05em}.theme-fallback{color:#7b1f26;font-weight:800;padding:3px;overflow-wrap:anywhere}.theme-fallback img{object-fit:contain;width:65%;height:66%}.card h3{font-size:.98rem}[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -16,12 +18,14 @@
 <main class="wrap">
 <p class="eyebrow">U.S. LEGO release calendar</p><h1>Coming Soon</h1>
 <p class="sub">Upcoming sets, release dates, and the prices LEGO lists in the U.S.</p>
+<p class="message" id="calendar-message" hidden></p>
 <div class="filters">
 <label>Find a set <input id="search" type="search" placeholder="Name or set number"></label>
 <label>Theme <select id="theme"><option value="">All themes</option></select></label>
 </div>
 <p id="status" role="status">Loading releases…</p>
 <section id="gift-results" aria-label="Gifts with purchase"></section>
+<section id="features" aria-label="Featured sets" hidden></section>
 <div id="results"></div>
 <noscript>Turn on JavaScript to browse the calendar, or <a href="https://www.lego.com/en-us/categories/coming-soon">see upcoming sets on LEGO.com</a>.</noscript>
 <p class="foot">Next 60 days first, with later announced dates listed separately. Sets stay visible for 60 days after release. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
@@ -39,7 +43,21 @@ const showDate=d=>dateFmt.format(new Date(d+"T00:00:00Z"));
 const gifts=document.getElementById("gift-results");
 const search=document.getElementById("search"), theme=document.getElementById("theme"), results=document.getElementById("results"), status=document.getElementById("status");
 const priceFmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
-let items=null,stock=new Map();
+let items=null,stock=new Map(),featuredIds=[],featureIndex=0,featurePaused=false,featureTimer;
+const features=document.getElementById("features");
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const logoKeys={"Botanicals":"botanicals","BrickHeadz":"brick-headz","DC":"DC","Fortnite":"fortnite","Friends":"friends","Gabby's Dollhouse":"gabby-dollhouse","Harry Potter":"harry-potter","Ideas":"ideas","Marvel":"marvel","NINJAGO":"ninjago","Speed Champions":"speed-champions","Star Wars":"starwars","Super Mario":"super-mario","Technic":"technic"};
+function themePlaceholder(theme){
+  const p=el("span",null,"photo placeholder theme-fallback");
+  const key=logoKeys[theme];
+  if(key){
+    const img=el("img");img.src="https://assets.lego.com/thumbnails/latest/theme-thumbnail-"+key+".png";
+    img.alt=theme+" theme";img.loading="lazy";
+    img.addEventListener("error",()=>p.replaceChildren(theme),{once:true});
+    p.append(img);
+  } else p.textContent=theme;
+  return p;
+}
 const storeBase="https://store.bricklink.com/PiecePavilion?itemID=";
 function badge(listing,kind,label){
   const link=el("a",label,"stock "+kind);
@@ -60,7 +78,7 @@ function stockBadges(item){
 }
 function card(item) {
   const box=el("article",null,"card");
-  const pic=el("span","No photo","photo placeholder");
+  const pic=themePlaceholder(item.theme);
   if(item.image){const img=el("img",null,"photo");img.src=item.image;img.alt="";img.loading="lazy";img.decoding="async";img.addEventListener("error",()=>img.replaceWith(pic),{once:true});box.append(img);}else box.append(pic);
   const text=el("div"), h=el("h3"), url=el("a",item.title);url.href=item.official; h.append(url);text.append(h);
   const details=[item.theme,"#"+item.number,item.pieces?item.pieces.toLocaleString("en-US")+" pieces":""].filter(Boolean);
@@ -79,6 +97,41 @@ function card(item) {
   const badges=stockBadges(item);if(badges)text.append(badges);
   const arrow=el("span","›","arrow");arrow.setAttribute("aria-hidden","true");box.append(text,arrow);return box;
 }
+function renderFeatures(){
+  clearInterval(featureTimer);
+  features.replaceChildren();
+  const chosen=featuredIds.map(id=>items.find(i=>i.number===id&&i.kind!=="gwp")).filter(Boolean);
+  features.hidden=!chosen.length;
+  if(!chosen.length)return;
+  featureIndex%=chosen.length;
+  features.append(el("h2","Featured sets"));
+  const shell=el("div",null,"feature-shell"), body=el("div");
+  shell.append(body);features.append(shell);
+  const nav=el("div",null,"feature-nav"), counter=el("span",null,"feature-count");
+  function show(){body.replaceChildren(card(chosen[featureIndex]));counter.textContent=(featureIndex+1)+" / "+chosen.length;}
+  show();
+  if(chosen.length===1)return;
+  const prev=el("button","Previous"), next=el("button","Next"), pause=el("button",null);
+  const motion=()=>pause.textContent=featurePaused||reduceMotion?"Play":"Pause";
+  motion(); nav.append(prev,next,counter,pause);shell.append(nav);
+  let voluntarilyPlay=false;
+  function run(){
+    clearInterval(featureTimer);
+    if(featurePaused||(reduceMotion&&!voluntarilyPlay))return;
+    featureTimer=setInterval(()=>{
+      if(document.hidden||features.contains(document.activeElement)||features.matches(":hover"))return;
+      featureIndex=(featureIndex+1)%chosen.length;show();
+    },5500);
+  }
+  function step(dir){featureIndex=(featureIndex+dir+chosen.length)%chosen.length;show();}
+  prev.addEventListener("click",()=>step(-1));next.addEventListener("click",()=>step(1));
+  pause.addEventListener("click",()=>{
+    if(reduceMotion&&!voluntarilyPlay){voluntarilyPlay=true;featurePaused=false;}
+    else featurePaused=!featurePaused;
+    pause.textContent=featurePaused?"Play":"Pause";run();
+  });
+  run();
+}
 function render(){
   if(!items)return;
   const q=search.value.trim().toLowerCase();
@@ -92,16 +145,21 @@ function render(){
     offers.forEach(i=>offerCards.append(card(i)));
     gifts.append(offerCards);
   } else gifts.append(el("p","No upcoming U.S. gifts with purchase are confirmed yet.","meta"));
+  renderFeatures();
   results.replaceChildren();
   results.append(el("h2","Upcoming sets"));
   status.textContent=list.length?list.length+" "+(list.length===1?"release":"releases"):"No releases match. Try another theme or search.";
   const appendCards=(target,entries)=>{
-    let prior=null,cards;
+    let prior=null,lastTheme=null, dateSection, cards;
     for(const i of entries){
       if(i.date!==prior){
-        prior=i.date;
-        const section=el("section"), title=el("h2",i.date?showDate(i.date):"Date TBA");
-        cards=el("div",null,"cards");section.append(title,cards);target.append(section);
+        prior=i.date;lastTheme=null;
+        dateSection=el("section");dateSection.append(el("h2",i.date?showDate(i.date):"Date TBA"));target.append(dateSection);
+      }
+      if(lastTheme!==i.theme){
+        lastTheme=i.theme;
+        const group=el("div",null,"theme-group");group.append(el("h3",i.theme,"theme-title"));
+        cards=el("div",null,"cards");group.append(cards);dateSection.append(group);
       }
       cards.append(card(i));
     }
@@ -115,7 +173,7 @@ function render(){
     details.open=!!q||!!theme.value;
     details.append(heading); appendCards(details,later);results.append(details);
   }
-  const recent=[...list.filter(i=>i.date&&i.date<=first),...items.filter(i=>i.kind==="gwp"&&!visibleGift(i)&&match(i)).map(i=>({...i,date:i.end||i.date}))].sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title));
+  const recent=[...list.filter(i=>i.date&&i.date<=first),...items.filter(i=>i.kind==="gwp"&&!visibleGift(i)&&match(i)).map(i=>({...i,date:i.end||i.date}))].sort((a,b)=>b.date.localeCompare(a.date)||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   if(recent.length){
     const past=el("section");
     past.append(el("h2","Recently Released"));
@@ -126,7 +184,10 @@ function render(){
 search.addEventListener("input",render);theme.addEventListener("change",render);
 fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(s=>{
   if(!Array.isArray(s.items))throw Error();
-  items=s.items.filter(i=>i.kind==="gwp"?(!i.date||(i.end||i.date)>cutoff):(!i.date||i.date>cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.title.localeCompare(b.title));
+  featuredIds=Array.isArray(s.picks)?s.picks:[];
+  const message=document.getElementById("calendar-message");
+  if(s.message){message.textContent=s.message;message.hidden=false;}
+  items=s.items.filter(i=>i.kind==="gwp"?(!i.date||(i.end||i.date)>cutoff):(!i.date||i.date>cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   [...new Set(items.filter(i=>i.kind!=="gwp").map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
   render();
 }).catch(()=>{status.textContent="The calendar couldn’t load. Refresh the page or check LEGO’s U.S. listings below.";});
