@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>To Ship | Piece Pavilion Staff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4f3;color:#231819;font:16px/1.45 system-ui,sans-serif}header{background:#981c25;color:white;padding:16px}header a{color:white}main{max-width:940px;margin:auto;padding:16px 12px 40px}h1{margin:0;font-size:1.9rem}p{margin:.4rem 0 1rem}button,input,select{font:inherit}button,select,input{min-height:44px;border:1px solid #bba7a5;border-radius:9px;background:#fff;color:inherit;padding:7px 11px}button{cursor:pointer}button:disabled{cursor:wait;opacity:.65}a{color:#871824}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a52331;outline-offset:2px}.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.filters label{display:grid;gap:3px;font-weight:650}.filters input{width:100%;min-width:0}.filters label:first-child{flex:1 1 175px}.notice{padding:10px;background:#fff0dd;border-radius:8px}.muted{color:#654e4f;font-size:.89rem}.row{background:#fff;border:1px solid #e5d9d6;border-radius:10px;padding:10px 12px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap}.row strong{display:inline-block;margin-right:9px}.badge{font-size:.75rem;font-weight:750;background:#f4e7e7;border-radius:20px;padding:3px 8px;display:inline-block}.badge[data-stage=ready]{background:#ffefd5;color:#6b3900}.badge[data-stage=shipped]{background:#e1f1e5;color:#225b32}.row p{margin:.32em 0}.actions{align-items:center}.actions a{padding:7px 2px}.ship{background:#981c25;color:#fff;border-color:#981c25}.missing{color:#892b19;font-size:.81rem}.undo-row{margin:8px 0}.undo-row:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}[hidden]{display:none!important}
+</style></head><body><header><a href="/employees/">← Staff</a><h1>To Ship</h1></header>
+<main>
+<p>Completed picks move to <strong>Needs label</strong>. After you make the label, tap <strong>Mark shipped</strong> to clear the item from the staff checklist. This does not buy a label or change the order on BrickLink.</p>
+<div class="filters"><label>Find order number<input id="search" type="search" inputmode="numeric" placeholder="Order number"></label><label>Show<select id="stage"><option value="all">All orders</option><option value="ready">Needs label</option><option value="picking">Not picked</option><option value="shipped">Shipped</option><option value="closed">Closed</option><option value="unknown">Check BrickLink</option></select></label><button type="button" id="refresh">Refresh</button></div>
+<p id="message" class="muted" role="status">Loading orders…</p><p id="warning" class="notice" hidden></p>
+<div class="undo-row" id="undo-row" hidden><span id="undo-text"></span><button type="button" id="undo">Undo</button></div>
+<div id="orders"></div><p class="muted">Shows orders still available from BrickLink plus your Staff shipping checklist and saved shipping history. <a href="/employees/#today-replace">Open the quick checklist and shipping details</a>.</p>
+</main>
+<script>
+(()=>{
+const get=id=>document.getElementById(id), orders=get('orders'), search=get('search'), filter=get('stage'), status=get('message'), warning=get('warning');
+const url='/employees/api/pick/to-ship';
+const titles={ready:'Needs label',picking:'Not picked',shipped:'Shipped',closed:'Closed',unknown:'Check BrickLink'};
+const rank={ready:0,picking:1,unknown:2,shipped:3,closed:4};
+let rows=[],busy=false,undoId='';
+function el(tag,txt,cls){const node=document.createElement(tag);if(txt)node.textContent=txt;if(cls)node.className=cls;return node;}
+async function request(action,id){
+  const options={credentials:'same-origin',cache:'no-store'};
+  if(action)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id})});
+  const r=await fetch(url+(action?'':'?overview=1'),options),data=await r.json().catch(()=>null);
+  if(!r.ok||!data)throw Error(data?.error||'Could not load shipping. Check your Staff sign-in and retry.');
+  return data;
+}
+function render(){
+  const q=search.value.trim().replace(/^#/,'');
+  let shown=rows.filter(x=>(filter.value==='all'||filter.value===x.stage)&&(!q||x.id.includes(q)));
+  shown=[...shown].sort((a,b)=>(rank[a.stage]??9)-(rank[b.stage]??9));
+  const fragment=document.createDocumentFragment();
+  for(const x of shown){
+    const row=el('article','','row'), detail=el('div'), tools=el('div','','actions'), title=el('strong','Order #'+x.id);
+    const badge=el('span',titles[x.stage]||titles.unknown,'badge');badge.dataset.stage=x.stage;
+    detail.append(title,badge);
+    const meta=[x.date?.slice(0,10),x.status&&'BrickLink: '+x.status].filter(Boolean).join(' · ');
+    if(meta)detail.append(el('p',meta,'muted'));
+    if(x.notFound>0&&x.stage==='ready')detail.append(el('p',x.notFound+' pick row(s) marked not found. Check before shipping.','missing'));
+    const link=el('a','Open on BrickLink');link.href='https://www.bricklink.com/orderDetail.asp?ID='+encodeURIComponent(x.id);link.target='_blank';link.rel='noopener';
+    tools.append(link);
+    if(x.stage==='picking'&&x.reopened){
+      const pick=el('a','Open Pick Sheet');pick.href='/employees/pick/?order='+encodeURIComponent(x.id);tools.append(pick);
+    }
+    if(x.stage==='ready'){
+      const ship=el('button','Mark shipped','ship');ship.type='button';ship.disabled=busy;ship.setAttribute('aria-label','Mark order #'+x.id+' shipped after creating its label');
+      ship.addEventListener('click',()=>update('ship',x.id));tools.append(ship);
+      if(['PENDING','UPDATED','PROCESSING','READY','PAID','PACKED'].includes(x.status)){
+        const back=el('button','Back to picking');back.type='button';back.disabled=busy;
+        back.addEventListener('click',()=>{if(confirm('Put order #'+x.id+' back in Orders to Pick? Existing checkmarks will stay.'))update('reopen',x.id);});tools.append(back);
+      }
+    }
+    row.append(detail,tools);fragment.append(row);
+  }
+  orders.replaceChildren(fragment);
+  if(!shown.length)orders.append(el('p',rows.length?'No orders match.':'No orders to show yet.','muted'));
+}
+async function refresh(){
+  if(busy)return;busy=true;get('refresh').disabled=true;status.textContent='Loading orders…';
+  try{
+    const result=await request();
+    if(!Array.isArray(result.rows))throw Error('The shipping list couldn’t be loaded.');
+    rows=result.rows;
+    warning.hidden=result.brickLinkAvailable===true;
+    warning.textContent=warning.hidden?'':'BrickLink orders could not load. Showing saved Staff records only.';
+    status.textContent=rows.filter(r=>r.stage==='ready').length+' need a label · '+rows.length+' orders';
+  }catch(e){status.textContent=e.message;}
+  finally{busy=false;get('refresh').disabled=false;render();}
+}
+async function update(action,id){
+  if(busy)return;
+  busy=true;get('refresh').disabled=true;get('undo').disabled=true;render();
+  try{
+    const result=await request(action,id);
+    if(!Array.isArray(result.ids))throw Error('To Ship did not confirm the update.');
+    if(action==='ship'){
+      undoId=id;get('undo-text').textContent='Order #'+id+' marked shipped in Staff.';get('undo-row').hidden=false;
+    }else{undoId='';get('undo-row').hidden=true;}
+    rows=rows.map(r=>r.id===id?{...r,stage:action==='ship'?'shipped':action==='reopen'?'picking':'ready',reopened:action==='reopen'}:r);
+  }catch(e){status.textContent=e.message;return;}
+  finally{busy=false;get('refresh').disabled=false;get('undo').disabled=false;render();}
+  status.textContent=rows.filter(r=>r.stage==='ready').length+' need a label · '+rows.length+' orders';
+}
+get('refresh').addEventListener('click',refresh);
+get('undo').addEventListener('click',()=>{if(undoId)update('add',undoId);});
+search.addEventListener('input',render);filter.addEventListener('change',render);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
+refresh();
+})();
+</script></body></html>

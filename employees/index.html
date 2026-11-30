@@ -542,6 +542,12 @@
           <p>Every buyer ranked by spend and order count, with a top 5 list and the full table from #1 to the bottom.</p>
           <span class="go">Open leaderboard &rarr;</span>
         </a>
+        <a class="tile" href="/employees/to-ship.html" data-tile="to ship shipping orders labels tracking">
+          <div class="ico">&#128230;</div>
+          <h3>To Ship</h3>
+          <p>See BrickLink orders, get labels for completed picks, and mark shipments done.</p>
+          <span class="go">Open shipping &rarr;</span>
+        </a>
       </div>
     </section>
 
@@ -725,7 +731,7 @@
     }
     async function showOrders() {
       const orders = cleanOrders(await readFeed('/employees/api/pick/orders','orders'));
-      const picks = orders.filter(o => !o.completed_at && !closedStatuses.has(o.status));
+      const picks = orders.filter(o => !o.completed_at && (!closedStatuses.has(o.status) || o.reopened));
       const exceptions = orders.filter(o => Number(o.not_found) > 0);
       renderGroup('today-pick', picks.map(o => {
         const detail = o.claimed_by || Number(o.picked) > 0 || Number(o.not_found) > 0
