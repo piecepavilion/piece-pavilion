@@ -266,6 +266,14 @@
   .today-ship-detail dl{display:grid;grid-template-columns:minmax(6.5rem,auto) 1fr;gap:4px 10px;margin:0}
   .today-ship-detail dt{font-weight:800;color:#6e1d25}
   .today-ship-detail dd{margin:0;min-width:0;white-space:pre-wrap;user-select:text}
+  .today-ship-detail .ship-copy-value{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .ship-copy-value span{min-width:0;overflow-wrap:anywhere}
+  .ship-copy{flex:0 0 28px;width:28px;height:28px;border:0;border-radius:50%;padding:0;background:#191919;color:white;font:800 13px/1 system-ui,sans-serif;cursor:pointer}
+  .today-replacement-row .ship-copy{margin:0}
+  .ship-copy:hover{background:#434343}
+  .ship-copy:focus-visible{outline:2px solid #8b1e2b;outline-offset:2px}
+  .ship-copy-note:not(:empty){margin-top:5px;color:#5d2429;font-size:.78rem}
+
 
   .today-undo{margin-top:6px}
 </style>
@@ -870,10 +878,32 @@
             ['State',d.state],
             ['ZIP code',zip]
           ];
+          const copyNote = document.createElement('div');
+          copyNote.className = 'ship-copy-note';
+          copyNote.setAttribute('role','status');
           for (const [label,value] of fields) {
             if (!value) continue;
             const term = document.createElement('dt'), detail = document.createElement('dd');
-            term.textContent = label; detail.textContent = value;
+            term.textContent = label;
+            detail.className = 'ship-copy-value';
+            const text = document.createElement('span');
+            text.textContent = value;
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.className = 'ship-copy';
+            copy.textContent = 'C';
+            copy.title = 'Copy ' + label.toLowerCase();
+            copy.setAttribute('aria-label',copy.title);
+            copy.addEventListener('click', async () => {
+              try {
+                if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
+                await navigator.clipboard.writeText(String(value));
+                if (!panel.hidden && copy.isConnected) copyNote.textContent = label + ' copied.';
+              } catch (_) {
+                if (!panel.hidden && copy.isConnected) copyNote.textContent = 'Could not copy. Select the text to copy it.';
+              }
+            });
+            detail.append(text,copy);
             list.append(term,detail);
           }
           if (!address) {
@@ -881,7 +911,7 @@
             term.textContent = 'Shipping address'; detail.textContent = 'Not provided by BrickLink. Check the order before shipping.';
             list.append(term,detail);
           }
-          panel.replaceChildren(list);
+          panel.replaceChildren(list,copyNote);
         } catch (error) {
           if (active === controller && !panel.hidden && panel.isConnected) {
             panel.textContent = controller.signal.aborted ? 'BrickLink took too long. Open the order or close and reopen Details to retry.' : error.message;
