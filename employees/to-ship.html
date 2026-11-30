@@ -4,19 +4,37 @@
 *{box-sizing:border-box}body{margin:0;background:#f6f4f3;color:#231819;font:16px/1.45 system-ui,sans-serif}header{background:#981c25;color:white;padding:16px}header a{color:white}main{max-width:940px;margin:auto;padding:16px 12px 40px}h1{margin:0;font-size:1.9rem}p{margin:.4rem 0 1rem}button,input,select{font:inherit}button,select,input{min-height:44px;border:1px solid #bba7a5;border-radius:9px;background:#fff;color:inherit;padding:7px 11px}button{cursor:pointer}button:disabled{cursor:wait;opacity:.65}a{color:#871824}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a52331;outline-offset:2px}.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.filters label{display:grid;gap:3px;font-weight:650}.filters input{width:100%;min-width:0}.filters label:first-child{flex:1 1 175px}.notice{padding:10px;background:#fff0dd;border-radius:8px}.muted{color:#654e4f;font-size:.89rem}.row{background:#fff;border:1px solid #e5d9d6;border-radius:10px;padding:10px 12px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap}.row strong{display:inline-block;margin-right:9px}.badge{font-size:.75rem;font-weight:750;background:#f4e7e7;border-radius:20px;padding:3px 8px;display:inline-block}.badge[data-stage=ready]{background:#ffefd5;color:#6b3900}.badge[data-stage=shipped]{background:#e1f1e5;color:#225b32}.row p{margin:.32em 0}.actions{align-items:center}.actions a{padding:7px 2px}.ship{background:#981c25;color:#fff;border-color:#981c25}.missing{color:#892b19;font-size:.81rem}.undo-row{margin:8px 0}.undo-row:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}[hidden]{display:none!important}
 </style></head><body><header><a href="/employees/">← Staff</a><h1>To Ship</h1></header>
 <main>
-<p>Completed picks move to <strong>Needs label</strong>. After you make the label, tap <strong>Mark shipped</strong> to clear the item from the staff checklist. This does not buy a label or change the order on BrickLink.</p>
-<div class="filters"><label>Find order number<input id="search" type="search" inputmode="numeric" placeholder="Order number"></label><label>Show<select id="stage"><option value="all">All orders</option><option value="ready">Needs label</option><option value="picking">Not picked</option><option value="shipped">Shipped</option><option value="closed">Closed</option><option value="unknown">Check BrickLink</option></select></label><button type="button" id="refresh">Refresh</button></div>
+<p>Completed picks move to <strong>Needs label</strong>. After making a label, tap <strong>Mark shipped</strong>. It stays under <strong>Has label</strong> for 24 hours. This does not buy a label or change the order on BrickLink.</p>
+<div class="filters"><label>Find order number<input id="search" type="search" inputmode="numeric" placeholder="Order number"></label><label>Show<select id="stage"><option value="work">Current shipping queue</option><option value="ready">Needs label</option><option value="labeled">Has label (last 24 hours)</option><option value="thursday">Thursday, Nov 26 orders</option></select></label><button type="button" id="refresh">Refresh</button></div>
 <p id="message" class="muted" role="status">Loading orders…</p><p id="warning" class="notice" hidden></p>
 <div class="undo-row" id="undo-row" hidden><span id="undo-text"></span><button type="button" id="undo">Undo</button></div>
-<div id="orders"></div><p class="muted">Shows orders still available from BrickLink plus your Staff shipping checklist and saved shipping history. <a href="/employees/#today-replace">Open the quick checklist and shipping details</a>.</p>
+<div id="orders"></div><p class="muted">Older orders are hidden from the current queue, not deleted. Use the Thursday view to see every Nov 26 order returned by BrickLink, with its existing status. <a href="/employees/#today-replace">Open the quick checklist and shipping details</a>.</p>
 </main>
 <script>
 (()=>{
 const get=id=>document.getElementById(id), orders=get('orders'), search=get('search'), filter=get('stage'), status=get('message'), warning=get('warning');
 const url='/employees/api/pick/to-ship';
 const titles={ready:'Needs label',picking:'Not picked',shipped:'Shipped',closed:'Closed',unknown:'Check BrickLink'};
-const rank={ready:0,picking:1,unknown:2,shipped:3,closed:4};
-let rows=[],busy=false,undoId='';
+const rank={ready:0,shipped:1,picking:2,unknown:3,closed:4};
+const dayMs=24*60*60*1000;
+const orderDay=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/New_York'});
+function thursday(row){
+  if(!row.date || !row.status)return false;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(row.date))return row.date==='2026-11-26';
+  const time=new Date(row.date);if(!Number.isFinite(+time))return false;
+  const parts=Object.fromEntries(orderDay.formatToParts(time).map(x=>[x.type,x.value]));
+  return parts.year==='2026'&&parts.month==='11'&&parts.day==='26';
+}
+function hasRecentLabel(row,now=Date.now()){
+  const time=Date.parse(row.shippedAt);
+  return row.stage==='shipped'&&Number.isFinite(time)&&time<=now&&now-time<dayMs;
+}
+function refreshCount(){
+  const ready=rows.filter(r=>r.stage==='ready').length;
+  const labeled=rows.filter(r=>hasRecentLabel(r)).length;
+  status.textContent=filter.value==='thursday'?rows.filter(thursday).length+' Thursday orders':ready+' need a label · '+labeled+' labeled in the last 24 hours';
+}
+let rows=[],busy=false,undoId='',lastLabelCount=-1;
 function el(tag,txt,cls){const node=document.createElement(tag);if(txt)node.textContent=txt;if(cls)node.className=cls;return node;}
 async function request(action,id){
   const options={credentials:'same-origin',cache:'no-store'};
@@ -27,12 +45,19 @@ async function request(action,id){
 }
 function render(){
   const q=search.value.trim().replace(/^#/,'');
-  let shown=rows.filter(x=>(filter.value==='all'||filter.value===x.stage)&&(!q||x.id.includes(q)));
+  const view=filter.value;
+  let shown=rows.filter(x=>{
+    if(q&&!x.id.includes(q))return false;
+    if(view==='thursday')return thursday(x);
+    if(view==='ready')return x.stage==='ready';
+    if(view==='labeled')return hasRecentLabel(x);
+    return x.stage==='ready'||hasRecentLabel(x);
+  });
   shown=[...shown].sort((a,b)=>(rank[a.stage]??9)-(rank[b.stage]??9));
   const fragment=document.createDocumentFragment();
   for(const x of shown){
     const row=el('article','','row'), detail=el('div'), tools=el('div','','actions'), title=el('strong','Order #'+x.id);
-    const badge=el('span',titles[x.stage]||titles.unknown,'badge');badge.dataset.stage=x.stage;
+    const badge=el('span',hasRecentLabel(x)?'Has label':titles[x.stage]||titles.unknown,'badge');badge.dataset.stage=x.stage;
     detail.append(title,badge);
     const meta=[x.date?.slice(0,10),x.status&&'BrickLink: '+x.status].filter(Boolean).join(' · ');
     if(meta)detail.append(el('p',meta,'muted'));
@@ -63,7 +88,7 @@ async function refresh(){
     rows=result.rows;
     warning.hidden=result.brickLinkAvailable===true;
     warning.textContent=warning.hidden?'':'BrickLink orders could not load. Showing saved Staff records only.';
-    status.textContent=rows.filter(r=>r.stage==='ready').length+' need a label · '+rows.length+' orders';
+    refreshCount();
   }catch(e){status.textContent=e.message;}
   finally{busy=false;get('refresh').disabled=false;render();}
 }
@@ -76,14 +101,15 @@ async function update(action,id){
     if(action==='ship'){
       undoId=id;get('undo-text').textContent='Order #'+id+' marked shipped in Staff.';get('undo-row').hidden=false;
     }else{undoId='';get('undo-row').hidden=true;}
-    rows=rows.map(r=>r.id===id?{...r,stage:action==='ship'?'shipped':action==='reopen'?'picking':'ready',reopened:action==='reopen'}:r);
+    rows=rows.map(r=>r.id===id?{...r,stage:action==='ship'?'shipped':action==='reopen'?'picking':'ready',reopened:action==='reopen',shippedAt:action==='ship'?new Date().toISOString():''}:r);
   }catch(e){status.textContent=e.message;return;}
   finally{busy=false;get('refresh').disabled=false;get('undo').disabled=false;render();}
-  status.textContent=rows.filter(r=>r.stage==='ready').length+' need a label · '+rows.length+' orders';
+  refreshCount();
 }
 get('refresh').addEventListener('click',refresh);
 get('undo').addEventListener('click',()=>{if(undoId)update('add',undoId);});
-search.addEventListener('input',render);filter.addEventListener('change',render);
+search.addEventListener('input',render);filter.addEventListener('change',()=>{render();refreshCount();});
+setInterval(()=>{if(!document.hidden&&!busy&&filter.value!=='thursday'){const count=rows.filter(r=>hasRecentLabel(r)).length;if(count!==lastLabelCount){lastLabelCount=count;render();refreshCount();}}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
 refresh();
