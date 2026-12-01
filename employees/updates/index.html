@@ -44,6 +44,9 @@ button:hover:not([disabled]),summary:hover{background:var(--tint)}
 .form-pair{display:grid;grid-template-columns:1fr minmax(110px,155px);gap:10px}
 .edit .actions{align-items:center}
 .hint{color:var(--muted);font-size:.84rem}
+#privateNotesForm textarea{min-height:104px}
+#privateNotesStatus{min-height:1.3em}
+#privateNotesStatus.error{color:var(--danger)}
 #newFolderForm{padding:13px 16px;margin:10px 0}
 [hidden]{display:none!important}
 .feed{display:grid;gap:10px}
@@ -91,12 +94,40 @@ button:hover:not([disabled]),summary:hover{background:var(--tint)}
       <div class="actions"><button class="primary" type="submit">Post update</button><span class="hint">Staff only. Posts appear here, not on the public site.</span></div>
     </form>
   </details>
+  <details class="card edit" id="privateNotes">
+    <summary>My notes</summary>
+    <form id="privateNotesForm" autocomplete="off">
+      <label for="privateNotesText">Notes<textarea id="privateNotesText" maxlength="4000" aria-describedby="privateNotesHint"></textarea></label>
+      <p class="hint" id="privateNotesHint">Saved only in this browser. Not posted to Updates or sent to the assistant.</p>
+      <div class="actions"><button type="submit">Save notes</button><span class="hint" id="privateNotesStatus" role="status" aria-live="polite"></span></div>
+    </form>
+  </details>
   <p class="notice" id="updatesStatus" role="status" aria-live="polite">Loading updates…</p>
   <section id="updateFeed" class="feed" aria-label="Updates feed"></section>
   <div class="more"><button id="loadOlder" type="button" hidden>Load older updates</button></div>
 </main>
 <script>
 (() => {
+  const notesForm=document.getElementById("privateNotesForm");
+  const notesText=document.getElementById("privateNotesText");
+  const notesStatus=document.getElementById("privateNotesStatus");
+  const notesKey="pp.staff.updates.privateNotes.v1";
+  const showNotesStatus=(text,error=false)=>{
+    notesStatus.textContent=text;
+    notesStatus.classList.toggle("error",error);
+  };
+  try{notesText.value=window.localStorage.getItem(notesKey)||"";}
+  catch{showNotesStatus("This browser is blocking note storage.",true);}
+  notesText.addEventListener("input",()=>showNotesStatus("Unsaved changes."));
+  notesForm.addEventListener("submit",event=>{
+    event.preventDefault();
+    try{
+      if(notesText.value.trim())window.localStorage.setItem(notesKey,notesText.value);
+      else window.localStorage.removeItem(notesKey);
+      showNotesStatus("Saved on this browser.");
+    }catch{showNotesStatus("Couldn’t save on this browser.",true);}
+  });
+
   const api="/employees/api/featured/staff-updates";
   const el=id=>document.getElementById(id);
   const viewControl=el("updateView"), status=el("updatesStatus"), feed=el("updateFeed"), more=el("loadOlder");
