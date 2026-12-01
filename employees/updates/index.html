@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Updates | Piece Pavilion Staff</title>
+<style>
+:root{color-scheme:light;--paper:#f4f6f9;--ink:#162840;--muted:#526174;--line:#d8e0e8;--blue:#164580;--tint:#edf4ff;--danger:#9e2938;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue)}
+.shell{max-width:920px;margin:auto;padding:20px 24px 50px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:23px}
+.brand{font-size:.83rem;font-weight:760;letter-spacing:.08em;color:var(--muted)}
+.back{text-decoration:none;font-size:.92rem;font-weight:700}
+.card{background:var(--white);border:1px solid var(--line);border-radius:14px}
+.hero{padding:24px 26px;margin-bottom:15px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.8rem,5vw,2.55rem);line-height:1.15;letter-spacing:-.035em;margin-bottom:9px}
+.hero p{color:var(--muted)}
+.controls{display:flex;gap:10px;align-items:end;justify-content:space-between;flex-wrap:wrap;padding:16px}
+.actions,.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+label{display:grid;gap:4px;font-size:.88rem;font-weight:700}
+label select,label input,label textarea{width:100%}
+input,textarea,button,select,summary{font:inherit}
+input,textarea,button,select{border:1px solid #b8c6d6;background:var(--white);border-radius:8px;color:var(--ink);min-height:42px;padding:8px 11px}
+input[type=text], textarea{min-width:0}
+textarea{min-height:100px;resize:vertical}
+select{padding-right:7px;max-width:100%}
+button,summary,select{cursor:pointer}
+button{font-weight:690}
+button[disabled],select[disabled]{cursor:not-allowed;opacity:.55}
+button:hover:not([disabled]),summary:hover{background:var(--tint)}
+:focus-visible{outline:3px solid #3779c4;outline-offset:2px}
+.primary{color:var(--white);background:var(--blue);border-color:var(--blue)}
+.primary:hover:not([disabled]){background:#123762}
+.danger{color:var(--danger)}
+.notice{margin:10px 2px 5px;color:var(--muted);min-height:24px}
+.notice.error{color:var(--danger)}
+.edit{padding:0 15px;margin:12px 0}
+.edit summary{padding:12px 4px;font-weight:720}
+.edit form{display:grid;gap:11px;padding:1px 3px 16px}
+.form-pair{display:grid;grid-template-columns:1fr minmax(110px,155px);gap:10px}
+.edit .actions{align-items:center}
+.hint{color:var(--muted);font-size:.84rem}
+#newFolderForm{padding:13px 16px;margin:10px 0}
+[hidden]{display:none!important}
+.feed{display:grid;gap:10px}
+.entry{padding:17px 19px}
+.entry h2{font-size:1.15rem;margin-top:7px;line-height:1.3;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;color:var(--muted);font-size:.82rem}
+.badge{background:var(--tint);color:var(--blue);font-weight:710;border-radius:30px;padding:2px 8px}
+.entry p{margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere}
+.entry .source{display:inline-block;margin-top:7px;font-weight:650;font-size:.88rem}
+.entry .actions{margin-top:12px}
+.entry button,.entry select{font-size:.86rem;min-height:42px}
+.entry .save[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:#aac2e1}
+.more{text-align:center;margin-top:15px}
+.empty{padding:20px;color:var(--muted)}
+@media(max-width:560px){
+ .shell{padding:14px 12px 32px}.hero{padding:20px 16px}.controls,.entry{padding:14px 12px}header{margin-bottom:15px}
+ .controls>label,.controls>label select{width:100%}.form-pair{grid-template-columns:1fr}input,select,textarea{font-size:16px}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header><a class="back" href="/employees/">← Staff dashboard</a><span class="brand">PIECE PAVILION STAFF</span></header>
+  <section class="card hero" aria-labelledby="page-title">
+    <h1 id="page-title">Updates</h1>
+    <p>What’s changed at Piece Pavilion. Save the updates you want to keep or file them in a folder.</p>
+  </section>
+  <section class="card controls" aria-label="Update views">
+    <label for="updateView">Show<select id="updateView"><option value="all">All updates</option><option value="saved">Saved</option></select></label>
+    <div class="actions"><button id="newFolderBtn" type="button" aria-expanded="false" aria-controls="newFolderForm">New folder</button><button id="deleteFolderBtn" class="danger" type="button" hidden>Delete folder</button></div>
+  </section>
+  <form id="newFolderForm" class="card inline" hidden>
+    <label for="folderName">Folder name<input id="folderName" name="folderName" maxlength="40" required type="text"></label>
+    <button class="primary" type="submit">Create folder</button><button id="cancelFolderBtn" type="button">Cancel</button>
+  </form>
+  <details class="card edit" id="postEditor">
+    <summary>Post an update</summary>
+    <form id="postUpdateForm">
+      <div class="form-pair">
+        <label for="updateTitle">Title<input id="updateTitle" name="title" maxlength="100" required type="text"></label>
+        <label for="updateCategory">Category<select id="updateCategory" name="category"><option>Store</option><option>Releases</option><option>Blog</option><option>Site</option></select></label>
+      </div>
+      <label for="updateBody">What changed?<textarea id="updateBody" name="body" maxlength="750" required></textarea></label>
+      <label for="updateLink">Link (optional)<input id="updateLink" name="link" maxlength="400" type="text" inputmode="url" placeholder="https://…"></label>
+      <div class="actions"><button class="primary" type="submit">Post update</button><span class="hint">Staff only. Posts appear here, not on the public site.</span></div>
+    </form>
+  </details>
+  <p class="notice" id="updatesStatus" role="status" aria-live="polite">Loading updates…</p>
+  <section id="updateFeed" class="feed" aria-label="Updates feed"></section>
+  <div class="more"><button id="loadOlder" type="button" hidden>Load older updates</button></div>
+</main>
+<script>
+(() => {
+  const api="/employees/api/featured/staff-updates";
+  const el=id=>document.getElementById(id);
+  const viewControl=el("updateView"), status=el("updatesStatus"), feed=el("updateFeed"), more=el("loadOlder");
+  const folderForm=el("newFolderForm"), postForm=el("postUpdateForm");
+  const dateFmt=new Intl.DateTimeFormat("en-US",{
+    timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric",
+    hour:"numeric",minute:"2-digit",timeZoneName:"short"
+  });
+  let folders=[], items=[], view="all", next=null, generation=0, loading=false, changing=false;
+  let loaded=false;
+  const note=(text,error=false)=>{status.textContent=text;status.classList.toggle("error",error);};
+  function control(tag,text){
+    const a=document.createElement(tag); if(text!==undefined) a.textContent=text; return a;
+  }
+  async function request(options={},query=""){
+    const response=await fetch(api+query,{credentials:"same-origin",cache:"no-store",...options});
+    if(response.status===401)throw Error("Sign in through the staff dashboard to open Updates.");
+    const data=await response.json().catch(()=>null);
+    if(!response.ok || !data)throw Error(data?.error||"Updates couldn’t load. Try again.");
+    return data;
+  }
+  function safeHref(data){
+    if(!data)return "";
+    try{
+      const u=new URL(data,location.origin);
+      return u.protocol==="https:" && !u.username && !u.password ? u.href : "";
+    }catch{return "";}
+  }
+  function folderTitle(id){return folders.find(f=>f.id===id)?.name||"";}
+  function options(node,list,selected){
+    node.replaceChildren(...list.map(([id,text])=>{
+      const o=control("option",text);o.value=id;return o;
+    }));
+    node.value=selected;
+  }
+  function renderControls(){
+    options(viewControl,[["all","All updates"],["saved","Saved"],...folders.map(f=>[f.id,"Folder: "+f.name])],view);
+    el("deleteFolderBtn").hidden=!folderTitle(view);
+    el("deleteFolderBtn").disabled=changing||loading;
+    viewControl.disabled=changing;
+    more.disabled=changing||loading;
+    more.hidden=!next;
+    for(const s of [el("newFolderBtn"),folderForm.querySelector('button[type=submit]'),postForm.querySelector('button[type=submit]')])s.disabled=changing||!loaded;
+  }
+  function render(){
+    renderControls();
+    feed.replaceChildren();
+    if (!items.length && loaded){
+      const what=view==="saved"?"Nothing saved yet. Use Save on an update to see it here.":view!=="all"?"This folder is empty. Use Move to folder on any update.":"No updates yet.";
+      const p=control("p",what);p.className="card empty";feed.append(p);return;
+    }
+    for(const item of items){
+      const card=control("article");card.className="card entry";
+      const meta=control("div");meta.className="meta";
+      const badge=control("span",item.category);badge.className="badge";
+      const when=control("time");when.dateTime=item.postedAt;
+      const millis=Date.parse(item.postedAt);
+      when.textContent=Number.isFinite(millis)?dateFmt.format(millis):"Date unavailable";
+      meta.append(badge,when);
+      const folder=folderTitle(item.folderId);
+      if(folder)meta.append(control("span","Folder: "+folder));
+      card.append(meta,control("h2",item.title),control("p",item.body));
+      const href=safeHref(item.link);
+      if(href){
+        const a=control("a","Open link");a.href=href;a.className="source";a.target="_blank";a.rel="noopener noreferrer";card.append(a);
+      }
+      const actions=control("div");actions.className="actions";
+      const save=control("button",item.saved?"Saved":"Save");save.className="save";save.type="button";
+      save.setAttribute("aria-label",item.saved?"Unsave "+item.title:"Save "+item.title);
+      save.setAttribute("aria-pressed",String(item.saved));save.disabled=changing;
+      save.addEventListener("click",()=>change({action:"save",id:item.id,saved:!item.saved},item.saved?"Removed from Saved.":"Saved."));
+      const move=control("select");move.setAttribute("aria-label","Move "+item.title+" to folder");
+      options(move,[["","Move to folder…"],["remove","Remove from folder"],...folders.map(f=>[f.id,f.name])],"");
+      move.options[1].disabled=!item.folderId;
+      move.disabled=changing||(!folders.length&&!item.folderId);
+      move.addEventListener("change",()=>{
+        const id=move.value;
+        move.value="";
+        if(id)change({action:"move",id:item.id,folderId:id==="remove"?null:id},id==="remove"?"Removed from folder.":"Moved to folder.");
+      });
+      const del=control("button","Delete");del.className="danger";del.type="button";del.disabled=changing;
+      del.setAttribute("aria-label","Delete "+item.title);
+      del.addEventListener("click",()=>{
+        if(window.confirm("Delete this update? This cannot be undone."))change({action:"delete",id:item.id},"Update deleted.");
+      });
+      actions.append(save,move,del);card.append(actions);feed.append(card);
+    }
+  }
+  async function load({append=false,message=""}={}){
+    const g=++generation; loading=true; renderControls();
+    note(append?"Loading older updates…":"Loading updates…");
+    const q=new URLSearchParams({view});
+    if(append&&next)q.set("before",next);
+    try{
+      const data=await request({},"?"+q);
+      if(g!==generation)return;
+      if(!Array.isArray(data.folders)||!Array.isArray(data.items))throw Error("Updates couldn’t load. Try again.");
+      loaded=true;folders=data.folders;
+      items=append?[...items,...data.items.filter(x=>!items.some(i=>i.id===x.id))]:data.items;
+      next=data.next||null;
+      note(message);
+    }catch(e){
+      if(g!==generation)return;
+      if(!append && view!=="all" && e.message==="That folder no longer exists."){
+        view="all"; return load({message:"That folder was removed."});
+      }
+      note(e.message||"Updates couldn’t load. Try again.",true);
+    }finally{
+      if(g===generation){loading=false;render();}
+    }
+  }
+  async function change(payload,message,success){
+    if(changing || !loaded)return;
+    changing=true; renderControls();
+    for(const node of feed.querySelectorAll("button,select"))node.disabled=true;
+    try{
+      const result=await request({
+        method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)
+      });
+      if(result.duplicate){ note("This update was already posted. No duplicate was added."); return; }
+      if(success)success(result);
+      await load({message});
+    }catch(e){note(e.message||"Unable to save. Try again.",true);}
+    finally{changing=false;render();}
+  }
+  function showFolderForm(open){
+    folderForm.hidden=!open;el("newFolderBtn").setAttribute("aria-expanded",String(open));
+    if(open)el("folderName").focus();
+    else el("newFolderBtn").focus();
+  }
+  el("newFolderBtn").addEventListener("click",()=>showFolderForm(folderForm.hidden));
+  el("cancelFolderBtn").addEventListener("click",()=>showFolderForm(false));
+  folderForm.addEventListener("submit",e=>{
+    e.preventDefault();const name=el("folderName").value.trim();
+    if(!name)return;
+    change({action:"create-folder",name},"Folder created.",()=>{folderForm.reset();showFolderForm(false);});
+  });
+  el("deleteFolderBtn").addEventListener("click",()=>{
+    const name=folderTitle(view);
+    if(name&&window.confirm("Delete folder “"+name+"”? Its updates stay in All updates.")){
+      change({action:"delete-folder",id:view},"Folder deleted. Its updates are still in All updates.",()=>{view="all";});
+    }
+  });
+  postForm.addEventListener("submit",e=>{
+    e.preventDefault();
+    const payload={action:"post",title:el("updateTitle").value.trim(),body:el("updateBody").value.trim(),category:el("updateCategory").value,link:el("updateLink").value.trim()};
+    if(!payload.title || !payload.body){note("Enter a title and what changed.",true);return;}
+    change(payload,"Update posted.",()=>{postForm.reset();el("postEditor").open=false;view="all";});
+  });
+  viewControl.addEventListener("change",()=>{if(changing)return;view=viewControl.value;next=null;items=[];feed.replaceChildren();load();});
+  more.addEventListener("click",()=>{if(next&&!loading&&!changing)load({append:true});});
+  load();
+})();
+</script>
+</body>
+</html>
