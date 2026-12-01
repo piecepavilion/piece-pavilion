@@ -380,6 +380,18 @@
           </div>
         </div>
 
+        <details id="setImportPanel" class="card" style="margin:0 0 14px;padding:12px 16px">
+          <summary style="font-weight:800;cursor:pointer">Add Set</summary>
+          <p style="margin:10px 0;font-size:.9rem">Enter a LEGO set number to fill the grid with its BrickLink parts, figures, stickers, instructions and extras. No box. Prices use the USD 6-month average sold for the selected condition.</p>
+          <form id="setImportForm" style="display:flex;flex-wrap:wrap;align-items:end;gap:10px">
+            <label>Set ID<br><input id="setImportID" required type="text" maxlength="80" placeholder="e.g. 60487" autocomplete="off" style="box-sizing:border-box;width:148px"></label>
+            <label>Copies<br><input id="setImportQty" required type="number" min="1" max="99" value="1" style="width:64px"></label>
+            <label>Condition<br><select id="setImportCondition"><option value="N">New</option><option value="U">Used</option></select></label>
+            <button class="btn" id="setImportBtn" type="submit">Fill rows</button>
+          </form>
+          <div id="setImportStatus" role="status" aria-live="polite" style="margin-top:8px;font-size:.85rem"></div>
+        </details>
+
         <div class="bl-grid-wrap">
           <table class="bl-grid" id="blGrid">
             <thead>
@@ -1216,7 +1228,7 @@
     const tr = document.createElement("tr");
     tr.innerHTML =
       '<td class="grid-col-rownum">'+n+'</td>' +
-      '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /></td>' +
+      '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /><input type="hidden" data-k="IMPORTTYPE" /><small class="set-import-item-type" hidden></small></td>' +
       '<td><input type="text" data-k="COLOR"  autocomplete="off" placeholder="5 or red" /></td>' +
       '<td class="num"><input type="text" inputmode="numeric" data-k="QTY" autocomplete="off" placeholder="1" /></td>' +
       '<td class="num"><input type="text" inputmode="decimal" data-k="PRICE" autocomplete="off" placeholder="0.00" /></td>' +
@@ -1236,6 +1248,97 @@
     });
     return tr;
   }
+  const SET_IMPORT_TYPES = {PART:"P",MINIFIG:"M",SET:"S",INSTRUCTION:"I",BOOK:"B",GEAR:"G",CATALOG:"C",UNSORTED_LOT:"U"};
+  function gridBit(tr,key){ return tr.querySelector('[data-k="'+key+'"]'); }
+  function isSetImportRow(tr){ return Boolean(gridBit(tr,"IMPORTTYPE").value); }
+  function importKey(tr){
+    return ["ITEMID","COLOR","CONDITION"].map(k=>gridBit(tr,k).value.trim()).join("|");
+  }
+  function checkImportedPrice(tr){
+    if (!isSetImportRow(tr)) return;
+    const key=importKey(tr);
+    if (tr.dataset.importKey !== undefined && tr.dataset.importKey !== key){
+      gridBit(tr,"PRICE").value="";
+      gridBit(tr,"PRICE").placeholder="Check BrickLink";
+      gridBit(tr,"PRICE").title="Item, color or condition changed. Check its BrickLink sold price.";
+      clearXmlOutput();
+    }
+    tr.dataset.importKey=key;
+  }
+  document.getElementById("setImportForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const status=document.getElementById("setImportStatus");
+    const btn=document.getElementById("setImportBtn");
+    if(btn.disabled) return;
+    const id=document.getElementById("setImportID").value.trim();
+    const no=/-[1-9]\d{0,3}$/.test(id)?id:id+"-1";
+    const copies=Number(document.getElementById("setImportQty").value);
+    const condition=document.getElementById("setImportCondition").value;
+    if(!/^[a-z0-9][a-z0-9_.+]{0,69}-[1-9]\d{0,3}$/i.test(no) ||
+       !Number.isInteger(copies)||copies<1||copies>99||!["N","U"].includes(condition)){
+      status.textContent="Enter a valid set ID and number of copies (1–99)."; return;
+    }
+    btn.disabled=true;
+    status.textContent="Looking up "+no+" on BrickLink…";
+    const list=[], seen=new Set();
+    try {
+      let offset=0, manifest="", total=0;
+      do {
+        const params=new URLSearchParams({no,condition,offset:String(offset),manifest});
+        const res=await fetch("/employees/api/colors/set-import?"+params,{credentials:"include",cache:"no-store"});
+        let data;
+        try{data=await res.json();}catch(_){throw Error("Could not reach BrickLink through the staff site. Refresh your staff sign-in and retry.");}
+        if(!res.ok) throw Error(data.error||"BrickLink lookup failed.");
+        if(data.no!==no||data.cond!==condition||data.currency!=="USD"||
+           !/^[a-f0-9]{24}$/.test(data.manifest)||!Number.isInteger(data.totalLots)||data.totalLots<1||
+           data.totalLots>2200||!Array.isArray(data.rows)||data.rows.length<1||
+           data.checked!==offset+data.rows.length||data.checked>data.totalLots||
+           data.next!==(data.checked===data.totalLots?null:data.checked)||
+           (manifest&&(manifest!==data.manifest||total!==data.totalLots))) throw Error("BrickLink returned an incomplete inventory. No rows added.");
+        manifest=data.manifest;total=data.totalLots;
+        for(const lot of data.rows){
+          if(!lot||!Object.hasOwn(SET_IMPORT_TYPES,lot.type)||! /^[a-z0-9_.+-]{1,80}$/i.test(lot.id)||
+             !Number.isSafeInteger(lot.qty)||lot.qty<1||!Number.isSafeInteger(lot.qty*copies)||
+             !Number.isInteger(lot.color)||lot.color<0||lot.color>99999||
+             !["priced","noSales","failed"].includes(lot.state)||
+             (lot.state==="priced"&&(!/^\d+(?:\.\d{1,4})?$/.test(lot.unitPrice)||!(Number(lot.unitPrice)>0))))
+             throw Error("BrickLink returned an invalid lot. No rows added.");
+          const key=[lot.type,lot.id.toLowerCase(),lot.color].join("|");
+          if(seen.has(key)) throw Error("BrickLink returned duplicate lots. No rows added.");
+          seen.add(key);list.push(lot);
+        }
+        status.textContent="Checking BrickLink sold prices: "+list.length+" / "+total+" lots…";
+        offset=data.next;
+      }while(offset!==null);
+      if(list.length!==total) throw Error("BrickLink returned an incomplete inventory. No rows added.");
+      // Stage all rows before changing the user's existing sheet.
+      const staged=list.map(lot=>{
+        const tr=makeRow(0);
+        for(const [k,v] of Object.entries({
+          ITEMID:lot.id, IMPORTTYPE:SET_IMPORT_TYPES[lot.type], COLOR:String(lot.color),
+          QTY:String(lot.qty*copies), CONDITION:condition, PRICE:lot.state==="priced"?lot.unitPrice:""
+        })) gridBit(tr,k).value=v;
+        const price=gridBit(tr,"PRICE");
+        price.placeholder=lot.state==="noSales"?"No sold data":lot.state==="failed"?"Check price":"0.00";
+        price.title=lot.state==="priced"?"BrickLink USD six-month average sold":"No verified BrickLink price. Enter one manually.";
+        flagRow(tr);
+        return tr;
+      });
+      snapshotGrid();
+      // Reuse genuinely blank rows only. Never overwrite a draft or template in the grid.
+      const slots=Array.from(GRID_BODY.rows).filter(tr=>Array.from(tr.querySelectorAll('[data-k]')).every(el=>!el.value.trim()));
+      const batch=document.createDocumentFragment();
+      staged.forEach((tr,i)=>{ if(i<slots.length) slots[i].replaceWith(tr); else batch.appendChild(tr); });
+      GRID_BODY.appendChild(batch);
+      renumberRows();wireGrid();recountGrid();saveGrid();clearXmlOutput();
+      const missing=list.filter(l=>l.state==="noSales").length, failed=list.filter(l=>l.state==="failed").length;
+      status.textContent="Added "+list.length+" lots for "+copies+" × "+no+". "+
+        (missing+failed ? (missing+failed)+" prices left blank ("+missing+" without sold data, "+failed+" not verified). Fill them before building XML." : "Review the rows, then use Build XML.");
+    }catch(e){
+      status.textContent=e.message||"Lookup failed. No rows added.";
+    }finally{btn.disabled=false;}
+  });
+
   function renumberRows(){
     Array.from(GRID_BODY.children).forEach((tr, i) => {
       tr.firstElementChild.textContent = String(i + 1);
@@ -1283,7 +1386,7 @@
           // Grid arrows do not wrap or enter the row-number/delete columns.
           // Modified arrows keep their native text and selection shortcuts.
           e.preventDefault();
-          dest?.querySelector("[data-k]:not(:disabled)")?.focus();
+          dest?.querySelector("[data-k]:not(:disabled):not([type=hidden])")?.focus();
           return;
         }
         if (e.key === "Enter" && !e.shiftKey && el.tagName !== "TEXTAREA"){
@@ -1300,6 +1403,11 @@
     if (!tr) return;
     const get = (k) => (tr.querySelector('[data-k="'+k+'"]').value || "").trim();
     const partId = get("ITEMID");
+    const importedType = get("IMPORTTYPE");
+    const badge=tr.querySelector(".set-import-item-type");
+    badge.hidden=!importedType||!partId;
+    badge.textContent=({P:"Part",M:"Minifigure",I:"Instructions",S:"Set",B:"Book",G:"Gear",C:"Catalog",U:"Unsorted lot"})[importedType]||"";
+    checkImportedPrice(tr);
     if (!partId){
       tr.classList.remove("row-complete"); tr.classList.remove("row-err");
       return;
@@ -1430,6 +1538,7 @@
     }
 
     FILL_ROW_STEP++;
+    while (GRID_BODY.children[FILL_ROW_STEP - 1] && isSetImportRow(GRID_BODY.children[FILL_ROW_STEP - 1])) FILL_ROW_STEP++;
     saveFillStep();
     while (GRID_BODY.children.length < FILL_ROW_STEP) addRows(1);
     const tr = GRID_BODY.children[FILL_ROW_STEP - 1];
@@ -1471,6 +1580,7 @@
   // IF PRICE is still blank. If Dad has typed a price, we leave it alone.
   const ROW_TIMERS = new WeakMap();
   function autoPriceRow(tr){
+    if(isSetImportRow(tr)) return;
     if (!tr) return;
     clearTimeout(ROW_TIMERS.get(tr));
     const t = setTimeout(() => {
@@ -1576,6 +1686,7 @@
   // button), copy the template's OTHER fields (not ITEMID) into empty
   // cells of that row — lets him list one-off parts fast.
   function autoFillOnPartId(tr){
+    if(isSetImportRow(tr)) return;
     const dc = (document.getElementById("defColor").value || "").trim();
     const dqty = (document.getElementById("defQty").value || "").trim();
     const dcond = (document.getElementById("defCondition").value || "").trim();
@@ -1644,7 +1755,10 @@
       const n = i + 1;
       const get = (k) => (tr.querySelector('[data-k="'+k+'"]').value || "").trim();
       const itemid = get("ITEMID");
-      if (!itemid) return;  // skip empty rows silently
+      if (!itemid){
+        if (isSetImportRow(tr)) problems.push("Row " + n + ": Item ID missing");
+        return;
+      }
       const colorRaw = get("COLOR");
       const color = colorNameToId(colorRaw);
       const qty = get("QTY");
@@ -1657,11 +1771,11 @@
       if (!cond) problems.push("Row " + n + ": Condition missing");
       if (!colorRaw) problems.push("Row " + n + ": Color missing");
       if (colorRaw && !color) problems.push("Row " + n + ': Color "' + colorRaw + '" not recognized');
-      rows.push({ ITEMTYPE:"P", ITEMID:itemid, COLOR:color, QTY:qty, PRICE:price,
+      rows.push({ ITEMTYPE:get("IMPORTTYPE")||"P", ITEMID:itemid, COLOR:color, QTY:qty, PRICE:price,
                   CONDITION:cond, REMARKS:remarks, DESCRIPTION:desc });
     });
     if (!rows.length){ clearXmlOutput(); gridMsg("err", "No rows filled in. Type at least one Part ID."); return; }
-    if (problems.length){ gridMsg("warn", "Fix these before BL will accept it:\n• " + problems.join("\n• ")); }
+    if (problems.length){ clearXmlOutput(); gridMsg("warn", "Fix these before building XML:\n• " + problems.join("\n• ")); return; }
 
     // Combine duplicate lines when EVERYTHING matches: Part ID + Color +
     // Price + Condition + Remarks (and Description). Dad wants parts with
@@ -1670,7 +1784,7 @@
     const seenKey = new Map();
     let combinedCount = 0;
     rows.forEach((r) => {
-      const key = [r.ITEMID, r.COLOR || "", r.PRICE || "", r.CONDITION || "",
+      const key = [r.ITEMTYPE, r.ITEMID, r.COLOR || "", r.PRICE || "", r.CONDITION || "",
                    r.REMARKS || "", r.DESCRIPTION || ""].join("\u0001");
       if (seenKey.has(key)){
         const idx = seenKey.get(key);
@@ -4917,6 +5031,7 @@
     const rows = Array.from(GRID_BODY.querySelectorAll("tr"));
     const targets = [];
     rows.forEach((tr) => {
+      if(isSetImportRow(tr)) return;
       const get = (k) => (tr.querySelector('[data-k="'+k+'"]').value || "").trim();
       const no = get("ITEMID");
       const colorRaw = get("COLOR");
@@ -4929,7 +5044,7 @@
       targets.push({ tr, no, color: color || "", cond, type: isMinifig ? "M" : "P" });
     });
     if (!targets.length){
-      gridMsg("warn", "No rows have both a Part ID and a Color — nothing to price.");
+      gridMsg("warn", "No manual part rows to price. Set import rows keep their verified prices or stay blank.");
       setTimeout(() => { GRID_MSG.className = "msg hidden"; }, 3000);
       return;
     }
