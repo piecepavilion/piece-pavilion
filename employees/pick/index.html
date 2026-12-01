@@ -130,6 +130,9 @@
     .pills{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:9px}
     .qty{background:var(--red);color:#fff;font-weight:800;font-size:1.02rem;
       padding:6px 14px;border-radius:999px;white-space:nowrap}
+    .altbins{margin:9px 0;color:#245736;background:#eef8f0;border-radius:8px;padding:8px 10px;font-size:.9rem;overflow-wrap:anywhere}
+    .altbins ul{margin:4px 0 0;padding-left:20px}
+    .altbins li+li{margin-top:4px}
     .binpill{border:1.5px solid var(--line);color:var(--mid);font-family:ui-monospace,Menlo,Consolas,monospace;
       font-weight:700;font-size:.82rem;padding:5px 11px;border-radius:999px}
     .splitpill{background:var(--amber-l);color:var(--amber);font-weight:800;font-size:.72rem;
@@ -294,9 +297,9 @@
       <div class="panel" id="d-nfbox">
         <h2>Could not find</h2>
         <p class="muted" style="font-size:.87rem;line-height:1.6">
-          BrickLink needs these either corrected in inventory and re-invoiced, or cancelled off the order.
-          Copy the list below for the buyer message.
+          Check the other bins first. If you find the pieces, reopen this pick and mark them Picked. Copy the list only for pieces that are still missing.
         </p>
+        <div id="d-altbins" aria-live="polite"></div>
         <pre class="nf" id="d-nftext"></pre>
         <div class="row" style="margin-top:10px">
           <button class="btn sm" id="d-copy">Copy list</button>
@@ -720,7 +723,102 @@
       return (S.marks[r.row_key] && S.marks[r.row_key].status) || "to_pick";
     }
 
-    function lotCard(r, showBin) {
+    // Read-only suggestions for the exact BrickLink item, color and condition.
+    function exactStockKey(type, no, color, condition) {
+      type = String(type || "").toUpperCase();
+      if (!/^(P|PART|M|MINIFIG|S|SET|B|BOOK|G|GEAR|C|CATALOG|I|INSTRUCTION|O|BOX|ORIGINAL_BOX)$/.test(type)) return "";
+      no = String(no || "").trim().toLowerCase();
+      condition = /^(n|new)$/i.test(condition) ? "N" : /^(u|used)$/i.test(condition) ? "U" : "";
+      if (!no || !condition || !/^\d+$/.test(String(color))) return "";
+      type = C.typeLetter(type === "BOX" ? "O" : type);
+      // A pasted part with an unrecognized color has color ID 0.
+      if (type === "P" && Number(color) <= 0) return "";
+      return JSON.stringify([type, no, Number(color), condition]);
+    }
+    function indexOtherStock(items) {
+      var map = new Map(), seen = new Set();
+      items.forEach(function (it) {
+        var key = exactStockKey(it.type, it.item_no, it.color_id, it.condition);
+        var lot = String(it.lot_id || ""), qty = Number(it.qty);
+        if (!key || !lot || seen.has(lot) || !Number.isSafeInteger(qty) || qty <= 0) return;
+        var bins = C.parseLocation(it.location).bins;
+        if (!bins.length) return;
+        seen.add(lot);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push({lot: lot, qty: qty, bins: bins, stockroom: it.stockroom === true});
+      });
+      return map;
+    }
+    function otherBinsFor(row, stock, orderLotIds) {
+      var key = exactStockKey(row.item_type, row.item_no, row.color_id, row.condition);
+      var matches = new Map();
+      (stock.get(key) || []).forEach(function (lot) {
+        // The order's own lots might already be reserved or partly picked.
+        if (orderLotIds.has(lot.lot)) return;
+        var countsKnown = lot.bins.length === 1 || lot.bins.every(function (b) {
+          return Number.isSafeInteger(b.qty) && b.qty > 0;
+        }) && lot.bins.reduce(function (n, b) { return n + b.qty; }, 0) === lot.qty;
+        lot.bins.forEach(function (b) {
+          if (b.code === row.bin) return;
+          var k = b.code + ":" + Number(lot.stockroom);
+          var m = matches.get(k) || {bin: b.code, qty: 0, uncertain: false, stockroom: lot.stockroom};
+          if (countsKnown) m.qty += lot.bins.length === 1 ? lot.qty : b.qty;
+          else m.uncertain = true;
+          matches.set(k, m);
+        });
+      });
+      return Array.from(matches.values()).sort(function (a,b) {
+        return (Number(b.qty >= row.qty) - Number(a.qty >= row.qty)) ||
+          C.compareBins(a.bin,b.bin) || Number(a.stockroom) - Number(b.stockroom);
+      });
+    }
+    var otherStock = null, stockPending = false, stockAttempt = 0, stockError = false;
+    function loadOtherStock() {
+      if (stockPending || Date.now() - stockAttempt < (stockError ? 10000 : 60000)) return;
+      stockPending = true; stockError = false; stockAttempt = Date.now();
+      fetch("/employees/api/inventory/data?refresh=1", {cache: "no-store", credentials: "same-origin"})
+        .then(function (res) {
+          if (!res.ok) throw Error("Inventory unavailable");
+          return res.json();
+        }).then(function (data) {
+          if (!Array.isArray(data.items)) throw Error("Invalid inventory");
+          otherStock = indexOtherStock(data.items);
+        }).catch(function () {
+          otherStock = null; stockError = true;
+        }).finally(function () {
+          stockPending = false;
+          if (S.screen === "screen-done") renderDoneOtherBins();
+          if (S.screen === "screen-pick" && S.view === "nf") render();
+        });
+    }
+    function otherBinsText(r, orderLotIds, includeName) {
+      var prefix = includeName ? "<strong>" + esc(r.name || r.item_no) +
+        (r.color_name ? " · " + esc(r.color_name) : "") + " · need " + esc(r.qty) + "</strong><br>" : "";
+      var body;
+      var key = exactStockKey(r.item_type, r.item_no, r.color_id, r.condition);
+      if (!key) body = "Can't check another bin without a confirmed item, color and condition.";
+      else if (stockPending) body = "Checking other bins…";
+      else if (!otherStock) body = "Couldn't check other bins. Switch back to Not found to try again.";
+      else {
+        var matches = otherBinsFor(r, otherStock, orderLotIds);
+        body = matches.length ? '<strong>Other bins to check</strong><ul>' + matches.map(function (m) {
+          return '<li><strong>' + esc(m.bin) + '</strong>' + (m.stockroom ? ' (stockroom)' : '') +
+            ' · ' + (m.uncertain ? 'count per bin unconfirmed' : esc(m.qty) + ' listed') + '</li>';
+        }).join('') + '</ul>' : 'No other bin found for this exact item, color and condition.';
+      }
+      return '<div class="altbins noprint">' + prefix + body + '</div>';
+    }
+    function currentOrderLots() {
+      return new Set(S.lots.map(function(l) { return String(l.lot_id || ""); }));
+    }
+    function renderDoneOtherBins() {
+      var ids = currentOrderLots();
+      $("d-altbins").innerHTML = S.rows.filter(function (r) {
+        return statusOf(r) === "not_found";
+      }).map(function (r) { return otherBinsText(r, ids, true); }).join("");
+    }
+
+    function lotCard(r, showBin, orderLotIds) {
       var st = statusOf(r);
       var d = document.createElement("div");
       d.className = "lot" + (st === "picked" ? " picked" : st === "not_found" ? " nf" : "");
@@ -744,6 +842,7 @@
             "</div>" +
           "</div>" +
         "</div>" +
+        (orderLotIds && st === "not_found" ? otherBinsText(r, orderLotIds, false) : "") +
         '<div class="acts noprint">' +
           '<button class="yes' + (st === "picked" ? " on" : "") + '">' + (st === "picked" ? "&#10003; Picked" : "Picked") + "</button>" +
           '<button class="no' + (st === "not_found" ? " on" : "") + '">' + (st === "not_found" ? "&#9888; Can&rsquo;t find" : "Can&rsquo;t find") + "</button>" +
@@ -812,12 +911,13 @@
           (S.view === "nf" ? "Nothing flagged as missing." :
            S.view === "picked" ? "Nothing picked yet." : "This bin is empty.") + "</div>";
       } else if (S.view === "all" || S.view === "nf" || S.view === "picked") {
+        var lookupLots = S.view === "nf" ? currentOrderLots() : null;
         C.groupRows(rows).forEach(function (grp) {
           var h = document.createElement("div");
           h.className = "binhead";
           h.textContent = grp.bin + "  (" + grp.rows.length + ")";
           box.appendChild(h);
-          grp.rows.forEach(function (r) { box.appendChild(lotCard(r, true)); });
+          grp.rows.forEach(function (r) { box.appendChild(lotCard(r, true, lookupLots)); });
         });
       } else {
         rows.forEach(function (r) { box.appendChild(lotCard(r, false)); });
@@ -868,6 +968,8 @@
       $("d-blorder").href = "https://www.bricklink.com/orderDetail.asp?ID=" + encodeURIComponent(S.orderId);
 
       show("screen-done");
+      if (p.lotsNotFound) loadOtherStock();
+      renderDoneOtherBins();
 
       if (S.source === "paste") return;  // nothing server-side to stamp
       try {
@@ -931,11 +1033,21 @@
     });
     $("d-copy").onclick = function () { copyText($("d-nftext").textContent, this); };
     $("d-back").onclick = function () { show("screen-orders"); loadOrders(); };
-    $("d-reopen").onclick = function () { show("screen-pick"); pickActivity(); drawPickTime(performance.now()); render(); };
+    $("d-reopen").onclick = function () {
+      if (S.rows.some(function (r) { return statusOf(r) === "not_found"; })) {
+        S.view = "nf";
+        document.querySelectorAll(".views button").forEach(function (b) {
+          b.classList.toggle("on", b.dataset.view === "nf");
+        });
+        loadOtherStock();
+      }
+      show("screen-pick"); pickActivity(); drawPickTime(performance.now()); render();
+    };
 
     document.querySelectorAll(".views button").forEach(function (b) {
       b.onclick = function () {
         S.view = b.dataset.view;
+        if (S.view === "nf" && visibleRows().length) loadOtherStock();
         document.querySelectorAll(".views button").forEach(function (x) {
           x.classList.toggle("on", x === b);
         });
