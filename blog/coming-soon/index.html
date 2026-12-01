@@ -30,6 +30,7 @@
 .feature-dots button[aria-current=true]:before{width:10px;height:10px;background:#ac1929}
 .feature-nav .feature-motion{min-height:32px;font-size:.8rem;border:0;background:transparent;padding:2px 6px;text-decoration:underline}
 
+.release-marker{display:inline-block;margin-top:4px;color:#765000;font-size:.76rem;font-weight:850}.release-marker span{color:#926200;margin-right:.2em}.release-status{display:block;margin-top:4px;color:#111;font-size:1.12rem;font-weight:900;line-height:1.15}
 </style>
 </head>
 <body>
@@ -43,12 +44,12 @@
 <div class="filters">
 <label>Find a set <input id="search" type="search" placeholder="Name or set number"></label>
 <label>Theme <select id="theme"><option value="">All themes</option></select></label>
-<label class="latest" for="latest"><input id="latest" type="checkbox" aria-describedby="latest-help"><span>Latest <small id="latest-help">Newest dates first</small></span></label>
+<label class="latest" for="latest"><input id="latest" type="checkbox" aria-describedby="latest-help"><span>Latest <small id="latest-help">Newest items first, no theme groups</small></span></label>
 </div>
 <p id="status" role="status">Loading releases…</p>
 <div id="results"></div>
 <noscript>Turn on JavaScript to browse the calendar, or <a href="https://www.lego.com/en-us/categories/coming-soon">see upcoming sets on LEGO.com</a>.</noscript>
-<p class="foot">Upcoming sets are listed by release date. Sets stay visible for 60 days after release. Gift offers stay visible for five days after they end. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
+<p class="foot">Upcoming sets are grouped by release date and theme. Pick Latest to see one list. Sets stay visible for five days after release. Gift offers stay visible for two days after they end. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
 </main>
 <script>
 (() => {
@@ -57,8 +58,35 @@ const dateFmt=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"
 const today = new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"America/New_York"}).formatToParts(new Date()).filter(x=>x.type!=="literal").reduce((a,x)=>({...a,[x.type]:x.value}),{});
 const first=today.year+"-"+today.month+"-"+today.day;
 const daysAgo=days=>new Date(Date.parse(first)-days*86400000).toISOString().slice(0,10);
-const cutoff=daysAgo(60), giftCutoff=daysAgo(5);
-const visibleGift=i=>!i.date || (i.end||i.date)>=first;
+const cutoff=daysAgo(5), giftCutoff=daysAgo(2), newCutoff=daysAgo(1);
+const isReleased=i=>i.kind!=="gwp"&&Boolean(i.date)&&i.date<=first;
+const giftEnded=i=>Boolean(i.date)&&(i.end||i.date)<first;
+// Confirmed Dec 1 additions from before the feed tracked this date.
+const verifiedAddedDec1=new Set(["42245","34102","34101","34105","34106","34103","34104","60530","67001","67004","67002","67022","60527","42250","71055","42249","60526","60528","40764"]);
+const addedDate=i=>{
+  if(typeof i.addedAt==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(i.addedAt))return i.addedAt;
+  const stamp=typeof i.addedAt==="string"?Date.parse(i.addedAt):NaN;
+  if(Number.isFinite(stamp)){
+    const bits=new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"America/New_York"}).formatToParts(new Date(stamp));
+    const d=Object.fromEntries(bits.map(x=>[x.type,x.value]));
+    return d.year+"-"+d.month+"-"+d.day;
+  }
+  return verifiedAddedDec1.has(i.number)?"2026-12-01":"";
+};
+const isRecent=d=>Boolean(d)&&d>=newCutoff&&d<=first;
+function releaseMarker(item){
+  let label="";
+  if(item.kind==="gwp"){
+    if(!giftEnded(item)&&(isRecent(addedDate(item))||isRecent(item.date)))label=item.date>first?"Coming Soon":"New Offer";
+  }else if(isReleased(item)){
+    if(isRecent(item.date))label="Just Released";
+  }else if(isRecent(addedDate(item)))label="Coming Soon";
+  if(!label)return null;
+  const marker=el("span",null,"release-marker"), star=el("span","★");
+  star.setAttribute("aria-hidden","true");
+  marker.append(star,label);
+  return marker;
+}
 const showDate=d=>dateFmt.format(new Date(d+"T00:00:00Z"));
 const gifts=document.getElementById("gift-results");
 const search=document.getElementById("search"), theme=document.getElementById("theme"), latest=document.getElementById("latest"), results=document.getElementById("results"), status=document.getElementById("status");
@@ -133,7 +161,7 @@ function stockBadges(item){
   }
   return out.childElementCount?out:null;
 }
-function card(item) {
+function card(item,{flat=false}={}) {
   const box=el("article",null,"card");
   box.append(releasePhoto(item,true));
   const text=el("div"), h=el("h3"), url=el("a",item.title);url.href=item.official; h.append(url);text.append(h);
@@ -141,12 +169,20 @@ function card(item) {
   const meta=el("p",details.join(" · "),"meta");
   if(item.price!==null) {meta.append(" · ",el("strong",priceFmt.format(item.price/100),"price"));}
   text.append(meta);
+  if(!flat){const marker=releaseMarker(item);if(marker)text.append(marker);}
+  if(isReleased(item))text.append(el("strong","Already Released","release-status"));
+  if(flat)text.append(el("p",item.date?showDate(item.date):"Date TBA","meta"));
   if(item.kind==="gwp"){
+    if(item.number==="40764"&&item.date==="2026-12-01"&&!giftEnded(item)){
+      const codeLink=el("a","Get a bunny offer code");
+      codeLink.href="https://www.thebrickfan.com/lego-seasonal-easter-bunny-surprise-40764-gwp-exclusive-offer-for-the-brick-fan-readers/";
+      text.append(codeLink);
+    }
     let range=item.date?showDate(item.date):"U.S. offer date not confirmed";
     if(item.end&&item.end!==item.date)range+=" to "+showDate(item.end);
     text.append(el("p",range,"meta"));
     if(item.terms)text.append(el("p",item.terms,"meta"));
-    if(!visibleGift(item))text.append(el("strong","Ended","early"));
+    if(giftEnded(item))text.append(el("strong","Offer Ended","early"));
   }
   if(item.early) text.append(el("span","Insiders: "+showDate(item.early),"early"));
   if(item.article){const link=el("a","Read the roundup","guide");link.href=item.article;link.setAttribute("aria-label","Read the roundup for "+item.title);text.append(link);}
@@ -160,6 +196,7 @@ function featureCard(item){
   const title=el("h3",null,"feature-name"), url=el("a",item.title);url.href=item.official;title.append(url);box.append(title);
   if(item.price!==null)box.append(el("strong",priceFmt.format(item.price/100),"feature-price"));
   if(item.date)box.append(el("span",showDate(item.date),"feature-mini-date"));
+  if(isReleased(item))box.append(el("strong","Already Released","release-status"));
   return box;
 }
 function renderFeatures(){
@@ -212,7 +249,7 @@ function renderFeatures(){
 function render(){
   if(!items)return;
   gifts.replaceChildren();
-  const offers=items.filter(i=>i.kind==="gwp"&&visibleGift(i));
+  const offers=items.filter(i=>i.kind==="gwp").sort((a,b)=>Number(giftEnded(a))-Number(giftEnded(b))||(giftEnded(a)?(b.end||b.date).localeCompare(a.end||a.date):0));
   gifts.append(el("h2","Gifts with purchase"));
   if(offers.length){
     const offerCards=el("div",null,"cards");
@@ -222,15 +259,23 @@ function render(){
   renderFeatures();
   renderResults();
 }
-const latestFirst=(a,b)=>(b.date||"").localeCompare(a.date||"")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title);
+const dateNewest=(a,b)=>(b.date||"").localeCompare(a.date||"");
+const listedDay=i=>{const d=addedDate(i);return d<=first?d:"";};
+const latestFirst=(a,b)=>listedDay(b).localeCompare(listedDay(a))||dateNewest(a,b)||a.title.localeCompare(b.title);
 function renderResults(){
   if(!items)return;
   const q=search.value.trim().toLowerCase().replace(/^#/,"");
   const match=i=>(!theme.value||theme.value===i.theme)&&(!q||[i.title,i.number,i.theme].some(s=>s.toLowerCase().includes(q)));
   const list=items.filter(i=>i.kind!=="gwp"&&match(i));
   results.replaceChildren();
-  results.append(el("h2","Upcoming sets"));
+  results.append(el("h2",latest.checked?"Latest sets":"Upcoming sets"));
   status.textContent=list.length?list.length+" "+(list.length===1?"release":"releases"):"No releases match. Try another theme or search.";
+  if(latest.checked){
+    const cards=el("div",null,"cards");
+    list.sort(latestFirst).forEach(i=>cards.append(card(i,{flat:true})));
+    results.append(cards);
+    return;
+  }
   const appendCards=(target,entries)=>{
     let prior=Symbol(),lastTheme=null, dateSection, cards;
     for(const i of entries){
@@ -246,11 +291,10 @@ function renderResults(){
       cards.append(card(i));
     }
   };
-  const coming=list.filter(i=>!i.date||i.date>first);
-  if(latest.checked)coming.sort(latestFirst);
+  const coming=list.filter(i=>!isReleased(i));
   appendCards(results,coming);
   if(!coming.length)results.append(el("p","No matching upcoming sets.","meta"));
-  const recent=[...list.filter(i=>i.date&&i.date<=first),...items.filter(i=>i.kind==="gwp"&&!visibleGift(i)&&match(i)).map(i=>({...i,date:i.end||i.date}))].sort(latestFirst);
+  const recent=list.filter(isReleased).sort((a,b)=>dateNewest(a,b)||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   if(recent.length){
     const past=el("section");
     past.append(el("h2","Recently Released"));
