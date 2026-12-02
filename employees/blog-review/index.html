@@ -952,12 +952,12 @@
         '<div class="cover-upload" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin:10px 0 14px;">' +
         '  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
         '    <img id="cover-current" src="' + live + '" alt="Current cover" ' +
-        '         style="width:160px;height:80px;object-fit:cover;border-radius:6px;border:1px solid #e5e7eb;background:#f3f4f6"' +
+        '         style="width:160px;max-width:100%;height:auto;aspect-ratio:2 / 1;object-fit:contain;object-position:center;border-radius:6px;border:1px solid #e5e7eb;background:#f3f4f6"' +
         '         onerror="this.style.visibility=\'hidden\'">' +
-        '    <div style="flex:1;min-width:220px;">' +
+        '    <div style="flex:1 1 220px;min-width:0;max-width:100%;">' +
         '      <div style="font-weight:800;font-size:.92rem;margin-bottom:4px;">Cover image</div>' +
-        '      <div style="color:#6b7280;font-size:.8rem;margin-bottom:8px;">PNG, JPG or WEBP &middot; 1200×600 looks best &middot; replaces both the blog card thumb AND the social share preview</div>' +
-        '      <input type="file" id="cover-file" accept="image/png,image/jpeg,image/webp" style="font:inherit;font-size:.85rem;">' +
+        '      <div style="color:#6b7280;font-size:.8rem;margin-bottom:8px;">Auto-fit is on. The whole picture stays visible on Piece Pavilion without cropping or stretching. PNG, JPG or WEBP &middot; replaces the blog card cover and the social share image.</div>' +
+        '      <input type="file" id="cover-file" aria-label="Upload blog cover" accept="image/png,image/jpeg,image/webp" style="max-width:100%;font:inherit;font-size:.85rem;">' +
         '      <span id="cover-status" style="margin-left:10px;font-size:.82rem;color:#6b7280;"></span>' +
         '    </div>' +
         '  </div>' +
