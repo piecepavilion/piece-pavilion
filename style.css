@@ -2633,3 +2633,9 @@ body.blog-fresh-bl .ticker-pill.blog {
    selectors. Doesn't remove the old !important rules (keeps backwards compat)
    but adds a cleaner path for future changes. */
 .sidebar-links .sidebar-staff { margin-top: 10px; padding-top: 10px; }
+
+/* Whole-image auto-fit for user-facing photos in fixed homepage frames. */
+.blog-preview-thumb{background-color:#f6f7fa;background-position:center;background-repeat:no-repeat;background-size:contain!important}
+.blog-preview-thumb img{width:100%;height:100%;aspect-ratio:auto;object-fit:contain;object-position:center}
+.announcement-img{object-fit:contain;object-position:center}
+.announcement-img:hover{transform:none}
