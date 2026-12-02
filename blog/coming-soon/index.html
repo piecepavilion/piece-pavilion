@@ -44,7 +44,7 @@
 <div class="filters">
 <label>Find a set <input id="search" type="search" placeholder="Name or set number"></label>
 <label>Theme <select id="theme"><option value="">All themes</option></select></label>
-<label class="latest" for="latest"><input id="latest" type="checkbox" aria-describedby="latest-help"><span>Latest <small id="latest-help">Newest items first, no theme groups</small></span></label>
+<label class="latest" for="latest"><input id="latest" type="checkbox" aria-describedby="latest-help"><span>Latest <small id="latest-help">Most recently added first</small></span></label>
 </div>
 <p id="status" role="status">Loading releases…</p>
 <div id="results"></div>
@@ -260,8 +260,9 @@ function render(){
   renderResults();
 }
 const dateNewest=(a,b)=>(b.date||"").localeCompare(a.date||"");
-const listedDay=i=>{const d=addedDate(i);return d<=first?d:"";};
-const latestFirst=(a,b)=>listedDay(b).localeCompare(listedDay(a))||dateNewest(a,b)||a.title.localeCompare(b.title);
+// New calendar entries are appended by both staff saves and batch imports.
+let catalogPosition=new Map();
+const latestFirst=(a,b)=>catalogPosition.get(b.number)-catalogPosition.get(a.number);
 function renderResults(){
   if(!items)return;
   const q=search.value.trim().toLowerCase().replace(/^#/,"");
@@ -308,6 +309,7 @@ fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=
   featuredIds=Array.isArray(s.picks)?s.picks:[];
   const message=document.getElementById("calendar-message");
   if(s.message){message.textContent=s.message;message.hidden=false;}
+  catalogPosition=new Map(s.items.map((item,index)=>[item.number,index]));
   items=s.items.filter(i=>i.kind==="gwp"?(!i.date||(i.end||i.date)>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   [...new Set(items.filter(i=>i.kind!=="gwp").map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
   render();
