@@ -175,7 +175,7 @@ function card(item,{flat=false}={}) {
   if(item.kind==="gwp"){
     if(item.number==="40764"&&item.date==="2026-12-01"&&!giftEnded(item)){
       const codeLink=el("a","Get a bunny offer code");
-      codeLink.href="https://www.thebrickfan.com/lego-seasonal-easter-bunny-surprise-40764-gwp-exclusive-offer-for-the-brick-fan-readers/";
+      codeLink.href="/blog/lego-easter-bunny-surprise-december-2026/";
       text.append(codeLink);
     }
     let range=item.date?showDate(item.date):"U.S. offer date not confirmed";
