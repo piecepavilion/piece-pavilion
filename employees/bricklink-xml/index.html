@@ -386,9 +386,11 @@
           <form id="setImportForm" style="display:flex;flex-wrap:wrap;align-items:end;gap:10px">
             <label>Set ID<br><input id="setImportID" required type="text" maxlength="80" placeholder="e.g. 60487" autocomplete="off" style="box-sizing:border-box;width:148px"></label>
             <label>Copies<br><input id="setImportQty" required type="number" min="1" max="99" value="1" style="width:64px"></label>
-            <label>Condition<br><select id="setImportCondition"><option value="N">New</option><option value="U">Used</option></select></label>
+            <label>Set condition<br><select id="setImportCondition"><option value="N">New</option><option value="U">Used</option></select></label>
+            <label>Bin ID (optional)<br><input id="setImportBinID" type="text" maxlength="255" placeholder="e.g. C-3/13" autocomplete="off" spellcheck="false" aria-describedby="setImportDefaultsHint" style="box-sizing:border-box;width:148px"></label>
             <button class="btn" id="setImportBtn" type="submit">Fill rows</button>
           </form>
+          <p id="setImportDefaultsHint" style="margin:8px 0 0;font-size:.8rem">Set condition and Bin ID apply only to the rows you add here. The Bin ID goes in My Remarks. You can edit either field on individual rows afterward.</p>
           <div id="setImportStatus" role="status" aria-live="polite" style="margin-top:8px;font-size:.85rem"></div>
         </details>
 
@@ -1265,6 +1267,30 @@
     }
     tr.dataset.importKey=key;
   }
+  // Keep BrickLink's four-place sold price intact. Round only the displayed total.
+  function setImportQuoteSummary(lots,copies){
+    let soldTicks=0n, priced=0;
+    for(const lot of lots){
+      if(lot.state!=="priced") continue;
+      const [dollars, fraction=""]=String(lot.unitPrice).split(".");
+      const ticks=BigInt(dollars)*10000n+BigInt(fraction.padEnd(4,"0"));
+      soldTicks+=ticks*BigInt(lot.qty)*BigInt(copies);
+      priced++;
+    }
+    const cents=(soldTicks+50n)/100n;
+    return {priced, known:"$"+(cents/100n).toLocaleString("en-US")+"."+String(cents%100n).padStart(2,"0")};
+  }
+  function setImportPartOutLink(no,condition){
+    const cut=no.lastIndexOf("-");
+    const query=new URLSearchParams({itemType:"S",itemNo:no.slice(0,cut),itemSeq:no.slice(cut+1),
+      itemQty:"1",breakType:"M",itemCondition:condition,incInstr:"Y",incParts:"Y"});
+    const link=document.createElement("a");
+    link.href="https://www.bricklink.com/catalogPOV.asp?"+query;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.textContent="Compare one set on BrickLink";
+    return link;
+  }
   document.getElementById("setImportForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const status=document.getElementById("setImportStatus");
@@ -1274,6 +1300,7 @@
     const no=/-[1-9]\d{0,3}$/.test(id)?id:id+"-1";
     const copies=Number(document.getElementById("setImportQty").value);
     const condition=document.getElementById("setImportCondition").value;
+    const binID=document.getElementById("setImportBinID").value.trim().slice(0,255);
     if(!/^[a-z0-9][a-z0-9_.+]{0,69}-[1-9]\d{0,3}$/i.test(no) ||
        !Number.isInteger(copies)||copies<1||copies>99||!["N","U"].includes(condition)){
       status.textContent="Enter a valid set ID and number of copies (1–99)."; return;
@@ -1316,7 +1343,8 @@
         const tr=makeRow(0);
         for(const [k,v] of Object.entries({
           ITEMID:lot.id, IMPORTTYPE:SET_IMPORT_TYPES[lot.type], COLOR:String(lot.color),
-          QTY:String(lot.qty*copies), CONDITION:condition, PRICE:lot.state==="priced"?lot.unitPrice:""
+          QTY:String(lot.qty*copies), CONDITION:condition, PRICE:lot.state==="priced"?lot.unitPrice:"",
+          REMARKS:binID
         })) gridBit(tr,k).value=v;
         const price=gridBit(tr,"PRICE");
         price.placeholder=lot.state==="noSales"?"No sold data":lot.state==="failed"?"Check price":"0.00";
@@ -1332,8 +1360,11 @@
       GRID_BODY.appendChild(batch);
       renumberRows();wireGrid();recountGrid();saveGrid();clearXmlOutput();
       const missing=list.filter(l=>l.state==="noSales").length, failed=list.filter(l=>l.state==="failed").length;
-      status.textContent="Added "+list.length+" lots for "+copies+" × "+no+". "+
+      const quote=setImportQuoteSummary(list,copies);
+      const value=quote.priced ? (quote.priced===list.length ? "Set batch sold-price total: " : "Known set batch sold value (partial): ")+quote.known+". " : "No sold prices verified. ";
+      status.textContent="Added "+list.length+" lots for "+copies+" × "+no+". "+value+
         (missing+failed ? (missing+failed)+" prices left blank ("+missing+" without sold data, "+failed+" not verified). Fill them before building XML." : "Review the rows, then use Build XML.");
+      status.append(" ",setImportPartOutLink(no,condition));
     }catch(e){
       status.textContent=e.message||"Lookup failed. No rows added.";
     }finally{btn.disabled=false;}
