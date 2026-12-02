@@ -174,7 +174,7 @@ function card(item,{flat=false}={}) {
   if(flat)text.append(el("p",item.date?showDate(item.date):"Date TBA","meta"));
   if(item.kind==="gwp"){
     if(item.number==="40764"&&item.date==="2026-12-01"&&!giftEnded(item)){
-      const codeLink=el("a","Get a bunny offer code");
+            const codeLink=el("a","Get a bunny offer code","guide");
       codeLink.href="/blog/lego-easter-bunny-surprise-december-2026/";
       text.append(codeLink);
     }
