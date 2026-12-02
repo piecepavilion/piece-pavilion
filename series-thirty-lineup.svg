@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="t d">
+<title id="t">Series Thirty: The 12-figure lineup</title>
+<desc id="d">An original Piece Pavilion lineup chart with the twelve characters, U.S. price of $4.99 and January 1 release date.</desc>
+<defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.5" fill="#d55d50" opacity=".3"/></pattern></defs>
+<rect width="960" height="640" fill="#fff6e9"/><rect width="960" height="195" fill="#861e33"/><rect width="960" height="195" fill="url(#dots)"/>
+<g font-family="system-ui, sans-serif">
+<text x="42" y="49" fill="#ffe1bd" font-size="21" font-weight="700" letter-spacing="4">PIECE PAVILION · COLLECTOR GUIDE</text>
+<text x="40" y="121" fill="#fff6e9" font-size="69" font-weight="900" letter-spacing="-2">Series Thirty</text>
+<text x="44" y="163" fill="#ffe1bd" font-size="26" font-weight="650">12 minifigures · $4.99 per box · January 1, 2027 (U.S.)</text>
+<g fill="#fff" stroke="#ead2bc">
+<path d="M43 227h425v47H43zm448 0h425v47H491zM43 285h425v47H43zm448 0h425v47H491zM43 343h425v47H43zm448 0h425v47H491zM43 401h425v47H43zm448 0h425v47H491zM43 459h425v47H43zm448 0h425v47H491zM43 517h425v47H43zm448 0h425v47H491z"/>
+</g>
+<g fill="#302025" font-weight="670" font-size="27">
+<text x="103" y="259">Cyber Samurai</text><text x="553" y="259">Kaiju Crab Monster</text>
+<text x="103" y="317">Spring Elf</text><text x="553" y="317">Florist</text>
+<text x="103" y="375">Champion Knight</text><text x="553" y="375">Gameshow Host</text>
+<text x="103" y="433">Neo Drifter</text><text x="553" y="433">Spa Customer</text>
+<text x="103" y="491">Gondola Fan</text><text x="553" y="491">Treehouse Defender</text>
+<text x="103" y="549">Teddy Bear Fan</text><text x="553" y="549">Dog Agility Trainer</text>
+</g>
+<g fill="#861e33" font-weight="800" font-size="20">
+<text x="60" y="258">01</text><text x="509" y="258">07</text><text x="60" y="316">02</text><text x="509" y="316">08</text><text x="60" y="374">03</text><text x="509" y="374">09</text><text x="60" y="432">04</text><text x="509" y="432">10</text><text x="60" y="490">05</text><text x="509" y="490">11</text><text x="60" y="548">06</text><text x="509" y="548">12</text>
+</g>
+<text x="43" y="608" fill="#593945" font-size="21">LEGO set 71054 · One mystery minifigure per box</text>
+</g></svg>
