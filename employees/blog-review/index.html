@@ -944,10 +944,12 @@
       });
     }
 
+    const coverPreviewUrls = new Map();
+
     function coverUploadBlock(d) {
       // Only show for posts that actually exist in the system (has a slug).
       if (!d.slug) return '';
-      const live = '/thumb/' + encodeURIComponent(d.slug) + '.png?v=' + Date.now();
+      const live = coverPreviewUrls.get(d.slug) || ('/thumb/' + encodeURIComponent(d.slug) + '.png?v=' + Date.now());
       return (
         '<div class="cover-upload" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin:10px 0 14px;">' +
         '  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
@@ -968,35 +970,39 @@
     async function doCoverUpload(d, file) {
       const fileInput = $('cover-file');
       const status = $('cover-status');
+      const img = $('cover-current');
       if (!file && fileInput && fileInput.files) file = fileInput.files[0];
-      if (!file) return;
+      if (!file || !status) return;
       if (file.size > 10 * 1024 * 1024) {
-        status.textContent = 'File is over 10 MB — pick a smaller image.';
+        status.textContent = 'File is over 10 MB. Pick a smaller image.';
         status.style.color = '#c62222';
+        if (fileInput) fileInput.value = '';
         return;
       }
       status.textContent = 'Uploading…';
       status.style.color = '#6b7280';
       if (fileInput) fileInput.disabled = true;
+      const previous = coverPreviewUrls.get(d.slug);
+      const originalSrc = img?.getAttribute('src');
+      const localPreview = URL.createObjectURL(file);
+      if (img) { img.src = localPreview; img.style.visibility = ''; }
       try {
         const fd = new FormData();
         fd.append('file', file);
         const r = await fetch(API + '/cover/' + encodeURIComponent(d.id), { method: 'POST', body: fd });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
-        status.textContent = 'Saved! Site rebuilds in ~1–2 min.';
+        coverPreviewUrls.set(d.slug, localPreview);
+        if (previous) URL.revokeObjectURL(previous);
+        status.textContent = 'Cover saved. This is your new preview. The public cover updates after the site finishes deploying.';
         status.style.color = '#2e7d3e';
-        const img = $('cover-current');
-        if (img) {
-          const base = '/thumb/' + encodeURIComponent(d.slug) + '.png';
-          img.src = base + '?v=' + Date.now();
-          img.style.visibility = '';
-        }
       } catch (e) {
+        if (img && originalSrc) { img.src = originalSrc; img.style.visibility = ''; }
+        URL.revokeObjectURL(localPreview);
         status.textContent = 'Upload failed: ' + e.message;
         status.style.color = '#c62222';
       } finally {
-        if (fileInput) fileInput.disabled = false;
+        if (fileInput) { fileInput.value = ''; fileInput.disabled = false; }
       }
     }
 
