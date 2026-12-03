@@ -22,24 +22,9 @@
   </style>
   <script src="/blog/coming-soon/releases-nav.js?v=20261203-10min" defer></script>
   <style id="pp-home-nav-fit">
-    @media (min-width:1321px) {
-      .site-header .header-inner { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
-      .site-header .header-brand { justify-self:start; }
-      .site-header .header-nav { justify-self:center; }
-      .site-header .header-nav > a, .site-header .header-nav .nav-dropdown-toggle { font-size:.84rem; }
-      .site-header .header-nav { gap:7px !important; }
-      .site-header .header-actions { justify-self:end; margin-left:0; }
-      .site-header .header-rating { font-size:.75rem; gap:4px; }
-      .site-header .header-shop { padding-inline:13px; }
-      .site-header .viewer-badge { min-width:0; padding-inline:7px; }
-    }
-    @media (min-width:1281px) and (max-width:1320px) {
-      .site-header .header-inner { justify-content:space-between; }
-      .site-header .header-actions { margin-left:0; }
-    }
     @media (min-width:1281px) {
       .site-header .header-inner { max-width:1440px; padding-inline:clamp(12px,1.5vw,24px); gap:clamp(9px,1vw,16px); }
-      .site-header .header-nav { gap:clamp(8px,.83vw,13px); margin-left:0; }
+      .site-header .header-nav { gap:clamp(8px,.83vw,13px); margin-left:0; flex:1 1 auto; justify-content:space-evenly; }
       .site-header .header-actions { gap:clamp(6px,.65vw,11px); }
       .site-header .viewer-badge { padding-inline:10px; }
     }
@@ -144,6 +129,11 @@
   .header-brand .brand-word{display:inline;font-size:.96rem}
 }
 </style>
+  <style>
+    .brick-drop-links a { color:inherit; text-decoration:underline; text-underline-offset:.16em; }
+    .newsletter-form input:disabled,.newsletter-form button:disabled { cursor:not-allowed; }
+    .newsletter-form button:disabled { opacity:.62; }
+  </style>
 </head>
 <body>
 
@@ -1166,9 +1156,14 @@
     <div class="container newsletter-inner">
       <div class="newsletter-copy">
         <h2>Never miss a brick drop</h2>
-        <p>New inventory, restocks, newest releases, early insight on sales, plus more.</p>
+        <p class="brick-drop-links"><a href="#newest">New Inventory</a>, <a href="#product-finder">Restocks</a>, <a href="/blog/coming-soon/">Newest Releases</a>, early insight on sales, and <a href="/blog/">blog posts</a>.</p>
       </div>
-      <div class="newsletter-note"><a href="/blog/coming-soon/">See the latest LEGO releases</a></div>
+      <div class="newsletter-form" role="group" aria-label="Brick Drop email signup is temporarily paused">
+        <label class="visually-hidden" for="nl-email">Email address</label>
+        <input id="nl-email" type="email" placeholder="you@email.com" autocomplete="off" disabled />
+        <button type="button" class="btn-primary" disabled>Get Brick Drop emails &rarr;</button>
+        <p class="newsletter-note">No spam. Unsubscribe anytime. Email signup is temporarily paused.</p>
+      </div>
       <p class="newsletter-contact">Question, looking for a specific part, or selling a collection?
         Email <a href="mailto:piecepavilion@gmail.com">piecepavilion@gmail.com</a> — we answer fast.</p>
     </div>
