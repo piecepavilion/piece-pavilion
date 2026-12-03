@@ -30,6 +30,9 @@
 .feature-dots button[aria-current=true]:before{width:10px;height:10px;background:#ac1929}
 .feature-nav .feature-motion{min-height:32px;font-size:.8rem;border:0;background:transparent;padding:2px 6px;text-decoration:underline}
 
+.quick-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}.quick-filters button{min-height:44px;padding:6px 10px;border:1px solid #b89189;border-radius:8px;background:#fff;color:#67151f;font:inherit;font-weight:750;font-size:.82rem;cursor:pointer}.quick-filters button[aria-pressed=true]{background:#9b1b29;color:#fff;border-color:#9b1b29}.quick-filters button:focus-visible,.stock-primary:focus-visible{outline:3px solid #b61d2b;outline-offset:3px}
+.gift-dates,.gift-terms{color:#4e423b;font-size:.8rem;line-height:1.4;margin:4px 0}.gift-ended{display:inline-block;margin:4px 0;background:#eee5e1;border-radius:6px;padding:2px 7px;color:#362725;font-size:.78rem;font-weight:850}.offer-source{margin-top:2px}
+.picture-frame-store{margin:10px 0;background:#fff;border:1px solid #e4d8cd;border-left:4px solid #9b1b29;border-radius:10px;padding:10px 13px}.picture-frame-store h2{margin:0 0 4px}.picture-frame-store p{margin:4px 0;color:#4e423b;font-size:.82rem}.stock-primary{display:inline-flex;align-items:center;position:relative;z-index:1;max-width:100%;min-height:44px;padding:6px 10px;margin-top:4px;border-radius:7px;background:#9b1b29;color:#fff;font-size:.81rem;font-weight:800;overflow-wrap:anywhere}.stock-primary:hover{background:#7c1521}
 .release-marker{display:inline-block;margin-top:4px;color:#765000;font-size:.76rem;font-weight:850}.release-marker span{color:#926200;margin-right:.2em}.release-status{display:block;margin-top:4px;color:#111;font-size:1.12rem;font-weight:900;line-height:1.15}
 /* Wish list controls sit above the calendar cards' full-card product links. */
 .wish{margin:13px 0 17px;background:#fff;border:1px solid #e4d8cd;border-radius:11px}
@@ -54,8 +57,22 @@
 .wish-form{display:grid;gap:5px 8px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
 .wish-form label{display:grid;gap:3px;font-size:.81rem;font-weight:700}
 .wish-fallback{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+
+.set-quiz{margin:12px 0;border:1px solid #e4d8cd;border-radius:10px;background:#fffbf8}
+.set-quiz>summary{min-height:44px;padding:10px 12px;color:#841c27;font-weight:850;cursor:pointer}
+.set-quiz form,.set-quiz-result{margin:0;padding:0 12px 12px}
+.set-quiz-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:9px;margin:9px 0 11px}
+.set-quiz-fields label{display:grid;gap:3px;min-width:0;font-size:.83rem;font-weight:750;align-content:end}
+.set-quiz-fields select{width:100%;min-width:0;min-height:44px;font-size:16px;border:1px solid #b89189;border-radius:8px;background:#fff;color:#2e231e;padding:6px}
+.set-quiz-result{padding-top:10px;border-top:1px solid #e4d8cd;overflow-wrap:anywhere}.set-quiz-result h3{margin:0;color:#67232a}
+.quiz-retailers{list-style:none;margin:8px 0 0;padding:0;display:flex;gap:6px;flex-wrap:wrap}.quiz-retailers a{min-height:44px;padding:4px 8px;display:inline-flex;align-items:center;color:#841c27;background:#fff;border:1px solid #e4d8cd;border-radius:7px;font-size:.81rem;font-weight:700}
+.set-quiz>summary:focus-visible,.set-quiz-result:focus-visible,.quiz-retailers a:focus-visible{outline:3px solid #b61d2b;outline-offset:2px}
 .wish-search-list{margin-top:6px}
 #wl-status{min-height:1.25em}
+.wish .wish-list .wish-group{padding:9px 0 3px;border-bottom:0}
+.wish-group h3{color:#63222b;font-size:.9rem;margin:0}
+.wish .wish-total{padding:8px 10px;background:#f8f1e9;border-radius:8px;color:#362a23;font-weight:750}
+.card .release-calendar{margin:5px 0 0 5px}.feature-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -69,6 +86,7 @@
   <div class="wish-body">
     <p id="wl-note">Save sets and minifigures here, then share your list. Purchases happen on the retailer’s site.</p>
     <ul class="wish-list" id="wl-items" aria-label="Wish list items"></ul>
+    <p class="wish-total" id="wl-total" hidden></p>
     <div class="wish-share">
       <button class="wish-btn" type="button" id="wl-share" disabled>Share wish list</button>
       <input id="wl-share-url" aria-label="Wish list link" readOnly hidden>
@@ -76,6 +94,17 @@
     </div>
     <p id="wl-status" role="status"></p>
     <div id="wl-lookup">
+
+      <details class="set-quiz" id="set-quiz">
+        <summary>Find My LEGO Set</summary>
+        <form id="set-quiz-form">
+          <p>Answer 10 questions to find your best match from this release calendar.</p>
+          <div id="set-quiz-fields" class="set-quiz-fields"></div>
+          <button type="submit" class="wish-btn">Find my set</button>
+          <button type="reset" class="wish-btn">Start over</button>
+        </form>
+        <div id="set-quiz-result" class="set-quiz-result" tabindex="-1" hidden></div>
+      </details>
       <h2>Find other LEGO items</h2>
       <form class="wish-form" id="wl-form" role="search" aria-label="Search for wish list items">
         <label>Name, item number, or product link<input id="wl-query" type="search" placeholder="e.g. 10497 or Darth Vader" maxlength="260" required></label>
@@ -93,13 +122,21 @@
   </div>
 </details>
 <section id="features" aria-label="Featured sets" hidden></section>
-<section id="gift-results" aria-label="Gifts with purchase"></section>
+<div class="quick-filters" id="quick-filters" role="group" aria-label="Quick filters">
+  <button type="button" data-calendar-filter="all" aria-pressed="true">All</button>
+  <button type="button" data-calendar-filter="week" aria-pressed="false">This Week</button>
+  <button type="button" data-calendar-filter="month" aria-pressed="false">Next 30 Days</button>
+  <button type="button" data-calendar-filter="gift" aria-pressed="false">Gifts</button>
+  <button type="button" data-calendar-filter="store" aria-pressed="false">In Our Store</button>
+</div>
 <div class="filters">
 <label>Find a set <input id="search" type="search" placeholder="Name or set number"></label>
 <label>Theme <select id="theme"><option value="">All themes</option></select></label>
 <label class="latest" for="latest"><input id="latest" type="checkbox" aria-describedby="latest-help"><span>Latest <small id="latest-help">Most recently added first</small></span></label>
 </div>
 <p id="status" role="status">Loading releases…</p>
+<section id="picture-frame-store" aria-label="Floral Picture Frame in our store" hidden></section>
+<section id="gift-results" aria-label="Gifts with purchase"></section>
 <div id="results"></div>
 <noscript>Turn on JavaScript to browse the calendar, or <a href="https://www.lego.com/en-us/categories/coming-soon">see upcoming sets on LEGO.com</a>.</noscript>
 <p class="foot">Upcoming sets are grouped by release date and theme. Pick Latest to see one list. Sets stay visible for five days after release. Gift offers stay visible for two days after they end. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
@@ -111,7 +148,7 @@ const WISHLIST_LIMIT=20, WISHLIST_STORAGE="pp-calendar-wish-list-v1", WISHLIST_H
 const wish=$=>document.getElementById("wl-"+$);
 const tidy=(x,max)=>typeof x==="string"?x.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,max):"";
 const tidyId=x=>typeof x==="string"&&/^[a-z\d][a-z\d-]{0,23}$/i.test(x)?x.toLowerCase():"";
-const wishSources = new Map();
+const wishSources = new Map(), wishReleaseInfo = new Map();
 const wishButtonState=()=>new Set(myWish.map(row=>rowKey(row)));
 function wishLink(value) {
   if(typeof value!=="string"||value.length>260)return "";
@@ -212,10 +249,22 @@ function renderWish(){
   wish("share-url").hidden=true;
   wish("share").disabled=!list.length;
   if(!list.length)wish("items").append(el("li","Nothing saved yet. Add a release or search below."));
-  for(const row of list){
+  const {rows,subtotal,priced,unknown}=wishPlan(list);
+  const total=wish("total");
+  total.hidden=!list.length;
+  total.textContent=priced?("Estimated LEGO subtotal: "+priceFmt.format(subtotal/100)+(unknown?" · "+unknown+" without a listed price":"")+". Before tax and shipping."):"Estimated LEGO subtotal unavailable.";
+  if(rows.some(x=>x.row[0]==="gift"))total.textContent+=" Gift spend minimums are not included.";
+  let prior=null;
+  for(const {row,group,cents} of rows){
+    if(group!==prior){
+      const heading=el("li",null,"wish-group");
+      heading.append(el("h3",group==="~gift"?"Gifts with purchase":group==="~unknown"?"No release date on the calendar":showDate(group)));
+      wish("items").append(heading);prior=group;
+    }
     const [kind,id,title]=row, line=el("li"), label=el("div");
     label.append(el("strong",title));
-    if(id)label.append(el("small","#"+id));
+    const priceLine=kind==="gift"?"Gift with qualifying purchase":cents===null?"Price not listed":priceFmt.format(cents/100);
+    label.append(el("small",id?"#"+id+" · "+priceLine:priceLine));
     line.append(label,wishAnchor(row));
     if(!shared){
       const remove=el("button","Remove","wish-btn");
@@ -254,6 +303,116 @@ function fromStock(lot){
   if(!["SET","MINIFIG"].includes(lot.type))return null;
   const id=lot.type==="SET"?String(lot.no).replace(/-1$/,""):lot.no;
   return wishRow([lot.type==="SET"?"set":"fig",id,lot.name,""]);
+}
+const quizQuestions=[
+  ["theme","Which LEGO theme sounds most fun?",[["any","Surprise me"],["vehicles","Cars, racing or Technic"],["fantasy","Fantasy, heroes or big-screen worlds"],["gaming","Gaming"],["nature","Nature or animals"],["city","City life or everyday scenes"]]],
+  ["budget","What’s your budget?",[["any","No set budget"],["25","Up to $25"],["50","Up to $50"],["100","Up to $100"],["200","Up to $200"]]],
+  ["size","How big a build do you want?",[["any","Any size"],["small","A mini build (under 200 pieces)"],["medium","A mid-size build (200–599 pieces)"],["large","A big build (600+ pieces)"]]],
+  ["goal","What will you do with it most?",[["any","A little of everything"],["play","Play and tell stories"],["display","Put it on display"],["collect","Collect a favorite character or model"]]],
+  ["experience","How much LEGO building experience do you have?",[["any","No preference"],["new","I’m just getting started"],["regular","I build sometimes"],["expert","I want a challenge"]]],
+  ["for","Who’s the set for?",[["any","No preference"],["kid","A kid"],["family","A family building together"],["teen","A teen"],["adult","An adult collector"]]],
+  ["subject","What would you most like to build?",[["any","Surprise me"],["ride","A vehicle"],["scene","A building or a scene"],["character","A character or figure"],["animal","An animal or plant"],["machine","A machine or robot"]]],
+  ["world","Do you want a familiar franchise or an original LEGO theme?",[["any","Either is great"],["licensed","A familiar franchise"],["original","An original LEGO theme"]]],
+  ["when","When do you want to get it?",[["any","Any release date"],["soon","The earliest release date"],["future","Something upcoming I can plan for"]]],
+  ["priority","If two sets fit, what matters most?",[["balanced","Best overall match"],["price","Lower price"],["theme","A closer theme match"],["large","More pieces"]]]
+];
+const quizThemes={
+  vehicles:/^(speed champions|technic|f1|formula 1)/i,
+  fantasy:/star wars|disney|harry potter|ninjago|marvel|batman|lord of the rings|dc|dune|wicked|jurassic|lego ideas|one piece/i,
+  gaming:/minecraft|fortnite|super mario|animal crossing|pok[eé]mon|sonic|zelda/i,
+  nature:/botanicals|cutelings|creator/i,
+  city:/^city$|friends|duplo/i
+};
+const quizSubjects={
+  ride:/\b(car|cars|truck|buggy|bicycle|motorcycle|airplane|plane|jet|helicopter|racer|train|spaceship|starship|speeder|boat|f1|wagon|bus|tractor|shuttle|ferrari|porsche|audi|ford|lamborghini|mustang)\b/i,
+  scene:/\b(house|shop|city|arena|castle|cave|fort|fortress|doj[oō]|station|building|garden|farm|street|attack|battle|expedition|camp|room|tower|park|dollhouse)\b/i,
+  character:/\b(minifigures?|figures?|brickheadz|knight|samurai|batman|spider-man|yoshi|stitch|vader|hagrid|harry potter|sulley|mike|zootopia|eeyore|shrek)\b/i,
+  animal:/\b(cat|cats|dog|dogs|puppy|bunny|wolf|pig|horse|bird|dino|dinosaur|penguins?|flowers?|plant|petals?|palm|bloom|bluebell|lavender|buttercup|malva|panda|turtle|lily|orchid|elephant|shark|unicorn)\b/i,
+  machine:/\b(mech|machine|robot|droid|crane|excavator|loader|harvester|tractor|technic|transforming)\b/i
+};
+const quizLicensed=/star wars|disney|harry potter|marvel|batman|lord of the rings|^dc$|dune|wicked|jurassic|minecraft|fortnite|super mario|animal crossing|pok[eé]mon|sonic|zelda|one piece|dreamworks|gabby|formula 1|speed champions/i;
+function quizRank(catalog,prefs,today){
+  const clean=catalog.filter(i=>i&&i.kind!=="gwp"&&typeof i.number==="string"&&/^\d{3,10}$/.test(i.number)&&typeof i.title==="string"&&typeof i.theme==="string"&&releaseWishRow(i));
+  const knownPrice=i=>Number.isSafeInteger(i.price)&&i.price>=0;
+  const limit=prefs.budget==="any"?0:Number(prefs.budget)*100;
+  const eligible=limit?clean.filter(i=>knownPrice(i)&&i.price<=limit):clean;
+  if(!eligible.length)return null;
+  const themeMatch=i=>Boolean(quizThemes[prefs.theme]?.test(i.theme)||(prefs.theme==="nature"&&quizSubjects.animal.test(i.title)));
+  const piece=i=>Number.isSafeInteger(i.pieces)&&i.pieces>0?i.pieces:0;
+  const availability=i=>!i.date?null:Math.round((Date.parse(i.date)-Date.parse(today))/86400000);
+  return eligible.map(i=>{
+    const p=piece(i), category=themeMatch(i), named=quizSubjects[prefs.subject]?.test(i.title+" "+i.theme), days=availability(i);
+    const display=/botanicals|architecture|art|icons|brickheadz/.test(i.theme.toLowerCase())||/\b(display|wall art|collection|helmet|flowers?|poster)\b/i.test(i.title), character=quizSubjects.character.test(i.title)||/brickheadz|minifigures/i.test(i.theme);
+    let points=category?(prefs.priority==="theme"?16:10):0;
+    if(named)points+=7;
+    if(p&&({small:p<200,medium:p>=200&&p<600,large:p>=600})[prefs.size])points+=6;
+    if(({play:!display&&/city|friends|ninjago|minecraft|creator|super mario|fortnite|marvel/i.test(i.theme),display,collect:character})[prefs.goal])points+=5;
+    if(p&&({new:p<=250,regular:p>=180&&p<=800,expert:p>=700})[prefs.experience])points+=3;
+    if(({kid:p>0&&p<=500&&!display,family:p>=250&&p<=1100,teen:p>=250,adult:display||p>=900})[prefs.for])points+=3;
+    if((prefs.world==="licensed"&&quizLicensed.test(i.theme+" "+i.title))||(prefs.world==="original"&&!quizLicensed.test(i.theme+" "+i.title)))points+=4;
+    if(Number.isFinite(days)&&prefs.when==="soon")points+=days<=0?12:Math.max(0,10-Math.ceil(days/7));
+    if(Number.isFinite(days)&&prefs.when==="future"&&days>0)points+=5;
+    return {item:i,points,category,named,days};
+  }).sort((a,b)=>b.points-a.points||
+    (prefs.priority==="price"?(knownPrice(a.item)?a.item.price:Infinity)-(knownPrice(b.item)?b.item.price:Infinity):0)||
+    (prefs.priority==="large"?piece(b.item)-piece(a.item):0)||
+    ((a.item.date||"9999").localeCompare(b.item.date||"9999"))||a.item.number.localeCompare(b.item.number))[0];
+}
+function quizRetailers(item){
+  const number=String(item.number), query=encodeURIComponent("LEGO "+number);
+  const official=releaseWishRow(item)?.[3];
+  return [
+    ["LEGO.com",official||"https://www.lego.com/en-us/search?q="+query,Boolean(official)],
+    ["BrickLink","https://www.bricklink.com/v2/catalog/catalogitem.page?S="+number+"-1",true],
+    ["Amazon","https://www.amazon.com/s?k="+query,false],
+    ["Target","https://www.target.com/s?searchTerm="+query,false],
+    ["Walmart","https://www.walmart.com/search?q="+query,false],
+    ["eBay","https://www.ebay.com/sch/i.html?_nkw="+query,false]
+  ];
+}
+function initQuiz(){
+  const form=document.getElementById("set-quiz-form"), output=document.getElementById("set-quiz-result"), fields=document.getElementById("set-quiz-fields");
+  for(const [key,question,choices] of quizQuestions){
+    const label=el("label"), sel=el("select");
+    label.append(el("span",String(fields.children.length+1)+". "+question));
+    sel.name=key;
+    sel.required=true;
+    const placeholder=el("option","Choose an answer");placeholder.value="";placeholder.disabled=true;placeholder.defaultSelected=true;placeholder.selected=true;
+    sel.append(placeholder);
+    for(const [value,title] of choices){const option=el("option",title);option.value=value;sel.append(option);}
+    label.append(sel);fields.append(label);
+  }
+  function showResult(message){
+    output.replaceChildren(el("h3",message));
+    output.hidden=false;
+    output.focus();
+  }
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const values=Object.fromEntries(quizQuestions.map(([key])=>[key,form.elements.namedItem(key).value]));
+    if(!items){showResult("The release calendar is still loading. Try again in a moment.");return;}
+    const result=quizRank(items,values,first);
+    if(!result){showResult("No sets on this calendar fit that budget. Try a higher limit.");return;}
+    const {item,category,named}=result;
+    showResult("Your best match: "+item.title);
+    const details=[item.theme,"#"+item.number];
+    if(Number.isSafeInteger(item.pieces)&&item.pieces>0)details.push(item.pieces.toLocaleString("en-US")+" pieces");
+    if(Number.isSafeInteger(item.price)&&item.price>=0)details.push(priceFmt.format(item.price/100)+" LEGO list price");
+    if(/^\d{4}-\d{2}-\d{2}$/.test(item.date||"")&&Number.isFinite(Date.parse(item.date)))details.push("U.S. release: "+showDate(item.date));
+    output.append(el("p",details.join(" · ")));
+    const why=[category?"your theme choice":"",named?"what you want to build":"",values.budget!=="any"?"your budget":""].filter(Boolean);
+    output.append(el("p",why.length?"Why it fits: It matches "+new Intl.ListFormat("en-US",{type:"conjunction"}).format(why)+".":"The closest overall match to your answers from the sets on this calendar."));
+    const add=addWishButton(releaseWishRow(item));
+    if(add)output.append(add);
+    output.append(el("p","Compare LEGO set #"+item.number+" at these sites. Search links don’t confirm price or stock."));
+    const links=el("ul",null,"quiz-retailers");links.setAttribute("aria-label","Retailer links for "+item.title);
+    for(const [name,href,direct] of quizRetailers(item)){
+      const li=el("li"), link=el("a",direct?"View on "+name:"Search "+name);
+      link.href=href;link.target="_blank";link.rel="noopener noreferrer";li.append(link);links.append(li);
+    }
+    output.append(links);
+  });
+  form.addEventListener("reset",()=>{output.hidden=true;output.replaceChildren();fields.querySelector("select")?.focus();});
 }
 function pastedRow(input) {
   const lego=wishLink(input);
@@ -342,13 +501,15 @@ wish("share").addEventListener("click",async()=>{
   catch {input.value=url.href;input.hidden=false;input.focus();input.select();announceWish("Copy this link to share your wish list.");}
 });
 wish("panel").hidden=false;
+initQuiz();
 window.addEventListener("hashchange",showSharedWish);
 window.addEventListener("storage",event=>{if(event.key===WISHLIST_STORAGE){myWish=loadWish();renderWish();}});
-showSharedWish();
 const dateFmt=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
 const today = new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"America/New_York"}).formatToParts(new Date()).filter(x=>x.type!=="literal").reduce((a,x)=>({...a,[x.type]:x.value}),{});
 const first=today.year+"-"+today.month+"-"+today.day;
 const daysAgo=days=>new Date(Date.parse(first)-days*86400000).toISOString().slice(0,10);
+const weekday=(new Date(first+"T00:00:00Z").getUTCDay()+6)%7;
+const weekStart=daysAgo(weekday), weekEnd=daysAgo(weekday-6), monthEnd=daysAgo(-29);
 const cutoff=daysAgo(5), giftCutoff=daysAgo(2), newCutoff=daysAgo(1);
 const isReleased=i=>i.kind!=="gwp"&&Boolean(i.date)&&i.date<=first;
 const giftEnded=i=>Boolean(i.date)&&(i.end||i.date)<first;
@@ -382,7 +543,72 @@ const showDate=d=>dateFmt.format(new Date(d+"T00:00:00Z"));
 const gifts=document.getElementById("gift-results");
 const search=document.getElementById("search"), theme=document.getElementById("theme"), latest=document.getElementById("latest"), results=document.getElementById("results"), status=document.getElementById("status");
 const priceFmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
-let items=null,stock=new Map(),featuredIds=[],featureIndex=0,featurePaused=false,featureTimer;
+function isoReleaseDate(value){
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return "";
+  const instant=new Date(value+"T00:00:00Z");
+  return Number.isFinite(+instant)&&instant.toISOString().slice(0,10)===value?value:"";
+}
+function wishPlan(list){
+  let subtotal=0,priced=0,unknown=0;
+  const rows=list.map(row=>{
+    const [kind,id]=row;
+    if(kind==="gift")return {row,group:"~gift",cents:null};
+    const release=kind==="set"?wishReleaseInfo.get(id.replace(/-1$/,"")):null;
+    const cents=Number.isSafeInteger(release?.price)&&release.price>=0?release.price:null;
+    if(cents===null)unknown++;
+    else{subtotal+=cents;priced++;}
+    return {row,group:isoReleaseDate(release?.date)||"~unknown",cents};
+  }).sort((a,b)=>a.group<b.group?-1:a.group>b.group?1:0);
+  return {rows,subtotal,priced,unknown};
+}
+const icsText=value=>String(value).replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+function icsFold(line){
+  const bytes=new TextEncoder();
+  let out="",count=0;
+  for(const ch of line){
+    const units=bytes.encode(ch).length;
+    if(count+units>75){out+="\r\n ";count=1;}
+    out+=ch;count+=units;
+  }
+  return out;
+}
+function releaseCalendar(item,stamp=new Date()){
+  const date=isoReleaseDate(item.date), id=tidyId(item.number);
+  if(item.kind==="gwp"||!date||!id)return null;
+  const day=date.replace(/-/g,"");
+  const nextDate=new Date(Date.parse(date)+86400000).toISOString().slice(0,10).replace(/-/g,"");
+  const official=wishLink(item.official);
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Piece Pavilion//LEGO Release Calendar//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+    "UID:lego-us-"+id+"@piecepavilion.com","DTSTAMP:"+stamp.toISOString().replace(/[-:]|\.\d+/g,""),
+    "DTSTART;VALUE=DATE:"+day,"DTEND;VALUE=DATE:"+nextDate,
+    "SUMMARY:"+icsText("LEGO release: "+item.title+" (#"+id+")"),
+    "DESCRIPTION:"+icsText("U.S. release date from Piece Pavilion's Coming Soon calendar. Dates can change."),
+    ...(official?["URL:"+official]:[]),"TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR"];
+  return {filename:"lego-"+id+"-release.ics",contents:lines.map(icsFold).join("\r\n")+"\r\n"};
+}
+function addCalendarButton(item){
+  if(item.kind==="gwp"||!isoReleaseDate(item.date)||!tidyId(item.number))return null;
+  const button=el("button","Add to calendar","wish-btn release-calendar");
+  button.type="button";
+  button.setAttribute("aria-label","Add "+item.title+" release to calendar");
+  button.title="Download a calendar event (.ics)";
+  button.addEventListener("click",()=>{
+    const event=releaseCalendar(item);
+    if(!event)return;
+    const link=el("a"), url=URL.createObjectURL(new Blob([event.contents],{type:"text/calendar;charset=utf-8"}));
+    link.href=url;
+    link.download=event.filename;
+    link.hidden=true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  });
+  return button;
+}
+let items=null,stock=new Map(),stockState="loading",quickFilter="all",featuredIds=[],featureIndex=0,featurePaused=false,featureTimer;
+const frameStore=document.getElementById("picture-frame-store");
+const quickButtons=[...document.querySelectorAll("#quick-filters button")];
 const features=document.getElementById("features");
 const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const logoKeys={"Botanicals":"botanicals","BrickHeadz":"brick-headz","DC":"DC","Fortnite":"fortnite","Friends":"friends","Gabby's Dollhouse":"gabby-dollhouse","Harry Potter":"harry-potter","Ideas":"ideas","Marvel":"marvel","NINJAGO":"ninjago","Speed Champions":"speed-champions","Star Wars":"starwars","Super Mario":"super-mario","Technic":"technic"};
@@ -442,14 +668,24 @@ function badge(listing,kind,label){
   link.title=listing.name||listing.no;
   return link;
 }
+const frameNumber="40916";
+const isFrame=i=>i.number===frameNumber||i.number===frameNumber+"-1";
+function setStock(item){
+  return stock.get("SET:"+item.number)||(!item.number.includes("-")&&stock.get("SET:"+item.number+"-1"));
+}
+const figureStock=item=>(item.figs||[]).map(id=>stock.get("MINIFIG:"+id)).filter(Boolean);
+const carriesStock=item=>Boolean(setStock(item))||figureStock(item).length>0;
+function frameLink(listing){
+  const link=el("a","Shop Floral Picture Frame","stock-primary");
+  link.href=storeBase+listing.lot;
+  link.setAttribute("aria-label","Shop Floral Picture Frame on Piece Pavilion’s BrickLink store");
+  return link;
+}
 function stockBadges(item){
   const out=el("div",null,"badges");
-  const set=stock.get("SET:"+item.number)||(!item.number.includes("-")&&stock.get("SET:"+item.number+"-1"));
-  if(set)out.append(badge(set,"in-set","Set in store"));
-  for(const id of item.figs||[]){
-    const fig=stock.get("MINIFIG:"+id);
-    if(fig)out.append(badge(fig,"in-fig","Minifigure in store"));
-  }
+  const set=setStock(item);
+  if(set)out.append(isFrame(item)?frameLink(set):badge(set,"in-set","Set in store"));
+  for(const fig of figureStock(item))out.append(badge(fig,"in-fig","Minifigure in store"));
   return out.childElementCount?out:null;
 }
 function card(item,{flat=false}={}) {
@@ -469,16 +705,30 @@ function card(item,{flat=false}={}) {
       codeLink.href="/blog/lego-easter-bunny-surprise-december-2026/";
       text.append(codeLink);
     }
-    let range=item.date?showDate(item.date):"U.S. offer date not confirmed";
+    const ended=giftEnded(item);
+    if(ended)text.append(el("strong","Ended","gift-ended"));
+    let range=item.date?showDate(item.date):"U.S. offer date not confirmed.";
     if(item.end&&item.end!==item.date)range+=" to "+showDate(item.end);
-    text.append(el("p",range,"meta"));
-    if(item.terms)text.append(el("p",item.terms,"meta"));
-    if(giftEnded(item))text.append(el("strong","Offer Ended","early"));
+    const dates=el("p",null,"gift-dates");
+    if(item.date)dates.append(el("strong","Offer dates: "));dates.append(range);
+    text.append(dates);
+    const terms=el("p",null,"gift-terms");
+    const bunnyOffer=item.number==="40764"&&item.date==="2026-12-01"&&item.end==="2026-12-08";
+    const detail=bunnyOffer&&item.terms?"US $75+ qualifying purchase at LEGO.com, while supplies last. Promo code required; see our redemption guide.":item.terms;
+    if(detail)terms.append(el("strong",ended?"Past offer: ":"How to qualify: "),detail);
+    else terms.textContent="U.S. offer requirements have not been confirmed.";
+    text.append(terms);
+    if(!ended&&item.date&&item.terms&&(item.number==="40903"||item.number==="40888")){
+      const proof=el("a","LEGO’s U.S. offer terms","guide offer-source");
+      proof.href="https://www.lego.com/en-us/page/lego-offers-promotions/latest-terms-and-conditions";
+      text.append(proof);
+    }
   }
   if(item.early) text.append(el("span","Insiders: "+showDate(item.early),"early"));
   if(item.article){const link=el("a","Read the roundup","guide");link.href=item.article;link.setAttribute("aria-label","Read the roundup for "+item.title);text.append(link);}
   const badges=stockBadges(item);if(badges)text.append(badges);
   const save=addWishButton(releaseWishRow(item));if(save)text.append(save);
+  const calendar=addCalendarButton(item);if(calendar)text.append(calendar);
   const arrow=el("span","›","arrow");arrow.setAttribute("aria-hidden","true");box.append(text,arrow);return box;
 }
 function featureCard(item){
@@ -489,7 +739,8 @@ function featureCard(item){
   if(item.price!==null)box.append(el("strong",priceFmt.format(item.price/100),"feature-price"));
   if(item.date)box.append(el("span",showDate(item.date),"feature-mini-date"));
   if(isReleased(item))box.append(el("strong","Already Released","release-status"));
-  const save=addWishButton(releaseWishRow(item));if(save)box.append(save);
+  const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
+  if(save||calendar){const actions=el("div",null,"feature-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);box.append(actions);}
   return box;
 }
 function renderFeatures(){
@@ -541,16 +792,40 @@ function renderFeatures(){
 }
 function render(){
   if(!items)return;
+  renderFeatures();
+  renderResults();
+}
+function within(i,start,end){
+  if(!i.date)return false;
+  return i.kind==="gwp"?i.date<=end&&(i.end||i.date)>=start:i.date>=start&&i.date<=end;
+}
+function matchesQuick(i){
+  if(quickFilter==="week")return within(i,weekStart,weekEnd);
+  if(quickFilter==="month")return within(i,first,monthEnd);
+  if(quickFilter==="gift")return i.kind==="gwp";
+  if(quickFilter==="store")return carriesStock(i);
+  return true;
+}
+function renderGifts(offers,showEmpty){
   gifts.replaceChildren();
-  const offers=items.filter(i=>i.kind==="gwp").sort((a,b)=>Number(giftEnded(a))-Number(giftEnded(b))||(giftEnded(a)?(b.end||b.date).localeCompare(a.end||a.date):0));
+  gifts.hidden=!offers.length&&!showEmpty;
+  if(gifts.hidden)return;
   gifts.append(el("h2","Gifts with purchase"));
   if(offers.length){
     const offerCards=el("div",null,"cards");
     offers.forEach(i=>offerCards.append(card(i)));
     gifts.append(offerCards);
-  } else gifts.append(el("p","No upcoming U.S. gifts with purchase are confirmed yet.","meta"));
-  renderFeatures();
-  renderResults();
+  }else gifts.append(el("p","No gifts match this view.","meta"));
+}
+function renderFrameListing(matches,offers){
+  frameStore.replaceChildren();
+  const exact=stock.get("SET:"+frameNumber+"-1")||stock.get("SET:"+frameNumber);
+  const item={number:frameNumber,title:"Floral Picture Frame",theme:"Botanicals"};
+  const show=Boolean(exact)&&["all","gift","store"].includes(quickFilter)&&matches(item)&&!offers.some(isFrame);
+  frameStore.hidden=!show;
+  if(!show)return false;
+  frameStore.append(el("h2","Floral Picture Frame in our store"),el("p","The November 30 LEGO gift offer ended. This is a separate BrickLink listing."),frameLink(exact));
+  return true;
 }
 const dateNewest=(a,b)=>(b.date||"").localeCompare(a.date||"");
 // New calendar entries are appended by both staff saves and batch imports.
@@ -560,10 +835,21 @@ function renderResults(){
   if(!items)return;
   const q=search.value.trim().toLowerCase().replace(/^#/,"");
   const match=i=>(!theme.value||theme.value===i.theme)&&(!q||[i.title,i.number,i.theme].some(s=>s.toLowerCase().includes(q)));
-  const list=items.filter(i=>i.kind!=="gwp"&&match(i));
+  const matched=items.filter(i=>match(i)&&matchesQuick(i));
+  const list=matched.filter(i=>i.kind!=="gwp");
+  const offers=matched.filter(i=>i.kind==="gwp").sort((a,b)=>Number(giftEnded(a))-Number(giftEnded(b))||(giftEnded(a)?(b.end||b.date).localeCompare(a.end||a.date):0));
+  renderGifts(offers,quickFilter==="gift"||quickFilter==="all");
+  const showFrame=renderFrameListing(match,offers);
+  features.hidden=quickFilter!=="all"||Boolean(q||theme.value)||!features.childElementCount;
   results.replaceChildren();
-  results.append(el("h2",latest.checked?"Latest sets":"Upcoming sets"));
-  status.textContent=list.length?list.length+" "+(list.length===1?"release":"releases"):"No releases match. Try another theme or search.";
+  results.hidden=quickFilter==="gift"||(!list.length&&offers.length>0&&quickFilter!=="all");
+  const count=list.length+offers.length+(showFrame?1:0);
+  const windowLabel=quickFilter==="week"?showDate(weekStart)+" to "+showDate(weekEnd):quickFilter==="month"?showDate(first)+" to "+showDate(monthEnd):"";
+  if(quickFilter==="store"&&stockState!=="loaded")status.textContent=stockState==="loading"?"Checking our published store inventory…":"Store inventory couldn’t load. Try refreshing.";
+  else status.textContent=(count?count+" "+(count===1?"result":"results"):"No matches. Try another filter or search.")+(windowLabel?" · "+windowLabel:"");
+  if(results.hidden)return;
+  const heading=latest.checked?"Latest sets":quickFilter==="store"?"Sets and minifigures in our store":"Upcoming sets";
+  results.append(el("h2",heading));
   if(latest.checked){
     const cards=el("div",null,"cards");
     list.sort(latestFirst).forEach(i=>cards.append(card(i,{flat:true})));
@@ -597,19 +883,33 @@ function renderResults(){
   }
 }
 search.addEventListener("input",renderResults);theme.addEventListener("change",renderResults);latest.addEventListener("change",renderResults);
+for(const button of quickButtons)button.addEventListener("click",()=>{
+  quickFilter=button.dataset.calendarFilter;
+  for(const current of quickButtons)current.setAttribute("aria-pressed",String(current===button));
+  renderResults();
+});
+showSharedWish();
 fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(s=>{
   if(!Array.isArray(s.items))throw Error();
-  for(const item of s.items){const row=releaseWishRow(item);if(row&&row[0]==="set")rememberWishRow(row);}
+  for(const item of s.items){
+    const row=releaseWishRow(item);
+    if(row?.[0]==="set"){
+      rememberWishRow(row);
+      wishReleaseInfo.set(row[1].replace(/-1$/,""),{date:item.date,price:item.price});
+    }
+  }
+  renderWish();
   featuredIds=Array.isArray(s.picks)?s.picks:[];
   const message=document.getElementById("calendar-message");
   if(s.message){message.textContent=s.message;message.hidden=false;}
   catalogPosition=new Map(s.items.map((item,index)=>[item.number,index]));
   items=s.items.filter(i=>i.kind==="gwp"?(!i.date||(i.end||i.date)>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
-  [...new Set(items.filter(i=>i.kind!=="gwp").map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
+  [...new Set(items.map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
   render();
 }).catch(()=>{status.textContent="The calendar couldn’t load. Refresh the page or check LEGO’s U.S. listings below.";});
 fetch("/finder-data.json",{headers:{Accept:"application/json"},cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
-  if(!Array.isArray(data?.items))return;
+  if(!Array.isArray(data?.items))throw Error();
+  stockState="loaded";
   for(const lot of data.items){
     if(!["SET","MINIFIG"].includes(lot.type)||!(Number(lot.qty)>0)||!/^\d{4,15}$/.test(lot.lot)||typeof lot.no!=="string")continue;
     const key=lot.type+":"+lot.no.toLowerCase();
@@ -617,7 +917,7 @@ fetch("/finder-data.json",{headers:{Accept:"application/json"},cache:"no-cache"}
     const row=fromStock(lot);if(row&&!wishSources.has(rowKey(row)))rememberWishRow(row);
   }
   render();
-}).catch(()=>{});
+}).catch(()=>{stockState="unavailable";renderResults();});
 
 })();
 </script>
