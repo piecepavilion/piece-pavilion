@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Never miss a brick drop | Piece Pavilion Staff</title>
+<style>
+:root{color-scheme:light;--bg:#f2f5fa;--ink:#15243b;--muted:#506078;--line:#d5dfeb;--accent:#143d73;--gold:#ffda58;--danger:#9e2938}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--accent)}
+main{max-width:1130px;margin:auto;padding:20px 20px 48px}header,.actions,.chips{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}header{justify-content:space-between;margin-bottom:18px}.brand,.eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
+.hero,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px)}.hero{margin-bottom:16px}.layout{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}.panel{min-width:0}
+h1,h2,p{margin:0}h1{font-size:clamp(1.75rem,5vw,2.65rem);line-height:1.14;margin:6px 0 8px}h2{font-size:1.18rem;margin-bottom:6px}
+small,.muted{color:var(--muted);font-size:.875rem}.panel form,.field{display:grid;gap:5px}.panel form{gap:13px;margin-top:13px}
+label,.field-title{font-weight:710}input,textarea,button{font:inherit;color:inherit}input[type=text],textarea{width:100%;border:1px solid #9aaac0;border-radius:8px;padding:9px 10px;background:white}input[type=file]{max-width:100%;padding:6px 0}textarea{resize:vertical;min-height:195px}
+button{border:1px solid #9aaac0;border-radius:8px;padding:7px 10px;min-height:44px;cursor:pointer;background:white;font-weight:690}button:hover{background:#eef4ff}button:disabled{opacity:.6;cursor:not-allowed}.primary{background:var(--accent);color:white;border-color:var(--accent)}.primary:hover{background:#1c518d}
+:focus-visible{outline:3px solid #276cb6;outline-offset:2px}.chips button{border-color:var(--line);font-size:.89rem}.chips{margin-top:8px}.danger{color:var(--danger)}.toggle{font-size:.92rem;font-weight:600}.toggle input{accent-color:var(--accent)}
+.sheet{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
+.sheet-head{background:var(--gold);color:#14233a;padding:20px 16px;font-weight:850;line-height:1.15;font-size:clamp(1.25rem,4vw,1.7rem)}.sheet-head small{display:block;margin-bottom:5px;color:inherit;font-size:.7rem;letter-spacing:.08em}
+.sheet-content{padding:18px 16px}.subject{font-weight:800;margin-bottom:10px}.subject,.message{overflow-wrap:anywhere;white-space:pre-wrap}.message{margin-bottom:16px}.photo{display:block;margin:0 auto 14px;max-width:100%;max-height:300px;object-fit:contain}.footer{border-top:1px solid var(--line);padding:12px 16px;background:#f7f9fc;font-size:.83rem;color:var(--muted)}.guard{margin-top:10px;color:var(--muted);font-size:.85rem}#status{min-height:1.5em;font-size:.9rem;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}@media(max-width:480px){main{padding:12px 12px 32px}.hero,.panel{padding:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/employees/">← Staff dashboard</a><span class="brand">Piece Pavilion Staff</span></header>
+<section class="hero">
+ <p class="eyebrow">Business &amp; Analytics · Email drafts</p>
+ <h1>Never miss a brick drop</h1>
+ <p>Write a Piece Pavilion announcement and see how it could look in an inbox. This tool doesn’t send email or manage subscribers.</p>
+</section>
+<div class="layout">
+ <section class="panel" aria-labelledby="draft-title">
+  <h2 id="draft-title">Write a draft</h2>
+  <p class="muted">Start with an idea below or write your own. Text drafts are saved in this browser only.</p>
+  <div class="chips" id="ideas" aria-label="Draft suggestions"></div>
+  <form id="composer">
+   <div class="field">
+    <label for="subject">Subject</label>
+    <input id="subject" type="text" lang="en-US" spellcheck="true" maxlength="140" placeholder="What’s the news?">
+   </div>
+   <div class="field">
+    <label for="message">Message</label>
+    <textarea id="message" lang="en-US" spellcheck="true" maxlength="6000" placeholder="Write your message here."></textarea>
+   </div>
+   <div class="field">
+    <label for="photo">Preview photo <span class="muted">(optional)</span></label>
+    <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="photo-help">
+    <small id="photo-help">JPG, PNG, WebP or GIF, up to 8 MB. Shows only in this preview; not uploaded or saved.</small>
+    <button type="button" id="remove-photo" hidden>Remove photo</button>
+   </div>
+   <label class="toggle"><input id="auto-tidy" type="checkbox" checked> Tidy simple sentences when I leave the message box</label>
+   <div class="actions" aria-label="Draft tools">
+    <button type="button" id="edit">Edit message</button>
+    <button type="button" id="undo" hidden>Undo tidy</button>
+    <button type="button" id="copy" class="primary">Copy draft text</button>
+    <button type="button" id="cancel" class="danger">Cancel draft</button>
+   </div>
+   <p id="status" role="status"></p>
+  </form>
+ </section>
+ <section class="panel" aria-labelledby="preview-title">
+  <h2 id="preview-title">Email preview</h2>
+  <p class="muted">Approximate preview. The final layout may vary by email app.</p>
+  <div class="sheet">
+   <div class="sheet-head"><small>PIECE PAVILION</small>Never miss a brick drop</div>
+   <div class="sheet-content">
+    <p class="subject" id="show-subject">Your subject line</p>
+    <img class="photo" id="show-photo" alt="Your selected email photo" hidden>
+    <p class="message" id="show-message">Your draft will show here as you type.</p>
+    <p>Piece Pavilion</p>
+   </div>
+   <p class="footer">Want to stop these emails? Unsubscribe using the link in your email.<br><strong>Preview only:</strong> No unsubscribe link is connected here.<br>Piece Pavilion mailing address (set before sending).</p>
+  </div>
+  <p class="guard">Before sending through an email service, confirm it adds a working unsubscribe link and your business mailing address. Nothing on this page is sent.</p>
+ </section>
+</div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const key = 'piecePavilion.brickDropDraft.v1';
+  const byId = id => document.getElementById(id);
+  const subject = byId('subject'), message = byId('message'), tidy = byId('auto-tidy');
+  const undo = byId('undo'), status = byId('status'), photo = byId('photo'), showPhoto = byId('show-photo');
+  const suggestions = [
+    ['New releases', 'This week’s LEGO releases', 'Here are the new LEGO sets we’re keeping an eye on this week.\n\n[Add the set names, release dates and the one you’re most excited about.]'],
+    ['Store restock', 'A fresh restock at Piece Pavilion', 'We’ve added more parts and minifigures to the store.\n\n[Add the highlights and where readers can find them.]'],
+    ['Gift with purchase', 'A LEGO gift worth a look', 'There’s a new LEGO gift with purchase to check out.\n\n[Add the gift, spend threshold, dates and any code or terms.]'],
+    ['Minifigure spotlight', 'The minifigure we’re hunting for', 'One minifigure caught our eye, and here’s why.\n\n[Add the figure, which set or series it comes from, and a detail you love.]'],
+    ['Deal alert', 'A LEGO deal worth checking', 'Here’s one deal we’d actually put on our list.\n\n[Add the set, retailer, checked price and when you verified it.]'],
+    ['Collector tip', 'A quick tip for LEGO collectors', 'Here’s one little thing that can save you time on your next build.\n\n[Add your tip and a real example.]'],
+    ['Blog announcement', 'New on the Piece Pavilion blog', 'We just posted something we think you’ll enjoy.\n\n[Add the story title, what makes it worth reading and its link.]'],
+    ['Weekly roundup', 'What’s new at Piece Pavilion', 'Here are a few things you might have missed this week.\n\n[Add three quick highlights, one per line.]']
+  ];
+  let beforeTidy = null, undoExclusion = null, photoObject = '';
+  const setStatus = text => { status.textContent = text; };
+  function render() {
+    byId('show-subject').textContent = subject.value.trim() || 'Your subject line';
+    byId('show-message').textContent = message.value.trim() || 'Your draft will show here as you type.';
+    byId('copy').disabled = !subject.value.trim() && !message.value.trim();
+    undo.hidden = beforeTidy === null;
+  }
+  function save() {
+    try {
+      if (subject.value || message.value || !tidy.checked) {
+        localStorage.setItem(key, JSON.stringify({ subject:subject.value, message:message.value, tidy:tidy.checked }));
+      } else localStorage.removeItem(key);
+      return true;
+    } catch { setStatus('This browser could not save the draft. It’s still open on this page; copy it before leaving.'); return false; }
+  }
+  function clearPhoto() {
+    if (photoObject) URL.revokeObjectURL(photoObject);
+    photoObject = '';
+    showPhoto.removeAttribute('src');
+    showPhoto.hidden = true;
+    photo.value = '';
+    byId('remove-photo').hidden = true;
+  }
+  function simpleTidy(value) {
+    // Never auto-edit multi-line notes, links, placeholders, punctuation, names in mid-sentence, or any set IDs.
+    if (!/^[ ]*[a-zA-Z]+(?: +[a-zA-Z]+){2,}[ ]*$/.test(value)) return value;
+    const trimmed = value.trim();
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1) + '.';
+  }
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || 'null');
+    if (stored && typeof stored === 'object') {
+      subject.value = typeof stored.subject === 'string' ? stored.subject.slice(0,140) : '';
+      message.value = typeof stored.message === 'string' ? stored.message.slice(0,6000) : '';
+      tidy.checked = stored.tidy !== false;
+    }
+  } catch { /* Keep a fresh draft if stored text is missing or unavailable. */ }
+  suggestions.forEach(([label, title, body]) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = label;
+    button.addEventListener('click', () => {
+      if ((subject.value || message.value) && !window.confirm('Replace the current subject and message with this suggestion?')) return;
+      subject.value = title; message.value = body; beforeTidy = null; undoExclusion = null;
+      if (save()) setStatus('Suggestion added. Edit the bracketed details before using it.');
+      render(); subject.focus();
+    });
+    byId('ideas').append(button);
+  });
+  byId('composer').addEventListener('submit', e => e.preventDefault());
+  subject.addEventListener('input', () => { setStatus(''); save(); render(); });
+  message.addEventListener('input', () => { beforeTidy = null; undoExclusion = null; setStatus(''); save(); render(); });
+  message.addEventListener('blur', e => {
+    if (!tidy.checked || message.value === undoExclusion || e.relatedTarget === tidy || e.relatedTarget?.id === 'cancel' || e.relatedTarget === undo) return;
+    const next = simpleTidy(message.value);
+    if (next === message.value) return;
+    beforeTidy = message.value; message.value = next;
+    if (save()) setStatus('Tidied the first letter and ending punctuation. You can undo this.');
+    render();
+  });
+  tidy.addEventListener('change', save);
+  byId('edit').addEventListener('click', () => message.focus());
+  undo.addEventListener('click', () => {
+    if (beforeTidy === null) return;
+    message.value = beforeTidy; undoExclusion = beforeTidy; beforeTidy = null;
+    if (save()) setStatus('Restored your wording.');
+    render(); message.focus();
+  });
+  photo.addEventListener('change', () => {
+    const file = photo.files?.[0];
+    if (!file) return;
+    clearPhoto();
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type) || file.size > 8 * 1024 * 1024) {
+      setStatus('Choose a JPG, PNG, WebP or GIF photo under 8 MB.'); return;
+    }
+    photoObject = URL.createObjectURL(file);
+    showPhoto.src = photoObject; showPhoto.hidden = false;
+    byId('remove-photo').hidden = false;
+    setStatus('Photo added to this preview only.');
+  });
+  showPhoto.addEventListener('error', () => { clearPhoto(); setStatus('This photo couldn’t be opened. Try choosing another file.'); });
+  byId('remove-photo').addEventListener('click', () => { clearPhoto(); setStatus('Photo removed.'); photo.focus(); });
+  byId('cancel').addEventListener('click', () => {
+    if (!(subject.value || message.value || photoObject)) { setStatus('There’s no open draft to cancel.'); return; }
+    if (!window.confirm('Cancel and clear this draft on this browser? Nothing will be sent.')) return;
+    subject.value = ''; message.value = ''; beforeTidy = null; undoExclusion = null; clearPhoto();
+    if (save()) setStatus('Draft cleared. Nothing was sent.');
+    render(); subject.focus();
+  });
+  byId('copy').addEventListener('click', async () => {
+    const draft = 'Subject: ' + subject.value.trim() + '\n\n' + message.value.trim() + '\n\nPiece Pavilion';
+    try {
+      await navigator.clipboard.writeText(draft);
+      setStatus('Draft text copied. The preview photo isn’t copied. Add a working unsubscribe link and business address before sending.');
+    } catch {
+      const fallback = document.createElement('textarea');
+      fallback.value = draft; fallback.readOnly = true; fallback.setAttribute('aria-label', 'Draft text to copy manually');
+      status.replaceChildren(document.createTextNode('Select and copy your draft below:'), fallback);
+      fallback.focus(); fallback.select();
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
