@@ -1102,6 +1102,7 @@ if (navDropdown) {
  * namespace keys the counter to our site.
  */
 (async function viewerCounter() {
+  if (window.frameElement?.dataset.ppStaffLivePreview === 'true') return;
   const el = document.getElementById('viewer-count');
   if (!el) return;
 
