@@ -64,6 +64,9 @@
   .live-preview-controls select, .live-preview-controls a { max-width:100%; }
   .live-preview-controls button, .live-preview-controls a { cursor:pointer; font-size:.82rem; }
   .live-preview-controls a { color:var(--blue); border-color:var(--blue); }
+  #live-preview-edit-banner { color:#fff; background:var(--blue); border-color:var(--blue); }
+  #live-banner-editor { flex:1; min-height:0; }
+  #pane-all [hidden] { display:none !important; }
   .live-preview-controls :focus-visible, .live-preview-viewport:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
   .live-preview-status { min-height:1.2em; color:#4b5563; margin:7px 0 0 !important; }
   .live-preview-viewport { flex:1; min-height:0; overflow:auto; background:#ebedf1; padding:8px 0 0; }
@@ -154,11 +157,13 @@
             <option value="1440">Desktop (1440 px)</option>
           </select>
         </label>
+        <button type="button" id="live-preview-edit-banner">Reorder banner</button>
         <button type="button" id="live-preview-refresh">Refresh preview</button>
         <a id="live-preview-open" href="/" target="_blank" rel="noopener">Open public page ↗</a>
       </div>
       <p id="live-preview-status" class="live-preview-status" role="status">Swipe sideways if the selected viewport is wider than your screen.</p>
     </header>
+    <iframe id="live-banner-editor" title="Reorder the homepage scrolling banner" hidden></iframe>
     <div class="live-preview-viewport" id="live-preview-viewport" tabindex="0" aria-label="Scrollable live preview">
       <iframe id="live-preview-frame" title="Published Piece Pavilion page preview" data-pp-staff-live-preview="true" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>
     </div>
@@ -196,7 +201,28 @@
   const previewStatus=document.getElementById('live-preview-status');
   const previewViewport=document.getElementById('live-preview-viewport');
   const previewUrls=new Set([...previewTarget.options].map(o=>o.value));
-  let currentPreview='';
+  let currentPreview='', bannerMode=false;
+  const editBanner=document.getElementById('live-preview-edit-banner');
+  const bannerEditor=document.getElementById('live-banner-editor');
+  const refreshButton=document.getElementById('live-preview-refresh');
+  function displayBannerEditor(show) {
+    bannerMode=show;
+    if(show){
+      previewTarget.value='/#site-header';
+      previewOpen.href='/#site-header';
+      if(!bannerEditor.getAttribute('src'))bannerEditor.src='/employees/banner-editor/?embed=1&mode=reorder&v=20261203-banner-order';
+      previewStatus.textContent='Move banner items in the preview, then save to publish the order.';
+    }
+    editBanner.textContent=show?'Back to live page':'Reorder banner';
+    bannerEditor.hidden=!show;
+    previewViewport.hidden=show;
+    previewSize.disabled=show;
+    refreshButton.hidden=show;
+  }
+  editBanner.addEventListener('click',()=>{
+    if(bannerMode){displayBannerEditor(false);loadPreview(true);}
+    else displayBannerEditor(true);
+  });
   function jumpInPreview(doc, checkHidden=false) {
     const anchor=new URL(currentPreview,location.origin).hash.slice(1);
     if(!anchor){previewFrame.contentWindow.scrollTo(0,0);return;}
@@ -223,7 +249,7 @@
     if(force)source.searchParams.set('_preview',Date.now().toString(36));
     previewFrame.src=source.href;
   }
-  previewTarget.addEventListener('change',()=>loadPreview());
+  previewTarget.addEventListener('change',()=>{if(bannerMode)displayBannerEditor(false);loadPreview();});
   previewSize.addEventListener('change',()=>{
     const size=Number(previewSize.value);
     if(![390,768,1440].includes(size))return;
@@ -275,7 +301,7 @@
     if (!editorTabs.some(tab => tab.dataset.pane === name)) return;
     picker.value = name;
     if (name === 'newsroom') selectNewsroom(isNewsroomEditor ? route : newsroomEditor);
-    if (name === 'all') loadPreview();
+    if (name === 'all'&&!bannerMode) loadPreview();
     editorTabs.forEach(t => {
       const on = t.dataset.pane === name;
       t.classList.toggle('active', on);
