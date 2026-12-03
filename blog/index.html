@@ -55,6 +55,13 @@
     }
     .blog-card-thumb:has(.blog-badge) .blog-view-rank { top: 42px; }
     .blog-view-rank-star { color: #ffce00; }
+    @media (max-width: 600px) {
+      .blog-listing .blog-card-body h2 {
+        font-size: 1.02rem;
+        line-height: 1.38;
+        overflow-wrap: anywhere;
+      }
+    }
     @media (max-width: 540px) {
       .blog-card-thumb .blog-view-rank {
         inset: 10px auto auto 10px;
@@ -1228,11 +1235,3 @@
   <script src="/blog/hearts.js?v=20261109a" defer></script>
 </body>
 </html>
-
-
-
-
-
-
-
-
