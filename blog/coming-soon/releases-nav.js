@@ -1,7 +1,7 @@
 (() => {
   const links = [...document.querySelectorAll('a.nav-new-releases')];
   if (!links.length || typeof fetch !== 'function') return;
-  const pulseWindow = 30 * 60 * 1000;
+  const pulseWindow = 10 * 60 * 1000;
   const skew = 15 * 1000;
   const pollInterval = 60 * 1000;
   const stampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
