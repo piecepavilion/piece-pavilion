@@ -16,9 +16,8 @@
 
   <style>
     a.nav-new-releases { white-space: nowrap; }
-    a.nav-new-releases.new-release-pulse { background-color: #fff4bb; color:#542f04; border-radius:5px; animation:new-release-pulse 2.8s ease-in-out infinite alternate; }
-    @keyframes new-release-pulse { from { background-color:#fff7d6; } to { background-color:#ffdf74; } }
-    @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse { animation:none; } }
+    a.nav-new-releases.new-release-pulse .nav-release-new { color:#f2bd00; font-weight:900; text-shadow:0 0 1px #513300,0 1px #513300; animation:navBlogBlink 2.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse .nav-release-new { animation:none; } }
   </style>
   <script src="/blog/coming-soon/releases-nav.js?v=20261203" defer></script>
 
@@ -142,7 +141,7 @@
       <li><a href="/blog/">Blog</a></li>
       <li><a href="#sell">Sell or Consign</a></li>
       <li><a href="/spotlight/">Newsroom</a></li>
-      <li><a href="/blog/coming-soon/" class="nav-new-releases">New Releases</a></li>
+      <li><a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a></li>
       <li><a href="#contact">Get in Touch</a></li>
       <li class="sidebar-bricklink">
         <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
@@ -197,7 +196,7 @@
         </a>
         <a href="#sell">Sell</a>
         <a href="/spotlight/">Newsroom</a>
-        <a href="/blog/coming-soon/" class="nav-new-releases">New Releases</a>
+        <a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a>
         <a href="/employees/" class="nav-staff">Staff</a>
       </nav>
       <div class="header-actions">
