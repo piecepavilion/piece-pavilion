@@ -20,6 +20,7 @@ button{border:1px solid #9aaac0;border-radius:8px;padding:7px 10px;min-height:44
 .sheet-content{padding:18px 16px}.subject{font-weight:800;margin-bottom:10px}.subject,.message{overflow-wrap:anywhere;white-space:pre-wrap}.message{margin-bottom:16px}.photo{display:block;margin:0 auto 14px;max-width:100%;max-height:300px;object-fit:contain}.footer{border-top:1px solid var(--line);padding:12px 16px;background:#f7f9fc;font-size:.83rem;color:var(--muted)}.guard{margin-top:10px;color:var(--muted);font-size:.85rem}#status{min-height:1.5em;font-size:.9rem;color:var(--muted)}[hidden]{display:none!important}
 @media(max-width:800px){.layout{grid-template-columns:1fr}}@media(max-width:480px){main{padding:12px 12px 32px}.hero,.panel{padding:15px}}
 #brick-report{margin-top:16px}.br-scroll{overflow:auto;margin-top:10px}.br-scroll table{border-collapse:collapse;width:100%;text-align:left}.br-scroll th,.br-scroll td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.br-scroll ul{padding-left:16px;margin:5px 0;overflow-wrap:anywhere}#brick-report input{max-width:100%;padding:7px}#brick-report .actions{align-items:end}#br-format{margin:4px 0 10px}
+#review-panel{margin-top:16px}#review-panel h3{margin-top:0}.review-flag{display:inline;min-height:0;padding:0 3px;border:1px solid #efb4b9;background:#fff0f1;color:#8a2031;text-decoration:underline}.review-item{border:1px solid var(--line);padding:10px;border-radius:8px;margin:8px 0;overflow-wrap:anywhere}.review-item button{margin-top:5px}
 </style>
 </head>
 <body>
@@ -62,6 +63,7 @@ button{border:1px solid #9aaac0;border-radius:8px;padding:7px 10px;min-height:44
    <label class="toggle"><input id="auto-tidy" type="checkbox" checked> Tidy simple sentences when I leave the message box</label>
    <label class="toggle"><input id="include-greeting" type="checkbox" checked> Include “Hi [first name],”</label><small>Uses “Hi there,” if there’s no first name. Turn off for this draft. Name matching needs a connected email service.</small>
 <div class="actions" aria-label="Draft tools">
+    <button type="button" id="run-review">Preview &amp; Review</button>
     <button type="button" id="edit">Edit message</button>
     <button type="button" id="undo" hidden>Undo tidy</button>
     <button type="button" id="copy" class="primary">Copy draft text</button>
@@ -105,6 +107,7 @@ button{border:1px solid #9aaac0;border-radius:8px;padding:7px 10px;min-height:44
 </div>
 <p id="br-status" class="muted" role="status"></p>
 </section>
+<section class="panel" id="review-panel" aria-labelledby="review-title" hidden><h2 id="review-title" tabindex="-1">Preview &amp; Review</h2><p class="muted">This check runs on your device. It can miss names, context, and unusual typos. Read through the final wording before sending.</p><div class="layout" style="margin-top:12px"><div><h3>Marked draft</h3><div id="review-marked"></div></div><div><h3>Suggestions</h3><p id="review-state" role="status"></p><div id="review-suggestions"></div></div></div></section>
 </main>
 <script>
 (()=>{'use strict';
@@ -272,6 +275,39 @@ pending={subject:v.subject.trim().slice(0,140),body:v.body.trim().slice(0,6000)}
 $('bd-use').addEventListener('click',()=>{if(!pending)return;const current=subject.value+'\0'+message.value;if((subject.value||message.value)&&confirmed!==current){confirmed=current;$('bd-use').textContent='Replace my current draft';state.textContent='This will replace the current subject and message. Click again to confirm.';return;}
 subject.value=pending.subject;message.value=pending.body;for(const el of [subject,message])el.dispatchEvent(new Event('input',{bubbles:true}));suggestion.hidden=true;pending=null;confirmed=null;state.textContent='Draft is in your editor and preview. Nothing has been sent.';subject.focus();});
 })();</script>
+<script>
+function scanReview(text,field){
+const out=[];const add=(start,end,label,replacement)=>{if(!out.some(v=>start<v.end&&end>v.start))out.push({field,start,end,label,replacement});};
+const run=(regex,label)=>{for(const m of text.matchAll(regex)){if(m[0].toLowerCase()==='peacepavilion@gmail.com')continue;add(m.index,m.index+m[0].length,label);}};
+run(/\b[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'Possible private email address');
+run(/(?<!\w)(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\w)/g,'Possible phone number');
+run(/\b\d{1,6}\s+(?:[\w.'-]+\s+){1,5}(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|court|ct|boulevard|blvd|way)\b\.?|\bP\.?\s*O\.?\s+Box\s+\d+\b/gi,'Possible mailing address');
+run(/\b(?:order|tracking)\s*(?:number|no\.?|#)\s*[:#]?\s*[A-Z0-9-]{5,}\b/gi,'Possible private order or tracking number');
+run(/\b(?:hi|hello|dear)\s+(?!there\b|friends\b|everyone\b|folks\b|all\b|team\b)[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?(?=[,!])/g,'Possible personal name');
+run(/\b[A-Z][a-z'-]+\s+[A-Z][a-z'-]+\b/g,'Possible name or title. Check that it belongs in the email.');
+run(/\b(?:fuck\w*|shit\w*|bitch\w*|asshole\w*|motherfucker\w*|damn\w*|bastard\w*)\b/gi,'Possible inappropriate wording');
+run(/\b(?:kill|shoot|stab|hurt|murder|beat up|blow up|attack|threaten)\s+(?:you|him|her|them|everyone|someone|somebody)\b|\b(?:death threat|bomb threat)\b/gi,'Possible threatening or violent wording');
+const fixes={teh:'the',adn:'and',recieve:'receive',recieved:'received',seperate:'separate',definately:'definitely',availble:'available',comming:'coming',relase:'release',relases:'releases',shiping:'shipping',inventroy:'inventory',restcok:'restock',restcoks:'restocks',peice:'piece',minifgure:'minifigure',minifgures:'minifigures',tomarow:'tomorrow',becuase:'because',realy:'really',wether:'whether',adress:'address',occured:'occurred',thier:'their',orginal:'original',forword:'forward'};
+for(const m of text.matchAll(/\b[a-z]+\b/gi)){let f=fixes[m[0].toLowerCase()];if(!f||m.index>0&&/[@/._]/.test(text[m.index-1])||/[.@/_]/.test(text[m.index+m[0].length]||'')||/\S+:\/\/\S*$/.test(text.slice(0,m.index)))continue;if(m[0]===m[0].toUpperCase())f=f.toUpperCase();else if(/^[A-Z]/.test(m[0]))f=f[0].toUpperCase()+f.slice(1);add(m.index,m.index+m[0].length,'Possible typo',f);}
+if(field==='message'){const m=text.match(/^\s*([a-z])(?=[a-z]{2,}\s)/);if(m){const p=m[0].length-1;add(p,p+1,'Capitalize the opening letter',m[1].toUpperCase());}}
+return out.filter(v=>v.label.startsWith('Possible name or')?!/^(?:Piece Pavilion|Peace Pavilion|Brick Drop|Brick Link|Harry Potter|Star Wars|Black Friday|Cyber Monday|Gift With|New Releases|New Inventory|Featured Sets|Latest Releases|Marvel Rivals|Land Shark)$/i.test(text.slice(v.start,v.end)):true).sort((a,b)=>a.start-b.start);
+}
+(()=>{'use strict';
+const by=id=>document.getElementById(id), button=by('run-review'), panel=by('review-panel'), marked=by('review-marked'), suggestions=by('review-suggestions'), state=by('review-state'), fields={subject:by('subject'),message:by('message')};
+let snapshot=null,applying=false;
+function render(focus){panel.hidden=false;snapshot={subject:fields.subject.value,message:fields.message.value};marked.replaceChildren();suggestions.replaceChildren();let count=0;
+for(const k of ['subject','message']){const label=document.createElement('strong'), p=document.createElement('p');label.textContent=k==='subject'?'Subject':'Message';p.className='message';const txt=snapshot[k];let last=0;
+for(const flag of scanReview(txt,k)){const id='review-item-'+(++count);const raw=txt.slice(flag.start,flag.end),open=document.createElement('button');open.type='button';open.className='review-flag';open.textContent=raw;open.setAttribute('aria-label',raw+': '+flag.label);open.addEventListener('click',()=>by(id).focus());p.append(document.createTextNode(txt.slice(last,flag.start)),open);last=flag.end;
+const item=document.createElement('div'), title=document.createElement('strong'), quote=document.createElement('p');item.id=id;item.tabIndex=-1;item.className='review-item';title.textContent=flag.label;quote.textContent=flag.replacement!==undefined?raw+' → '+flag.replacement:raw;item.append(title,quote);
+if(flag.replacement!==undefined){const ok=document.createElement('button');ok.type='button';ok.textContent='Allow';ok.setAttribute('aria-label','Allow: '+raw+' to '+flag.replacement);ok.addEventListener('click',()=>{if(fields[k].value!==snapshot[k]){render(false);return;}fields[k].setRangeText(flag.replacement,flag.start,flag.end,'preserve');applying=true;try{fields[k].dispatchEvent(new Event('input',{bubbles:true}));}finally{applying=false;}render(false);state.textContent='Edit applied. '+state.textContent;state.tabIndex=-1;state.focus();});item.append(ok);}else{const edit=document.createElement('button');edit.type='button';edit.textContent='Edit in draft';edit.addEventListener('click',()=>{fields[k].focus();fields[k].setSelectionRange(flag.start,flag.end);});item.append(edit);}suggestions.append(item);}
+p.append(document.createTextNode(txt.slice(last)||(!txt?'Nothing entered yet.':'')));marked.append(label,p);}
+state.textContent=count?count+' item'+(count===1?'':'s')+' to review. Nothing was changed automatically.':'No issues flagged. Give your final draft one more read.';
+if(focus)by('review-title').focus();}
+button.addEventListener('click',()=>render(true));
+for(const field of Object.values(fields))field.addEventListener('input',()=>{if(!applying&&!panel.hidden){marked.replaceChildren();suggestions.replaceChildren();state.textContent='Draft changed. Press Preview & Review again.';}});
+})();
+</script>
 </body>
 </html>
+
 
