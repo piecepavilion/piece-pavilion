@@ -1,31 +1,125 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Site Tracker Coming Soon Edition</title>
-<style>body{margin:0;background:#f5f6f9;color:#251d20;font:16px/1.45 system-ui,sans-serif}main{max-width:660px;margin:auto;padding:20px 16px}h1{margin:0;font-size:1.6rem}label{font-weight:750}textarea{box-sizing:border-box;width:100%;margin:6px 0;padding:10px;border:1px solid #8c7e81;border-radius:9px;font:inherit;resize:vertical}button{font:inherit;padding:8px 13px;border-radius:8px;min-height:42px;border:1px solid #a73c46;cursor:pointer}button[type=submit]{background:#a01929;color:#fff}a{color:#971327}.small{font-size:.86rem}</style>
-<main><h1>Site Tracker Coming Soon Edition</h1><p>Add a short note under the <a href="/blog/coming-soon/" target="_blank" rel="noopener">Coming Soon</a> heading. Leave the box empty and save to remove the note.</p>
-<form id="message-form"><label for="message">Public calendar message</label><textarea id="message" rows="5" maxlength="480" disabled></textarea><div class="small" id="counter">0 / 480</div><p><button type="submit" id="save" disabled>Save message</button> <button type="button" id="reload">Reload</button></p></form>
-<p id="status" role="status"></p></main>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Site Tracker Releases</title>
+<style>
+body{margin:0;background:#f5f6f9;color:#251d20;font:16px/1.45 system-ui,sans-serif}main{max-width:660px;margin:auto;padding:20px 16px}h1{margin:0;font-size:1.6rem}label,legend{font-weight:750}textarea,.pick input{box-sizing:border-box;width:100%;margin:6px 0;padding:10px;border:1px solid #8c7e81;border-radius:9px;font:inherit}textarea{resize:vertical}button{font:inherit;padding:8px 13px;border-radius:8px;min-height:42px;border:1px solid #a73c46;cursor:pointer}button[type=submit]{background:#a01929;color:#fff}button:disabled{opacity:.6;cursor:default}a{color:#971327}.small{font-size:.86rem}.pick{display:grid;grid-template-columns:minmax(90px,132px) minmax(0,1fr);gap:4px 10px;align-items:center;padding:5px 0}.pick label{grid-column:1/-1}.pick input{margin:0}.pick-preview{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere;font-size:.83rem}.pick-preview img{flex:none;width:40px;height:40px;object-fit:contain;background:white;border-radius:5px}.pick input[aria-invalid=true]{border-color:#b6202d}fieldset{margin:14px 0 0;border:1px solid #c9bfc3;border-radius:9px;padding:8px 10px}legend{padding:0 4px}.hint{margin:0 0 6px;color:#584a50}.action-bar{display:flex;flex-wrap:wrap;gap:7px}
+</style>
+<main>
+  <h1>Site Tracker Releases</h1>
+  <p>Show a note and up to five set previews near the top of the public <a href="/blog/coming-soon/" target="_blank" rel="noopener">New Releases</a> page. Photos and names come from the calendar. This doesn’t change Featured Sets or other blog pages.</p>
+  <form id="message-form">
+    <label for="message">Public calendar message (optional)</label>
+    <textarea id="message" rows="4" maxlength="480" aria-describedby="counter" disabled></textarea>
+    <div class="small" id="counter">0 / 480</div>
+    <fieldset id="picks" disabled>
+      <legend>Set previews (optional)</legend>
+      <p class="small hint" id="set-hint">Enter up to five different set numbers from New Releases. Leave a box blank to remove a set.</p>
+      <datalist id="set-options"></datalist>
+      <div id="pick-list"></div>
+    </fieldset>
+    <p class="action-bar"><button type="submit" id="save" disabled>Save to New Releases</button> <button type="button" id="reload">Reload</button></p>
+  </form>
+  <p id="status" role="status"></p>
+</main>
 <script>
 (() => {
-const by=id=>document.getElementById(id), input=by("message"), save=by("save"),reload=by("reload"),status=by("status");
-let version;
-const count=()=>by("counter").textContent=input.value.length+" / 480";
-const lock=value=>{input.disabled=save.disabled=value;};
+const by=id=>document.getElementById(id);
+const input=by("message"), save=by("save"), reload=by("reload"), status=by("status"), picks=by("picks");
+const draftRows=[], catalog=new Map();
+const previewTrailer=/(?:^|\n\n)\[Preview set IDs: (#\d{4,8}(?:-\d{1,3})?(?:, #\d{4,8}(?:-\d{1,3})?){0,4})\]$/;
+const decode=raw=>{
+ const value=typeof raw==="string"?raw:"", footer=value.match(previewTrailer);
+ return footer?{note:value.slice(0,footer.index),ids:[...new Set(footer[1].split(", ").map(s=>s.slice(1)))]}:{note:value,ids:[]};
+};
+const encode=(note,ids)=>{
+ const meta=ids.length?"[Preview set IDs: "+ids.map(id=>"#"+id).join(", ")+"]":"";
+ return [note.trim(),meta].filter(Boolean).join("\n\n");
+};
+const photoAllowed=src=>typeof src==="string"&&/^https:\/\/(?:www\.lego\.com\/cdn\/|assets\.lego\.com\/)[a-z0-9/_.%?&=,+~-]+$/i.test(src);
+const dayBits=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(({type,value})=>[type,value]));
+const cutoff=new Date(Date.parse(dayBits.year+"-"+dayBits.month+"-"+dayBits.day)-5*86400000).toISOString().slice(0,10);
+let version, busy=false;
+for(let i=1;i<=5;i++){
+ const row=document.createElement("div"), label=document.createElement("label"), choice=document.createElement("input"), preview=document.createElement("span");
+ row.className="pick"; label.textContent="Set "+i; label.htmlFor="pick-"+i;
+ choice.type="text"; choice.id=label.htmlFor; choice.setAttribute("list","set-options"); choice.setAttribute("aria-describedby","set-hint"); choice.inputMode="numeric";choice.maxLength=13;
+ choice.autocomplete="off";choice.placeholder="Set number";preview.className="pick-preview";
+ row.append(label,choice,preview);by("pick-list").append(row);
+ draftRows.push({choice,preview});
+ choice.addEventListener("input",refresh);
+}
+function find(value){return catalog.get(value)||(/-1$/.test(value)?catalog.get(value.slice(0,-2)):catalog.get(value+"-1"));}
+function parsed(){
+ const ids=[], errors=[];
+ for(const row of draftRows){
+  const id=row.choice.value.trim().replace(/^#/,""), item=id&&find(id);
+  const retained=id&&!item&&id===row.original;
+  const registered=item?item.number:retained?id:"";
+  let error="";
+  if(id&&!registered)error="No set with a photo is available for this number.";
+  if(registered&&ids.includes(registered))error="Choose a different set number.";
+  if(registered&&!error)ids.push(registered);
+  if(error)errors.push({error,choice:row.choice});
+  row.choice.setAttribute("aria-invalid",String(Boolean(error)));
+  row.preview.replaceChildren();
+  if(item&&!error){
+   const img=document.createElement("img");img.alt="";img.src=item.image;img.loading="lazy";
+   img.addEventListener("error",()=>img.remove(),{once:true});
+   row.preview.append(img,item.title+" · #"+item.number);
+  }else if(error)row.preview.textContent=error;
+  else if(retained)row.preview.textContent="Saved set is not currently on New Releases.";
+ }
+ return {ids,errors};
+}
+function refresh(){
+ const {ids,errors}=parsed(), room=480-encode("",ids).length-(ids.length?2:0);
+ const used=input.value.trim().length;
+ by("counter").textContent=(room===480?"Message: ":"Message space with these previews: ")+used+" / "+room+(used>room?" (shorten the note or remove a preview)":"");
+ return {ids,errors,payload:encode(input.value,ids)};
+}
+function lock(value){ busy=value;input.disabled=save.disabled=picks.disabled=reload.disabled=value; }
 async function request(body){
  const res=await fetch("/employees/api/blog/releases",body?{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)}:{cache:"no-store",headers:{Accept:"application/json"}});
  if(!res.headers.get("Content-Type")?.includes("application/json"))throw Error("Staff sign-in or calendar service unavailable.");
- const data=await res.json(); if(!res.ok)throw Error(data.error||"Calendar did not save.");
+ const data=await res.json();if(!res.ok)throw Error(data.error||"Calendar did not save.");
  return data;
+}
+function show(data){
+ if(!Number.isSafeInteger(data.version)||!Array.isArray(data.items))throw Error("Calendar data is unavailable.");
+ version=data.version;
+ catalog.clear();
+ const options=by("set-options");options.replaceChildren();
+ const visible=data.items.filter(i=>i&&(i.kind==="set"||i.kind==null)&&typeof i.number==="string"&&/^\d{4,8}(?:-\d{1,3})?$/.test(i.number)&&photoAllowed(i.image)&&(!i.date||i.date>=cutoff));
+ for(const item of visible.sort((a,b)=>a.title.localeCompare(b.title))){
+  catalog.set(item.number,item);
+  const option=document.createElement("option");option.value=item.number;option.label=item.title;options.append(option);
+ }
+ const {note,ids}=decode(data.message);input.value=note;
+ draftRows.forEach((row,i)=>{row.choice.value=row.original=ids[i]||"";});
+ refresh();
 }
 async function load(){
  lock(true);status.textContent="Loading…";
- try{const data=await request();version=data.version;input.value=data.message||"";count();status.textContent=input.value?"Current note loaded.":"No message is showing.";lock(false);}
- catch(e){status.textContent=e.message;}
+ try{
+  const data=await request();show(data);lock(false);
+  status.textContent=data.message?"Current note and previews loaded.":"No note or previews are showing.";
+ }catch(e){status.textContent=e.message;reload.disabled=false;}
 }
-input.addEventListener("input",count);reload.addEventListener("click",load);
+input.addEventListener("input",refresh);reload.addEventListener("click",load);
 by("message-form").addEventListener("submit",async e=>{
- e.preventDefault();if(save.disabled)return;lock(true);
- try{const data=await request({action:"message",version,message:input.value});version=data.version;input.value=data.message;count();status.textContent=input.value?"Message saved to Coming Soon.":"Public message removed.";}
+ e.preventDefault();if(busy||!Number.isSafeInteger(version))return;
+ const {errors,payload}=refresh();
+ if(errors.length){status.textContent=errors[0].error;errors[0].choice.focus();return;}
+ if(previewTrailer.test(input.value.trim())){status.textContent="Use the set number boxes rather than a Preview set IDs line in your note.";input.focus();return;}
+ if(payload.length>480){status.textContent="Shorten your note or remove a preview before saving.";input.focus();return;}
+ lock(true);status.textContent="Saving…";
+ try{const data=await request({action:"message",version,message:payload});show(data);status.textContent=payload?"Saved to New Releases.":"Public note and previews removed.";}
  catch(err){status.textContent=err.message;}finally{lock(false);}
 });
 load();
 })();
-</script></html>
+</script>
+</html>
