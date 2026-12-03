@@ -81,6 +81,24 @@
       if(coverOnly){
         const feature=data.feature;
         if(feature?.kind==='hidden') return;
+        const roundup=global.PPFeatured?.roundupNumbers(feature)||[];
+        if(roundup.length){
+          const items=await global.PPFeatured.releaseSets(false);
+          const picked=roundup.map(number=>items.find(item=>item.number===number)).filter(Boolean);
+          if(!picked.length)return;
+          global.PPFeatured.renderReleaseRoundup(root,picked,feature.summary);
+          const card={...feature.card};
+          delete card.coverImage;
+          global.PPFeatured.applyCard(root,'new-releases',card);
+          return;
+        }
+        if(global.PPFeatured?.releaseNumber(feature)){
+          const set=(await global.PPFeatured.releaseSets(false)).find(item=>item.id===feature.id);
+          if(!set)return;
+          global.PPFeatured.renderRelease(root,feature.summary ? {...set,summary:feature.summary} : set);
+          global.PPFeatured.applyCard(root,'new-set',feature.card);
+          return;
+        }
         if(feature?.kind==='blog'){
           const post=(await global.PPFeatured.blogs()).find(item=>item.id===feature.id);
           if(!post) return;
@@ -108,4 +126,3 @@
   global.PPMagazine = {empty,esc,safeImage,render,renderPages,mount};
   if (typeof document !== 'undefined') document.querySelectorAll('[data-pp-magazine]').forEach(mount);
 })(typeof window !== 'undefined' ? window : globalThis);
-

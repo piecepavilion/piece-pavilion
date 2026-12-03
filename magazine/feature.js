@@ -24,6 +24,71 @@
     if(!items.size) throw new Error('No published blog posts are available.');
     return [...items.values()];
   }
+  // Wire format keeps the existing feature API and its revision checks unchanged.
+  const releaseSetId=/^pp-release-set-([0-9]{3,8})$/;
+  function releaseNumber(state) { return state?.kind==='blog' ? releaseSetId.exec(state.id||'')?.[1] || '' : ''; }
+  const roundupId=/^pp-release-roundup-([0-9]{3,8}(?:-[0-9]{3,8}){0,2})$/;
+  function roundupNumbers(state){
+    const parts=state?.kind==='blog'?roundupId.exec(state.id||'')?.[1]?.split('-')||[]:[];
+    return new Set(parts).size===parts.length?parts:[];
+  }
+  function roundupKey(ids){
+    if(!ids.length||ids.length>3||new Set(ids).size!==ids.length||ids.some(id=>!/^\d{3,8}$/.test(id)))return '';
+    return 'pp-release-roundup-'+ids.join('-');
+  }
+  function renderReleaseRoundup(root,items,summary){
+    renderBlog(root,{title:'New Releases',href:'/blog/coming-soon/',summary:summary||'A closer look at upcoming LEGO sets.'});
+    root.querySelector('.pp-magazine-masthead b').textContent='NEW RELEASES';
+    root.querySelector('.pp-magazine-kicker').textContent='UPCOMING LEGO SETS';
+    root.querySelector('.pp-feature-link').textContent='See all new releases →';
+    const lead=root.querySelector('.pp-magazine-lead'), gallery=make('div','pp-new-releases-gallery');
+    gallery.setAttribute('aria-label','Featured LEGO sets');
+    gallery.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:.55rem;min-width:0';
+    for(const item of items){
+      const link=make('a','pp-new-releases-item');
+      const img=make('img');
+      link.href=item.href;link.style.cssText='display:grid;align-content:start;gap:.25rem;color:inherit;text-align:center;text-decoration:none;background:#fff;border:1px solid #e4d8cd;border-radius:8px;padding:.35rem;min-width:0';
+      img.src=item.image;img.alt=item.title;img.loading='lazy';img.style.cssText='width:100%;aspect-ratio:4/3;object-fit:contain';
+      img.addEventListener('error',()=>img.remove(),{once:true});link.append(img,make('span','',item.title));gallery.append(link);
+    }
+    lead.classList.add('has-image');
+    lead.append(gallery);
+  }
+  async function releaseSets(upcomingOnly=true){
+    const res=await fetch('/api/blog-hearts/releases',{cache:'no-store',credentials:'omit'});
+    if(!res.ok)throw new Error('New Releases could not be loaded.');
+    const data=await res.json();
+    if(!Array.isArray(data?.items))throw new Error('New Releases could not be loaded.');
+    const now=new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
+    const safeUrl=(v,image)=>{
+      try{
+        const u=new URL(v);
+        if(u.protocol!=='https:'||u.port||u.username||u.password)return '';
+        if(image && u.hostname==='www.lego.com' && u.pathname.startsWith('/cdn/cs/'))return u.href;
+        if(image && u.hostname==='assets.lego.com')return u.href;
+        if(!image && u.hostname==='www.lego.com' && u.pathname.startsWith('/en-us/product/'))return u.href;
+      }catch{}
+      return '';
+    };
+    const entries=new Map();
+    for(const i of data.items){
+      if(i?.kind==='gwp'||typeof i?.number!=='string'||!/^\d{3,8}$/.test(i.number)||typeof i.title!=='string'||
+         !i.title.trim()||typeof i.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(i.date)||(upcomingOnly&&i.date<now))continue;
+      const image=safeUrl(i.image,true), href=safeUrl(i.official,false);
+      if(!image||!href)continue;
+      const summary='LEGO set #'+i.number+' · U.S. release '+new Date(i.date+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+      entries.set(i.number,{id:'pp-release-set-'+i.number,number:i.number,title:i.title.trim().slice(0,240),date:i.date,image,href,summary});
+    }
+    return [...entries.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title));
+  }
+  function renderRelease(root,item) {
+    renderBlog(root,item);
+    root.querySelector('.pp-magazine-masthead b').textContent='NEW RELEASES';
+    root.querySelector('.pp-magazine-kicker').textContent='FEATURED LEGO SET';
+    root.querySelector('.pp-feature-link').textContent='View set on LEGO.com →';
+    const image=root.querySelector('.pp-magazine-photo img');
+    if(image){image.alt=item.title;image.style.objectFit='contain';}
+  }
   function renderBlog(root,post) {
     const story=make('article','pp-magazine');
     const top=make('div','pp-magazine-masthead','PIECE PAVILION');
@@ -55,7 +120,7 @@
   function cardElements(root,kind,ensure) {
     const mast=root.querySelector('.pp-magazine-masthead'),head=root.querySelector('.pp-magazine-heading');
     if(!mast || !head) return {};
-    if(kind==='blog' && !mast.querySelector('span')){
+    if((kind==='blog'||kind==='new-set'||kind==='new-releases') && !mast.querySelector('span')){
       const label=make('span','',mast.firstChild?.nodeValue || '');
       if(mast.firstChild?.nodeType===3) mast.firstChild.replaceWith(label); else mast.prepend(label);
     }
@@ -116,5 +181,5 @@
     if(!Object.hasOwn(card,'linkText') && kind==='newsroom' && slots.linkText)slots.linkText.remove();
     applyCover(root,card);
   }
-  global.PPFeatured={blogs,renderBlog,caption,cardFields,cardElements,applyCard,applyCover};
+  global.PPFeatured={blogs,renderBlog,caption,cardFields,cardElements,applyCard,applyCover,releaseNumber,releaseSets,renderRelease,roundupNumbers,roundupKey,renderReleaseRoundup};
 })(window);
