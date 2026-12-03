@@ -63,8 +63,12 @@
 .set-quiz form,.set-quiz-result{margin:0;padding:0 12px 12px}
 .set-quiz-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:9px;margin:9px 0 11px}
 .set-quiz-fields label{display:grid;gap:3px;min-width:0;font-size:.83rem;font-weight:750;align-content:end}
-.set-quiz-fields select{width:100%;min-width:0;min-height:44px;font-size:16px;border:1px solid #b89189;border-radius:8px;background:#fff;color:#2e231e;padding:6px}
+.set-quiz-fields .quiz-write{margin-top:5px}.set-quiz-fields select,.set-quiz-fields input{width:100%;min-width:0;min-height:44px;font-size:16px;border:1px solid #b89189;border-radius:8px;background:#fff;color:#2e231e;padding:6px}
 .set-quiz-result{padding-top:10px;border-top:1px solid #e4d8cd;overflow-wrap:anywhere}.set-quiz-result h3{margin:0;color:#67232a}
+.quiz-pages{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.quiz-count{font-size:.8rem;font-weight:750;color:#5c5148}
+.set-quiz-result .photo{display:block;width:min(100%,300px);height:auto;aspect-ratio:1/1;object-fit:contain;background:#fff;border:1px solid #e4d8cd;border-radius:10px;margin:8px 0}
+.set-quiz-result .placeholder{display:grid;place-items:center;padding:12px}
 .quiz-retailers{list-style:none;margin:8px 0 0;padding:0;display:flex;gap:6px;flex-wrap:wrap}.quiz-retailers a{min-height:44px;padding:4px 8px;display:inline-flex;align-items:center;color:#841c27;background:#fff;border:1px solid #e4d8cd;border-radius:7px;font-size:.81rem;font-weight:700}
 .set-quiz>summary:focus-visible,.set-quiz-result:focus-visible,.quiz-retailers a:focus-visible{outline:3px solid #b61d2b;outline-offset:2px}
 .wish-search-list{margin-top:6px}
@@ -98,7 +102,7 @@
       <details class="set-quiz" id="set-quiz">
         <summary>Find My LEGO Set</summary>
         <form id="set-quiz-form">
-          <p>Answer 10 questions to find your best match from this release calendar.</p>
+          <p>For each question, choose an answer or write your own. A write-in takes priority. Your answers stay in this browser while you take the quiz.</p>
           <div id="set-quiz-fields" class="set-quiz-fields"></div>
           <button type="submit" class="wish-btn">Find my set</button>
           <button type="reset" class="wish-btn">Start over</button>
@@ -308,13 +312,13 @@ const quizQuestions=[
   ["theme","Which LEGO theme sounds most fun?",[["any","Surprise me"],["vehicles","Cars, racing or Technic"],["fantasy","Fantasy, heroes or big-screen worlds"],["gaming","Gaming"],["nature","Nature or animals"],["city","City life or everyday scenes"]]],
   ["budget","What’s your budget?",[["any","No set budget"],["25","Up to $25"],["50","Up to $50"],["100","Up to $100"],["200","Up to $200"]]],
   ["size","How big a build do you want?",[["any","Any size"],["small","A mini build (under 200 pieces)"],["medium","A mid-size build (200–599 pieces)"],["large","A big build (600+ pieces)"]]],
-  ["goal","What will you do with it most?",[["any","A little of everything"],["play","Play and tell stories"],["display","Put it on display"],["collect","Collect a favorite character or model"]]],
+  ["goal","Do you want a set to play with, display, or collect?",[["any","A little of everything"],["play","Play and tell stories"],["display","Put it on display"],["collect","Collect a favorite character or model"]]],
   ["experience","How much LEGO building experience do you have?",[["any","No preference"],["new","I’m just getting started"],["regular","I build sometimes"],["expert","I want a challenge"]]],
   ["for","Who’s the set for?",[["any","No preference"],["kid","A kid"],["family","A family building together"],["teen","A teen"],["adult","An adult collector"]]],
-  ["subject","What would you most like to build?",[["any","Surprise me"],["ride","A vehicle"],["scene","A building or a scene"],["character","A character or figure"],["animal","An animal or plant"],["machine","A machine or robot"]]],
+  ["subject","What should your LEGO set be about?",[["any","Surprise me"],["ride","A vehicle"],["scene","A building or a scene"],["character","A character or figure"],["animal","An animal or plant"],["machine","A machine or robot"]]],
   ["world","Do you want a familiar franchise or an original LEGO theme?",[["any","Either is great"],["licensed","A familiar franchise"],["original","An original LEGO theme"]]],
   ["when","When do you want to get it?",[["any","Any release date"],["soon","The earliest release date"],["future","Something upcoming I can plan for"]]],
-  ["priority","If two sets fit, what matters most?",[["balanced","Best overall match"],["price","Lower price"],["theme","A closer theme match"],["large","More pieces"]]]
+  ["priority","What matters most when picking your set?",[["balanced","Best overall match"],["price","Lower price"],["theme","A closer theme match"],["large","More pieces"]]]
 ];
 const quizThemes={
   vehicles:/^(speed champions|technic|f1|formula 1)/i,
@@ -331,19 +335,51 @@ const quizSubjects={
   machine:/\b(mech|machine|robot|droid|crane|excavator|loader|harvester|tractor|technic|transforming)\b/i
 };
 const quizLicensed=/star wars|disney|harry potter|marvel|batman|lord of the rings|^dc$|dune|wicked|jurassic|minecraft|fortnite|super mario|animal crossing|pok[eé]mon|sonic|zelda|one piece|dreamworks|gabby|formula 1|speed champions/i;
-function quizRank(catalog,prefs,today){
+const writeRules={
+  theme:{vehicles:/\b(car|cars|racing|race|technic|vehicles?|f1)\b/,fantasy:/\b(fantasy|heroes|marvel|disney|wizard|harry potter|star wars|ninjago)\b/,gaming:/\b(game|games|gaming|minecraft|fortnite|mario|pok[eé]mon)\b/,nature:/\b(nature|plants?|flowers?|animals?|botanicals|wildlife)\b/,city:/\b(city|everyday|town)\b/},
+  size:{small:/\b(small|mini|tiny|quick)\b/,medium:/\b(medium|mid size|midsize)\b/,large:/\b(big|large|huge|massive)\b/},
+  goal:{play:/\b(play|stories|story|playable|playset)\b/,display:/\b(display|shelf|decoration|decor|desk|showcase)\b/,collect:/\b(collect|collector|collection|collectible)\b/},
+  experience:{new:/\b(beginner|new|first|easy|learning|novice)\b/,regular:/\b(regular|sometimes|intermediate|occasional)\b/,expert:/\b(expert|hard|challenge|challenging|advanced|experienced)\b/},
+  for:{kid:/\b(kids?|child|daughter|son|niece|nephew)\b/,family:/\b(family|together|group)\b/,teen:/\b(teens?|teenager)\b/,adult:/\b(adult|collector|grown up|myself)\b/},
+  subject:{ride:/\b(vehicles?|cars?|truck|plane|train|spaceship|boat|bike)\b/,scene:/\b(scene|buildings?|houses?|castle|street|town|city)\b/,character:/\b(characters?|figures?|minifigures?|hero|villain)\b/,animal:/\b(animals?|flowers?|plants?|dogs?|cats?|penguins?|birds?)\b/,machine:/\b(machines?|robots?|mechs?|cranes?|droids?)\b/},
+  world:{original:/\b(original|unlicensed|no franchise|made up|not licensed)\b/,licensed:/\b(licensed|franchise|movie|book|video game|familiar)\b/},
+  when:{soon:/\b(soon|earliest|asap|now|today|immediately)\b/,future:/\b(future|upcoming|later|wait|plan|preorder)\b/},
+  priority:{price:/\b(cheap|cheapest|budget|price|lower cost|affordable|less expensive)\b/,theme:/\b(theme|franchise|subject|character)\b/,large:/\b(pieces|largest|biggest|more parts)\b/}
+};
+const normalizeQuizText=s=>s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z\d]+/g," ").trim();
+const quizStop=new Set("want like set lego with about something build would really very for the and but not from need have that look give one fun gift please theme show shelf display".split(" "));
+function interpretWriteIn(key,input){
+  const plain=normalizeQuizText(input);
+  if(key==="budget"){
+    if(/\b(no limit|no budget|any price|unlimited|does not matter)\b/.test(plain))return "any";
+    const amounts=[...input.matchAll(/(?:\$\s*)?(\d[\d,]*(?:\.\d{1,2})?)/g)].map(m=>Number(m[1].replace(/,/g,""))).filter(n=>Number.isFinite(n)&&n>=0&&n<=50000);
+    if(amounts.length)return String(Math.max(...amounts));
+  }
+  return Object.entries(writeRules[key]||{}).find(([,pattern])=>pattern.test(plain))?.[0]||"";
+}
+function writeInMatches(queries,item){
+  const hay=normalizeQuizText(item.title+" "+item.theme+" "+item.number);
+  const available=new Set(hay.split(" "));
+  return queries.reduce((points,q)=>{
+    const phrase=q.join(" ");
+    if((" "+hay+" ").includes(" "+phrase+" "))return points+Math.min(15,6+q.length*3);
+    return points+Math.min(6,q.filter(x=>available.has(x)||available.has(x+"s")||(x.endsWith("s")&&available.has(x.slice(0,-1)))).length*2);
+  },0);
+}
+function quizRanked(catalog,prefs,today){
   const clean=catalog.filter(i=>i&&i.kind!=="gwp"&&typeof i.number==="string"&&/^\d{3,10}$/.test(i.number)&&typeof i.title==="string"&&typeof i.theme==="string"&&releaseWishRow(i));
   const knownPrice=i=>Number.isSafeInteger(i.price)&&i.price>=0;
-  const limit=prefs.budget==="any"?0:Number(prefs.budget)*100;
-  const eligible=limit?clean.filter(i=>knownPrice(i)&&i.price<=limit):clean;
-  if(!eligible.length)return null;
+  const limit=prefs.budget==="any"?null:Math.round(Number(prefs.budget)*100);
+  const eligible=Number.isFinite(limit)?clean.filter(i=>knownPrice(i)&&i.price<=limit):clean;
+  if(!eligible.length)return [];
   const themeMatch=i=>Boolean(quizThemes[prefs.theme]?.test(i.theme)||(prefs.theme==="nature"&&quizSubjects.animal.test(i.title)));
   const piece=i=>Number.isSafeInteger(i.pieces)&&i.pieces>0?i.pieces:0;
   const availability=i=>!i.date?null:Math.round((Date.parse(i.date)-Date.parse(today))/86400000);
   return eligible.map(i=>{
     const p=piece(i), category=themeMatch(i), named=quizSubjects[prefs.subject]?.test(i.title+" "+i.theme), days=availability(i);
     const display=/botanicals|architecture|art|icons|brickheadz/.test(i.theme.toLowerCase())||/\b(display|wall art|collection|helmet|flowers?|poster)\b/i.test(i.title), character=quizSubjects.character.test(i.title)||/brickheadz|minifigures/i.test(i.theme);
-    let points=category?(prefs.priority==="theme"?16:10):0;
+    const written=writeInMatches(prefs.queries||[],i);
+    let points=(category?(prefs.priority==="theme"?16:10):0)+written;
     if(named)points+=7;
     if(p&&({small:p<200,medium:p>=200&&p<600,large:p>=600})[prefs.size])points+=6;
     if(({play:!display&&/city|friends|ninjago|minecraft|creator|super mario|fortnite|marvel/i.test(i.theme),display,collect:character})[prefs.goal])points+=5;
@@ -352,11 +388,12 @@ function quizRank(catalog,prefs,today){
     if((prefs.world==="licensed"&&quizLicensed.test(i.theme+" "+i.title))||(prefs.world==="original"&&!quizLicensed.test(i.theme+" "+i.title)))points+=4;
     if(Number.isFinite(days)&&prefs.when==="soon")points+=days<=0?12:Math.max(0,10-Math.ceil(days/7));
     if(Number.isFinite(days)&&prefs.when==="future"&&days>0)points+=5;
-    return {item:i,points,category,named,days};
+    return {item:i,points,category,named,days,written};
   }).sort((a,b)=>b.points-a.points||
     (prefs.priority==="price"?(knownPrice(a.item)?a.item.price:Infinity)-(knownPrice(b.item)?b.item.price:Infinity):0)||
     (prefs.priority==="large"?piece(b.item)-piece(a.item):0)||
-    ((a.item.date||"9999").localeCompare(b.item.date||"9999"))||a.item.number.localeCompare(b.item.number))[0];
+    ((a.item.date||"9999").localeCompare(b.item.date||"9999"))||a.item.number.localeCompare(b.item.number))
+    .filter((candidate,index,sorted)=>sorted.findIndex(r=>r.item.number===candidate.item.number)===index).slice(0,10);
 }
 function quizRetailers(item){
   const number=String(item.number), query=encodeURIComponent("LEGO "+number);
@@ -373,35 +410,63 @@ function quizRetailers(item){
 function initQuiz(){
   const form=document.getElementById("set-quiz-form"), output=document.getElementById("set-quiz-result"), fields=document.getElementById("set-quiz-fields");
   for(const [key,question,choices] of quizQuestions){
-    const label=el("label"), sel=el("select");
-    label.append(el("span",String(fields.children.length+1)+". "+question));
+    const box=el("div"), label=el("label"), sel=el("select"), name=el("span",String(fields.children.length+1)+". "+question);
+    name.id="quiz-label-"+key;
+    label.append(name);
     sel.name=key;
-    sel.required=true;
     const placeholder=el("option","Choose an answer");placeholder.value="";placeholder.disabled=true;placeholder.defaultSelected=true;placeholder.selected=true;
     sel.append(placeholder);
     for(const [value,title] of choices){const option=el("option",title);option.value=value;sel.append(option);}
-    label.append(sel);fields.append(label);
+    label.append(sel);
+    const writeLabel=el("label"), caption=el("span","Write in your answer"), input=el("input");
+    caption.id="quiz-write-label-"+key;
+    writeLabel.className="quiz-write";
+    input.type="text";input.name=key+"-write";input.maxLength=100;
+    input.setAttribute("aria-labelledby",name.id+" "+caption.id);
+    const sync=()=>{
+      sel.required=!input.value.trim();
+      sel.setCustomValidity("");
+      input.setCustomValidity("");
+    };
+    input.addEventListener("input",sync);
+    sel.addEventListener("change",sync);
+    sync();writeLabel.append(caption,input);box.append(label,writeLabel);fields.append(box);
   }
   function showResult(message){
     output.replaceChildren(el("h3",message));
     output.hidden=false;
     output.focus();
   }
-  form.addEventListener("submit",event=>{
-    event.preventDefault();
-    const values=Object.fromEntries(quizQuestions.map(([key])=>[key,form.elements.namedItem(key).value]));
-    if(!items){showResult("The release calendar is still loading. Try again in a moment.");return;}
-    const result=quizRank(items,values,first);
-    if(!result){showResult("No sets on this calendar fit that budget. Try a higher limit.");return;}
-    const {item,category,named}=result;
-    showResult("Your best match: "+item.title);
+  let matches=[], activeIndex=0, latestAnswers=null;
+  function showAnswers(){
+    output.hidden=true;output.replaceChildren();form.hidden=false;
+    fields.querySelector("select")?.focus();
+  }
+  function renderMatch(focus){
+    if(!matches.length||!latestAnswers)return;
+    const {item,category,named,written}=matches[activeIndex];
+    output.replaceChildren(el("h3",(activeIndex===0?"Your best match: ":"Match "+(activeIndex+1)+": ")+item.title));
+    output.hidden=false;
+    form.hidden=true;
+    const controls=el("div",null,"quiz-pages"), prev=el("button","Back","wish-btn"), next=el("button","Next","wish-btn"), redo=el("button","Redo quiz","wish-btn");
+    prev.type=next.type=redo.type="button";
+    prev.disabled=activeIndex===0;next.disabled=activeIndex===matches.length-1;
+    const count=el("span",(activeIndex+1)+" of "+matches.length,"quiz-count");
+    count.setAttribute("aria-live","polite");
+    prev.addEventListener("click",()=>{if(activeIndex>0){activeIndex--;renderMatch(true);}});
+    next.addEventListener("click",()=>{if(activeIndex+1<matches.length){activeIndex++;renderMatch(true);}});
+    redo.addEventListener("click",showAnswers);
+    controls.append(prev,count,next,redo);output.append(controls);
+    const photo=releasePhoto(item,false);
+    if(photo.tagName==="IMG")photo.alt=item.title+" LEGO set";
+    output.append(photo);
     const details=[item.theme,"#"+item.number];
     if(Number.isSafeInteger(item.pieces)&&item.pieces>0)details.push(item.pieces.toLocaleString("en-US")+" pieces");
     if(Number.isSafeInteger(item.price)&&item.price>=0)details.push(priceFmt.format(item.price/100)+" LEGO list price");
-    if(/^\d{4}-\d{2}-\d{2}$/.test(item.date||"")&&Number.isFinite(Date.parse(item.date)))details.push("U.S. release: "+showDate(item.date));
+    if(isoReleaseDate(item.date))details.push("U.S. release: "+showDate(item.date));
     output.append(el("p",details.join(" · ")));
-    const why=[category?"your theme choice":"",named?"what you want to build":"",values.budget!=="any"?"your budget":""].filter(Boolean);
-    output.append(el("p",why.length?"Why it fits: It matches "+new Intl.ListFormat("en-US",{type:"conjunction"}).format(why)+".":"The closest overall match to your answers from the sets on this calendar."));
+    const why=[category?"your theme choice":"",named?"what you want to build":"",latestAnswers.budget!=="any"?"your budget":"",written?"keywords from your write-in answers":""].filter(Boolean);
+    output.append(el("p",why.length?"Why it fits: It matches "+new Intl.ListFormat("en-US",{type:"conjunction"}).format(why)+".":"One of the closest matches to your answers from the sets on this calendar."));
     const add=addWishButton(releaseWishRow(item));
     if(add)output.append(add);
     output.append(el("p","Compare LEGO set #"+item.number+" at these sites. Search links don’t confirm price or stock."));
@@ -411,8 +476,38 @@ function initQuiz(){
       link.href=href;link.target="_blank";link.rel="noopener noreferrer";li.append(link);links.append(li);
     }
     output.append(links);
+    if(focus)output.focus();
+  }
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const values={queries:[]};
+    for(const [key] of quizQuestions){
+      const selected=form.elements.namedItem(key), input=form.elements.namedItem(key+"-write"), write=input.value.trim();
+      if(!selected.value&&!write){
+        selected.setCustomValidity("Choose an answer or write your own.");
+        selected.reportValidity();return;
+      }
+      const interpreted=write?interpretWriteIn(key,write):"";
+      if(key==="budget"&&write&&!interpreted&&!selected.value){
+        input.setCustomValidity("Enter a dollar amount or write ‘no budget’.");
+        input.reportValidity();
+        return;
+      }
+      values[key]=interpreted||(write&&key!=="budget"?key==="priority"?"balanced":"any":selected.value||"any");
+      if(write&&key!=="budget"&&key!=="when"){
+        const words=[...new Set(normalizeQuizText(write).split(" ").filter(w=>w.length>2&&!quizStop.has(w)))].slice(0,9);
+        if(words.length)values.queries.push(words);
+      }
+    }
+    if(!items){showResult("The release calendar is still loading. Try again in a moment.");return;}
+    matches=quizRanked(items,values,first);activeIndex=0;latestAnswers=values;
+    if(!matches.length){showResult("No sets on this calendar fit that budget. Try a higher limit.");return;}
+    renderMatch(true);
   });
-  form.addEventListener("reset",()=>{output.hidden=true;output.replaceChildren();fields.querySelector("select")?.focus();});
+  form.addEventListener("reset",()=>{output.hidden=true;output.replaceChildren();Promise.resolve().then(()=>{
+    for(const control of form.querySelectorAll("select,input")){control.setCustomValidity("");if(control.tagName==="SELECT")control.required=true;}
+    fields.querySelector("select")?.focus();
+  });});
 }
 function pastedRow(input) {
   const lego=wishLink(input);
