@@ -21,6 +21,19 @@
     @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse .nav-release-new { animation:none; } }
   </style>
   <script src="/blog/coming-soon/releases-nav.js?v=20261203-10min" defer></script>
+  <style id="pp-home-nav-fit">
+    @media (min-width:1281px) {
+      .site-header .header-inner { max-width:1440px; padding-inline:clamp(12px,1.5vw,24px); gap:clamp(9px,1vw,16px); }
+      .site-header .header-nav { gap:clamp(8px,.83vw,13px); margin-left:0; }
+      .site-header .header-actions { gap:clamp(6px,.65vw,11px); }
+      .site-header .viewer-badge { padding-inline:10px; }
+    }
+    @media (min-width:1081px) and (max-width:1280px) {
+      .site-header .header-nav,.site-header .header-rating { display:none; }
+      .site-header .header-burger { display:inline-grid; place-items:center; min-width:44px; min-height:44px; }
+    }
+  </style>
+
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
