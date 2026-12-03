@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coming Soon: LEGO Release Calendar | Piece Pavilion</title>
+<title>New Releases: LEGO Release Calendar | Piece Pavilion</title>
 <meta name="description" content="Browse upcoming U.S. LEGO set releases by date, theme, or set number. See official prices and LEGO Insiders early access.">
 <link rel="canonical" href="https://piecepavilion.com/blog/coming-soon/">
 <link rel="icon" href="/favicon.svg">
@@ -82,7 +82,7 @@
 <body>
 <header><div class="wrap"><a class="brand" href="/"><span class="brick" aria-hidden="true"></span>Piece Pavilion</a><a href="/blog/">Back to Blog</a></div></header>
 <main class="wrap">
-<p class="eyebrow">U.S. LEGO release calendar</p><h1>Coming Soon</h1>
+<p class="eyebrow">U.S. LEGO release calendar</p><h1>New Releases</h1>
 <p class="sub">Upcoming sets, release dates, and the prices LEGO lists in the U.S.</p>
 <p class="message" id="calendar-message" hidden></p>
 <details class="wish" id="wl-panel" hidden>
@@ -677,7 +677,7 @@ function releaseCalendar(item,stamp=new Date()){
     "UID:lego-us-"+id+"@piecepavilion.com","DTSTAMP:"+stamp.toISOString().replace(/[-:]|\.\d+/g,""),
     "DTSTART;VALUE=DATE:"+day,"DTEND;VALUE=DATE:"+nextDate,
     "SUMMARY:"+icsText("LEGO release: "+item.title+" (#"+id+")"),
-    "DESCRIPTION:"+icsText("U.S. release date from Piece Pavilion's Coming Soon calendar. Dates can change."),
+    "DESCRIPTION:"+icsText("U.S. release date from Piece Pavilion's New Releases calendar. Dates can change."),
     ...(official?["URL:"+official]:[]),"TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR"];
   return {filename:"lego-"+id+"-release.ics",contents:lines.map(icsFold).join("\r\n")+"\r\n"};
 }
