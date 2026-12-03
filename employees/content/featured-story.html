@@ -50,9 +50,9 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
 #story-preview textarea.pp-magazine-dek::placeholder{color:#6f6256}
 
 </style>
-<script defer src="/magazine/feature.js?v=20261127-wholecard"></script>
-<script defer src="/magazine/magazine.js?v=20261127-wholecard"></script>
-<script defer src="./featured-story-editor.js?v=20261127-phonecover"></script>
+<script defer src="/magazine/feature.js?v=20261202-new-releases"></script>
+<script defer src="/magazine/magazine.js?v=20261202-new-releases"></script>
+<script defer src="./featured-story-editor.js?v=20261202-new-releases"></script>
 </head>
 <body>
 <main><section>
@@ -66,10 +66,21 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
 <option value="hidden">Nothing (hide this spot)</option>
 <option value="blog">Blog post</option>
 <option value="newsroom">Newsroom article</option>
+<option value="new-set">New Sets</option>
+<option value="new-releases">New Releases</option>
 </select>
 <div id="details" hidden>
+<div id="story-picker">
 <label for="story">Choose a story</label>
 <select id="story"></select>
+</div>
+<fieldset id="release-roundup" hidden>
+<legend style="font-weight:800;padding-top:10px">New Releases Display</legend>
+<small>Pick one to three sets for the homepage featured banner. You can edit the text in the preview. This does not change the scrolling announcement strip.</small>
+<label for="release-1">Release 1</label><select id="release-1"></select>
+<label for="release-2">Release 2 (optional)</label><select id="release-2"></select>
+<label for="release-3">Release 3 (optional)</label><select id="release-3"></select>
+</fieldset>
 <div class="card-preview" id="preview-block" hidden>
   <div class="preview-toolbar">
     <strong>Homepage preview</strong>

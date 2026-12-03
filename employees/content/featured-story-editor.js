@@ -2,9 +2,25 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const endpoint = '/employees/api/magazine/feature';
-  const lists = {blog:[],newsroom:[]};
-  const selection = {blog:'',newsroom:''};
+  const lists = {blog:[],newsroom:[],'new-set':[]};
+  const selection = {blog:'',newsroom:'','new-set':''};
   const summaries = new Map(), cards = new Map(), previousCovers = new Map();
+  const roundupSelects=[1,2,3].map(n=>$('release-'+n));
+  let roundupSelection=[];
+  function roundupPicks(){
+    const numbers=roundupSelects.map(field=>field.value).filter(Boolean);
+    return numbers.map(number=>lists['new-set'].find(item=>item.number===number)).filter(Boolean);
+  }
+  function storyId(kind){
+    return kind==='new-releases'?PPFeatured.roundupKey(roundupPicks().map(item=>item.number)):$('story').value;
+  }
+  function featuredKind(value){
+    return PPFeatured.roundupNumbers(value).length?'new-releases':PPFeatured.releaseNumber(value)?'new-set':value.kind;
+  }
+  function chosenStory(kind,id){
+    if(kind==='new-releases')return id?{title:'New Releases',picks:roundupPicks()}:null;
+    return lists[kind]?.find(item=>item.id===id);
+  }
   let state, busy=false, loaded=false, failures=[];
   function status(message,error=false){
     $('status').dataset.error=String(error);
@@ -18,7 +34,7 @@
   }
   function canPublish(){
     const kind=$('kind').value;
-    $('publish').disabled=!loaded||busy||(kind!=='hidden'&&!lists[kind]?.some(item=>item.id===$('story').value));
+    $('publish').disabled=!loaded||busy||(kind!=='hidden'&&!chosenStory(kind,storyId(kind)));
     $('fields').disabled=!loaded||busy;
     $('reload').disabled=busy;
   }
@@ -31,8 +47,8 @@
     $('cover-status').textContent=message;
   }
   function refreshSummary(){
-    const kind=$('kind').value, id=$('story').value;
-    const chosen=lists[kind]?.find(item=>item.id===id);
+    const kind=$('kind').value, id=storyId(kind);
+    const chosen=chosenStory(kind,id);
     const root=$('story-preview');
     root.replaceChildren();
     $('preview-block').hidden=!chosen;
@@ -41,15 +57,18 @@
     if(!cards.has(key)) cards.set(key,{});
     const card=cards.get(key);
     if(kind==='blog') PPFeatured.renderBlog(root,chosen);
+    else if(kind==='new-set') PPFeatured.renderRelease(root,chosen);
+    else if(kind==='new-releases') PPFeatured.renderReleaseRoundup(root,chosen.picks);
     else{
       root.setAttribute('data-pp-magazine','preview');
       PPMagazine.render(root,chosen,false);
       root.removeAttribute('data-pp-magazine');
     }
     const originalImageCaption=root.querySelector('.pp-magazine-lead figcaption')?.textContent.trim()||'';
-    PPFeatured.applyCover(root,card);
+    if(kind!=='new-releases')PPFeatured.applyCover(root,card);
     const slots=PPFeatured.cardElements(root,kind,true);
     for(const link of root.querySelectorAll('a')) link.removeAttribute('href');
+    $('summary-help').textContent=kind==='new-releases'?'Tap the outlined words to edit them. The selected set pictures appear beside the text.':'Tap the outlined words to edit them. Replace or undo a cover under the image.';
     function fieldFor(k, original){
       const [label,limit]=PPFeatured.cardFields[k];
       const field=document.createElement(k==='summary'||k==='headline'?'textarea':'input');
@@ -90,6 +109,10 @@
       const field=fieldFor(k,original);
       if(k==='summary')el.replaceWith(field);
       else el.replaceChildren(field);
+    }
+    if(kind==='new-releases'){
+      for(const id of ['summary','card-headline']) if($(id))resizeText($(id));
+      return;
     }
     const lead=root.querySelector('.pp-magazine-lead');
     const imageArea=lead.querySelector('figure')||document.createElement('figure');
@@ -150,8 +173,16 @@
     const kind=$('kind').value;
     $('details').hidden=kind==='hidden';
     const story=$('story'); story.replaceChildren();
-    if(kind!=='hidden'){
-      story.add(new Option('Choose a published story',''));
+    $('story-picker').hidden=kind==='new-releases';
+    $('release-roundup').hidden=kind!=='new-releases';
+    if(kind==='new-releases')for(let i=0;i<roundupSelects.length;i++){
+      const field=roundupSelects[i];field.replaceChildren(new Option(i?'No additional release':'Choose a LEGO set',''));
+      for(const item of lists['new-set'])field.add(new Option(item.title+' (#'+item.number+')',item.number));
+      field.value=roundupSelection[i]||'';
+    }
+    else if(kind!=='hidden'){
+      document.querySelector('label[for="story"]').textContent=kind==='new-set'?'Choose a LEGO set':'Choose a story';
+      story.add(new Option(kind==='new-set'?'Choose a set from New Releases':'Choose a published story',''));
       for(const item of lists[kind]) story.add(new Option(item.title,item.id));
       story.value=selection[kind]||'';
       if(!story.value) story.selectedIndex=0;
@@ -161,7 +192,8 @@
     canPublish();
   }
   function showLive(){
-    const title=lists[state.kind]?.find(item=>item.id===state.id)?.title;
+    const kind=featuredKind(state);
+    const title=kind==='new-releases'?'New Releases':lists[kind]?.find(item=>item.id===state.id)?.title;
     $('live').textContent=state.kind==='hidden'?'Live: this spot is hidden.'
       :state.kind==='default'?'Live: the current Newsroom setting still controls this spot until you publish a choice.'
       :title?'Live: '+title:'Saved story is currently unavailable in the public list.';
@@ -169,25 +201,41 @@
   async function load(){
     busy=true;canPublish();status('Loading settings and published stories…');
     try{
-      const [settings,blog,news]=await Promise.allSettled([json(endpoint),PPFeatured.blogs(),json('/magazine/pages.json')]);
+      const [settings,blog,news,releases]=await Promise.allSettled([json(endpoint),PPFeatured.blogs(),json('/magazine/pages.json'),PPFeatured.releaseSets()]);
       if(settings.status!=='fulfilled') throw settings.reason;
       state=settings.value;
       summaries.clear();cards.clear();previousCovers.clear();
-      if(state.card) cards.set(state.kind+':'+state.id,{...state.card});
-      if(state.summary) summaries.set(state.kind+':'+state.id,state.summary);
+      const liveKind=featuredKind(state);
+      if(state.card) cards.set(liveKind+':'+state.id,{...state.card});
+      if(state.summary) summaries.set(liveKind+':'+state.id,state.summary);
       lists.blog=blog.status==='fulfilled'?blog.value:[];
       const newsValue=news.status==='fulfilled'?news.value:null;
       lists.newsroom=Array.isArray(newsValue?.pages)?newsValue.pages.filter(page=>typeof page.id==='string'&&typeof page.title==='string'&&page.title.trim()):[];
-      failures=[...(blog.status==='rejected'?['blog']:[]),...(!newsValue?['Newsroom']:[])];
-      selection.blog=state.kind==='blog'?state.id:'';
+      failures=[...(blog.status==='rejected'?['blog']:[]),...(!newsValue?['Newsroom']:[]),...(releases.status==='rejected'?['New Releases']:[])];
+      lists['new-set']=releases.status==='fulfilled'?releases.value:[];
+      selection['new-set']=liveKind==='new-set'?state.id:'';
+      roundupSelection=PPFeatured.roundupNumbers(state);
+      const keep=[...roundupSelection,...(selection['new-set']?[PPFeatured.releaseNumber(state)]:[])];
+      const missing=keep.filter(number=>!lists['new-set'].some(item=>item.number===number));
+      if(missing.length){
+        try{lists['new-set'].push(...(await PPFeatured.releaseSets(false)).filter(item=>missing.includes(item.number)));}catch{}
+      }
+      selection.blog=liveKind==='blog'?state.id:'';
       selection.newsroom=state.kind==='newsroom'?state.id:(state.kind==='default'?newsValue?.layout?.homepageId||'':'');
-      $('kind').value=state.kind==='default'?'newsroom':state.kind;
+      $('kind').value=liveKind==='default'?'newsroom':liveKind;
       loaded=true;showLive();refresh();
       status(failures.length?'Could not load '+failures.join(' and ')+' choices. You can still hide the spot or use a loaded list.': '',!!failures.length);
     }catch(error){loaded=false;$('live').textContent='Live setting could not be loaded.';status(error.message,true);}
     finally{busy=false;canPublish();}
   }
   $('kind').addEventListener('change',refresh);
+  roundupSelects.forEach(field=>field.addEventListener('change',()=>{
+    if(field.value&&roundupSelects.some(other=>other!==field&&other.value===field.value)){
+      field.value='';status('Choose a different set in each slot.',true);
+    }else status('');
+    roundupSelection=roundupSelects.map(field=>field.value);
+    refreshSummary();canPublish();
+  }));
   $('story').addEventListener('change',()=>{selection[$('kind').value]=$('story').value;setCoverStatus('');refreshSummary();canPublish();});
   window.addEventListener('resize',()=>{for(const id of ['summary','card-headline'])if($(id))resizeText($(id));});
   $('reload').addEventListener('click',load);
@@ -195,7 +243,8 @@
     event.preventDefault();
     if($('publish').disabled) return;
     const kind=$('kind').value;
-    const change={kind,id:kind==='hidden'?'':$('story').value,caption:state.caption||'',summary:kind==='hidden'?'':(summaries.get(kind+':'+$('story').value)||''),card:kind==='hidden'?{}:(cards.get(kind+':'+$('story').value)||{}),updatedAt:state.updatedAt};
+    const id=kind==='hidden'?'':storyId(kind);
+    const change={kind:kind==='new-set'||kind==='new-releases'?'blog':kind,id,caption:state.caption||'',summary:kind==='hidden'?'':(summaries.get(kind+':'+id)||''),card:kind==='hidden'?{}:(cards.get(kind+':'+id)||{}),updatedAt:state.updatedAt};
     busy=true;canPublish();status('Publishing…');
     try{
       const saved=await json(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)});
