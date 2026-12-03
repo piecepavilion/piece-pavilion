@@ -51,6 +51,25 @@
   .newsroom-tab:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
   .newsroom-panel { flex:1; min-height:0; }
   .newsroom-panel[hidden] { display:none; }
+  .all-pane.active { display:flex; flex-direction:column; overflow:hidden; }
+  .live-preview-bar { flex:none; background:#fff; border-bottom:1px solid var(--line); padding:12px 18px; }
+  .live-preview-bar h2 { font-size:1.05rem; margin:0 0 4px; }
+  .live-preview-bar p { color:#4b5563; font-size:.83rem; line-height:1.35; margin:0 0 8px; }
+  .live-preview-controls { display:flex; align-items:end; flex-wrap:wrap; gap:8px 12px; }
+  .live-preview-controls label { display:grid; gap:4px; font-weight:800; font-size:.79rem; min-width:0; }
+  .live-preview-controls label:first-child { flex:1 1 240px; max-width:390px; }
+  .live-preview-controls select, .live-preview-controls button, .live-preview-controls a {
+    min-height:44px; display:inline-flex; align-items:center; padding:6px 9px; border:1px solid #aab2c0;
+    border-radius:8px; background:#fff; color:var(--ink); font:700 16px system-ui; text-decoration:none; }
+  .live-preview-controls select, .live-preview-controls a { max-width:100%; }
+  .live-preview-controls button, .live-preview-controls a { cursor:pointer; font-size:.82rem; }
+  .live-preview-controls a { color:var(--blue); border-color:var(--blue); }
+  .live-preview-controls :focus-visible, .live-preview-viewport:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .live-preview-status { min-height:1.2em; color:#4b5563; margin:7px 0 0 !important; }
+  .live-preview-viewport { flex:1; min-height:0; overflow:auto; background:#ebedf1; padding:8px 0 0; }
+  #live-preview-frame { width:var(--live-width, 390px); height:100%; max-width:none; min-height:100%;
+    box-shadow:0 0 0 1px #cbd1dc; background:#fff; margin:0 auto; }
+  @media(max-width:650px) { .live-preview-bar { padding:8px 10px; } .live-preview-controls { gap:5px; } }
 </style>
 <style id="pp-touch-layout">
 .mobile-editor{display:none}
@@ -82,6 +101,7 @@
   <select id="editor-picker" aria-label="Choose editor"></select>
 </div>
 <div class="tabs" role="tablist" aria-label="Content editors">
+  <button class="tab" id="tab-all" role="tab" type="button" data-pane="all" aria-selected="false" aria-controls="pane-all"><span class="ico" aria-hidden="true">&#144064;</span> All</button>
   <button class="tab" id="tab-newsroom" role="tab" data-pane="newsroom" aria-selected="false" aria-controls="pane-newsroom"><span class="ico" aria-hidden="true">&#128240;</span> Newsroom</button>
   <button class="tab active" role="tab" data-pane="featured" aria-selected="true">
     <span class="ico">&#11088;</span> Featured items
@@ -91,6 +111,58 @@
   <button class="tab" role="tab" data-pane="coming-soon" aria-selected="false"><span class="ico" aria-hidden="true">&#128197;</span> New Releases</button>
 </div>
 <div class="panes">
+  <section class="pane all-pane" id="pane-all" role="tabpanel" aria-labelledby="tab-all">
+    <header class="live-preview-bar">
+      <h2>Live Preview</h2>
+      <p>See what visitors see now. Unpublished changes won’t appear here, and hidden placements may not be visible.</p>
+      <div class="live-preview-controls">
+        <label>Public placement
+          <select id="live-preview-location">
+            <optgroup label="Homepage">
+              <option value="/">Homepage and navigation</option>
+              <option value="/#site-header">Scrolling banner / Banner Display</option>
+              <option value="/#hero">Homepage hero</option>
+              <option value="/#hero-carousel">Hero featured products</option>
+              <option value="/#homepage-breaking-news">Breaking News</option>
+              <option value="/#homepage-countdown">Countdown</option>
+              <option value="/#newest">Just Added</option>
+              <option value="/#featured">Featured From Our Store</option>
+              <option value="/#homepage-featured-story">Featured Story / New Releases Display</option>
+              <option value="/#blog">Latest blog posts on homepage</option>
+            </optgroup>
+            <optgroup label="Newsroom">
+              <option value="/spotlight/">Newsroom articles</option>
+              <option value="/spotlight/#root">Newsroom slideshow</option>
+            </optgroup>
+            <optgroup label="Blog">
+              <option value="/blog/">Public blog and blog index</option>
+              <option value="/blog/#top-posts">Most-viewed posts</option>
+            </optgroup>
+            <optgroup label="New Releases">
+              <option value="/blog/coming-soon/">New Releases and announcement</option>
+              <option value="/blog/coming-soon/#features">Featured sets</option>
+              <option value="/blog/coming-soon/#gift-results">Gifts with purchase</option>
+              <option value="/blog/coming-soon/#results">Release list and store stickers</option>
+              <option value="/blog/coming-soon/#wl-panel">Wish list and set finder</option>
+            </optgroup>
+          </select>
+        </label>
+        <label>Preview size
+          <select id="live-preview-size">
+            <option value="390">Phone (390 px)</option>
+            <option value="768">iPad (768 px)</option>
+            <option value="1440">Desktop (1440 px)</option>
+          </select>
+        </label>
+        <button type="button" id="live-preview-refresh">Refresh preview</button>
+        <a id="live-preview-open" href="/" target="_blank" rel="noopener">Open public page ↗</a>
+      </div>
+      <p id="live-preview-status" class="live-preview-status" role="status">Swipe sideways if the selected viewport is wider than your screen.</p>
+    </header>
+    <div class="live-preview-viewport" id="live-preview-viewport" tabindex="0" aria-label="Scrollable live preview">
+      <iframe id="live-preview-frame" title="Published Piece Pavilion page preview" data-pp-staff-live-preview="true" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+  </section>
   <section class="pane newsroom-pane" id="pane-newsroom" role="tabpanel" aria-labelledby="tab-newsroom">
     <div class="newsroom-tabs" role="tablist" aria-label="Newsroom editors">
       <button class="newsroom-tab" id="newsroom-spotlight" role="tab" type="button" data-newsroom="spotlight" aria-controls="newsroom-panel-spotlight" aria-selected="false" tabindex="-1">Newsroom slideshow</button>
@@ -117,6 +189,76 @@
   const newsroomRoutes = ['magazine', 'spotlight'];
   let newsroomEditor = 'magazine';
 
+  const previewFrame=document.getElementById('live-preview-frame');
+  const previewTarget=document.getElementById('live-preview-location');
+  const previewSize=document.getElementById('live-preview-size');
+  const previewOpen=document.getElementById('live-preview-open');
+  const previewStatus=document.getElementById('live-preview-status');
+  const previewViewport=document.getElementById('live-preview-viewport');
+  const previewUrls=new Set([...previewTarget.options].map(o=>o.value));
+  let currentPreview='';
+  function jumpInPreview(doc, checkHidden=false) {
+    const anchor=new URL(currentPreview,location.origin).hash.slice(1);
+    if(!anchor){previewFrame.contentWindow.scrollTo(0,0);return;}
+    const placement=doc.getElementById(anchor);
+    if(placement&&!placement.hidden) placement.scrollIntoView?.({block:'start'});
+    else if(checkHidden)previewStatus.textContent='This placement is not visible on the public page right now.';
+  }
+  function loadPreview(force=false) {
+    const target=previewTarget.value;
+    if(!previewUrls.has(target)||(!force&&target===currentPreview))return;
+    currentPreview=target;
+    previewOpen.href=target;
+    previewFrame.title='Live preview: '+previewTarget.selectedOptions[0].textContent;
+    const source=new URL(target,location.origin);
+    if(!force&&previewFrame.src){
+      const doc=previewFrame.contentDocument;
+      if(doc&&new URL(doc.URL).pathname===source.pathname){
+        previewStatus.textContent='Swipe sideways if the selected viewport is wider than your screen.';
+        jumpInPreview(doc,true);
+        return;
+      }
+    }
+    previewStatus.textContent='Loading public placement…';
+    if(force)source.searchParams.set('_preview',Date.now().toString(36));
+    previewFrame.src=source.href;
+  }
+  previewTarget.addEventListener('change',()=>loadPreview());
+  previewSize.addEventListener('change',()=>{
+    const size=Number(previewSize.value);
+    if(![390,768,1440].includes(size))return;
+    previewFrame.style.setProperty('--live-width',size+'px');
+    previewViewport.scrollLeft=0;
+  });
+  document.getElementById('live-preview-refresh').addEventListener('click',()=>loadPreview(true));
+  previewFrame.addEventListener('load',()=>{
+    if(!currentPreview)return;
+    try {
+      const doc=previewFrame.contentDocument;
+      if(!doc||doc.URL==='about:blank')throw new Error('unavailable');
+      // Read and use public display controls but open other pages outside the preview.
+      doc.addEventListener('click',event=>{
+        const link=event.target.closest?.('a[href]');
+        if(!link)return;
+        const url=new URL(link.href,doc.URL), page=new URL(doc.URL);
+        if(url.origin===page.origin&&url.pathname===page.pathname&&url.hash)return;
+        event.preventDefault();event.stopImmediatePropagation();
+        previewStatus.textContent='To follow site links, use Open public page.';
+      },true);
+      doc.addEventListener('submit',event=>{
+        if(doc.location.pathname==='/blog/coming-soon/'&&['set-quiz-form','wl-form'].includes(event.target.id))return;
+        event.preventDefault();event.stopImmediatePropagation();
+      },true);
+      previewStatus.textContent='Swipe sideways if the selected viewport is wider than your screen.';
+      jumpInPreview(doc);
+      // Dynamic features can become visible just after the public page loads.
+      if(new URL(currentPreview,location.origin).hash)
+        setTimeout(()=>{if(previewFrame.contentDocument===doc)jumpInPreview(doc,true);},550);
+    }catch {
+      previewStatus.textContent='This page could not be embedded. You can open the public page in a new tab.';
+    }
+  });
+
   function selectNewsroom(name) {
     newsroomEditor = name;
     newsroomTabs.forEach(tab => {
@@ -133,6 +275,7 @@
     if (!editorTabs.some(tab => tab.dataset.pane === name)) return;
     picker.value = name;
     if (name === 'newsroom') selectNewsroom(isNewsroomEditor ? route : newsroomEditor);
+    if (name === 'all') loadPreview();
     editorTabs.forEach(t => {
       const on = t.dataset.pane === name;
       t.classList.toggle('active', on);
