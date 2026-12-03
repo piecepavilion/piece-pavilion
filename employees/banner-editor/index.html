@@ -145,7 +145,16 @@
 </head>
 <body>
 <style>body.embed > header.topbar { display:none; } body.embed { padding-bottom:80px; }</style>
-<script>if (new URLSearchParams(location.search).get('embed')==='1') document.body.classList.add('embed');</script>
+<style>
+  body.reorder-mode .wrap > .section, body.reorder-mode .wrap > .intro { display:none; }
+  .reorder-hint[hidden] { display:none; }
+  .reorder-hint { margin:0 0 12px; font-size:.9rem; }
+  body.reorder-mode .preview-item { cursor:grab; min-width:0; max-width:100%; }
+  body.reorder-mode .preview-item .row { overflow-wrap:anywhere; white-space:normal; }
+  body.reorder-mode .preview-item .arrows button { min-width:44px; min-height:44px; }
+  body.reorder-mode .preview-item.drop-target { outline:2px solid #ffd365; }
+</style>
+<script>const params=new URLSearchParams(location.search);if(params.get('embed')==='1')document.body.classList.add('embed');if(params.get('mode')==='reorder')document.body.classList.add('reorder-mode');</script>
 <header class="topbar">
   <img src="/logo-white.png" alt="" onerror="this.style.display='none'" />
   <div><span class="crumb">Staff /</span><h1 style="display:inline;">Banner Editor &mdash; Site Tracker 2.0</h1></div>
@@ -157,6 +166,7 @@
     <p>Everything the banner shows &mdash; the scrolling announcements, the Latest Blog chip, the Just Added products &mdash; all controlled here. Saves hit a Cloudflare KV, which the live site reads on every page load. Your Google Sheet is still the fallback, so nothing breaks if KV is down.</p>
   </div>
 
+  <p class="reorder-hint" id="reorder-hint" hidden>Drag an item or use its arrows. Your changes stay in this preview until you save. The scrolling banner uses the same order wherever it appears on the site.</p>
   <div class="preview-strip">
     <div class="label">Live preview &mdash; what the banner will say</div>
     <div class="preview-track" id="preview-track">Loading current config&hellip;</div>
@@ -307,6 +317,22 @@
     $('announcements').querySelectorAll('[data-visibility-idx]').forEach(updateVisibilityButton);
   }
 
+  const reorderOnly=document.body.classList.contains('reorder-mode');
+  if(reorderOnly){
+    document.getElementById('reorder-hint').hidden=false;
+    document.getElementById('save-btn').textContent='Save banner order';
+  }
+  function moveTo(key,target) {
+    if(!loaded||busy||key===target)return;
+    ensureOrder();
+    const positions=state.order.map((k,i)=>itemForKey(k)?i:-1).filter(i=>i>=0);
+    const active=positions.map(i=>state.order[i]);
+    const from=active.indexOf(key),to=active.indexOf(target);
+    if(from<0||to<0)return;
+    active.splice(from,1);active.splice(to,0,key);
+    positions.forEach((position,index)=>{state.order[position]=active[index];});
+    refreshPreview();markDirty();
+  }
   function itemForKey(key) {
     if (key === 'blog') {
       if (!state.show_latest_blog) return null;
@@ -345,20 +371,32 @@
     }
     const sep = '<span class="preview-sep">•</span>';
     track.innerHTML = visible.map((it, i) => `
-      <span class="preview-item">
+      <span class="preview-item" data-item-key="${it.key}" ${reorderOnly?'draggable="true"':''}>
         <span class="row"><span class="preview-pill ${it.pillClass}">${it.pill}</span><span>${it.text}</span></span>
         <span class="arrows">
-          <button data-key="${it.key}" data-dir="left"  ${i === 0 ? 'disabled' : ''} title="Move left">&#9664;</button>
-          <button data-key="${it.key}" data-dir="right" ${i === visible.length - 1 ? 'disabled' : ''} title="Move right">&#9654;</button>
+          <button data-key="${it.key}" data-dir="left"  ${i === 0 ? 'disabled' : ''} title="Move left" aria-label="Move item ${i+1} left">&#9664;</button>
+          <button data-key="${it.key}" data-dir="right" ${i === visible.length - 1 ? 'disabled' : ''} title="Move right" aria-label="Move item ${i+1} right">&#9654;</button>
         </span>
       </span>
     `).join(sep);
     track.querySelectorAll('.arrows button').forEach(b => {
-      b.addEventListener('click', () => moveItem(b.dataset.key, b.dataset.dir));
+      b.addEventListener('click', () => {
+        moveItem(b.dataset.key,b.dataset.dir);
+        const buttons=[...track.querySelectorAll('.arrows button')].filter(n=>n.dataset.key===b.dataset.key&&!n.disabled);
+        (buttons.find(n=>n.dataset.dir===b.dataset.dir)||buttons[0])?.focus();
+      });
     });
+    if(reorderOnly)for(const card of track.querySelectorAll('[data-item-key]')){
+      card.addEventListener('dragstart',e=>{if(!loaded||busy){e.preventDefault();return;}e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',card.dataset.itemKey);});
+      card.addEventListener('dragover',e=>{e.preventDefault();card.classList.add('drop-target');});
+      card.addEventListener('dragleave',()=>card.classList.remove('drop-target'));
+      card.addEventListener('dragend',()=>track.querySelectorAll('.drop-target').forEach(n=>n.classList.remove('drop-target')));
+      card.addEventListener('drop',e=>{e.preventDefault();card.classList.remove('drop-target');moveTo(e.dataTransfer.getData('text/plain'),card.dataset.itemKey);});
+    }
   }
 
   function moveItem(key, dir) {
+    if(reorderOnly&&(!loaded||busy))return;
     ensureOrder();
     // Swap with the nearest OTHER visible item in that direction (skip
     // disabled rows, so a left/right arrow behaves intuitively even when
@@ -457,11 +495,21 @@
     if (!loaded || busy) return;
     busy = true;
     refreshVisibilityButtons();
-    const submitted = JSON.parse(JSON.stringify(state));
+    let submitted = JSON.parse(JSON.stringify(state));
     $('refresh-btn').disabled = true;
     $('save-btn').disabled = true;
     $('save-status').textContent = 'Saving…'; $('save-status').className = 'status';
     try {
+      if(reorderOnly){
+        const fresh=await fetch('/employees/api/banner/get?v='+Date.now(),{cache:'no-store'});
+        if(!fresh.ok)throw new Error('could not check the current banner order');
+        const live=await fresh.json(), previous=JSON.parse(savedState);
+        const settings=['enabled','scroll_speed','show_latest_blog','show_just_added','just_added_count','announcements','order'];
+        if(settings.some(k=>JSON.stringify(live[k])!==JSON.stringify(previous[k])))
+          throw new Error('the banner changed in another editor. Reload before reordering');
+        // Save only a new order over the latest complete config; preserve every announcement and toggle.
+        submitted={...live,order:submitted.order};
+      }
       const r = await fetch('/employees/api/banner/save', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify(submitted),
@@ -485,8 +533,9 @@
       const expectedMsgs = submitted.announcements.map(a => a.visible === false ? '' : a.message).join('|');
       if (liveMsgs !== expectedMsgs) throw new Error('round-trip mismatch');
       if (submitted.announcements.some((a, i) => (live.announcements[i].visible !== false) !== (a.visible !== false))) throw new Error('visibility verification mismatch');
+      if(JSON.stringify(live.order)!==JSON.stringify(submitted.order))throw new Error('banner order could not be verified');
       if (cleanSpeed(live.scroll_speed) !== submitted.scroll_speed) throw new Error('speed verification mismatch — reload to check');
-      savedState = JSON.stringify(submitted);
+      savedState = JSON.stringify(state);
       busy = false;
       markDirty();
       showToast('Saved — hard-refresh homepage to see it live');
@@ -515,4 +564,3 @@
 </script>
 </body>
 </html>
-
