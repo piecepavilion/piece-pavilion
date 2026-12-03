@@ -16,10 +16,11 @@
 
   <style>
     a.nav-new-releases { white-space: nowrap; }
-    a.nav-new-releases.new-release-pulse .nav-release-new { color:#f2bd00; font-weight:900; text-shadow:0 0 1px #513300,0 1px #513300; animation:navBlogBlink 2.6s ease-in-out infinite; }
+    a.nav-new-releases.new-release-pulse .nav-release-new { color:#916704; animation:navReleaseSoft 4s ease-in-out infinite; }
+    @keyframes navReleaseSoft { 0%,100% { opacity:1; } 50% { opacity:.76; } }
     @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse .nav-release-new { animation:none; } }
   </style>
-  <script src="/blog/coming-soon/releases-nav.js?v=20261203" defer></script>
+  <script src="/blog/coming-soon/releases-nav.js?v=20261203-10min" defer></script>
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
