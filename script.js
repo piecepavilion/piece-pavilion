@@ -661,7 +661,10 @@ const CART_KEY = 'pp-cart';
 const STORE_URL = 'https://store.bricklink.com/PiecePavilion';
 
 const cartGet = () => {
-  try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch (e) { return []; }
+  try {
+    const items = JSON.parse(localStorage.getItem(CART_KEY));
+    return Array.isArray(items) ? items : [];
+  } catch (e) { return []; }
 };
 const cartSet = (items) => {
   localStorage.setItem(CART_KEY, JSON.stringify(items));
@@ -722,12 +725,13 @@ if (cartRoot) {
       '<div class="cart-row">' +
         '<img src="' + esc(i.img) + '" alt="" loading="lazy" />' +
         '<div class="cart-row-info"><h4>' + esc(i.name) + '</h4>' +
-        '<span class="cart-row-id">' + esc(i.no) + '</span></div>' +
+        '<span class="cart-row-id">' + esc(i.no) + '</span>' +
+        '<button class="cart-save-wish" type="button" data-wish-save="' + idx + '">Save to wishlist</button></div>' +
         '<span class="cart-qty"><button data-q="-1" data-i="' + idx + '" aria-label="Less">&minus;</button>' +
         i.qty +
         '<button data-q="1" data-i="' + idx + '" aria-label="More">+</button></span>' +
         '<span class="cart-row-price">' + money(i.price * i.qty) + '</span>' +
-        '<a class="cart-bl-link" href="' + STORE_URL + '?itemID=' + encodeURIComponent(i.lot) + '" target="_blank" rel="noopener">Add on BrickLink ↗</a>' +
+        '<a class="cart-bl-link" href="' + STORE_URL + '?itemID=' + encodeURIComponent(i.lot) + '" target="_blank" rel="noopener">Open on BrickLink ↗</a>' +
         '<button class="cart-remove" data-rm="' + idx + '" aria-label="Remove">&times;</button>' +
       '</div>').join('');
 
@@ -736,7 +740,7 @@ if (cartRoot) {
       '</span><span class="total">' + money(total) + '</span></div>' +
       '<div class="cart-checkout">' +
         '<h3>Ready to check out?</h3>' +
-        '<p><strong>Click “Add on BrickLink” next to each item.</strong> Each one opens that exact listing in our BrickLink store — one more click there drops it in your BrickLink cart. Then check out once on BrickLink (secure payment, one shipping charge).</p>' +
+        '<p>Open each item on BrickLink. Enter the quantity you want and check available stock before adding it there. Review shipping and the final total before paying on BrickLink.</p>' +
         '<a class="btn-primary" href="' + STORE_URL + '?p=PiecePavilion#/cart" target="_blank" rel="noopener">Open My BrickLink Cart →</a>' +
         '<div class="or-divider">or</div>' +
         '<h3>Not ready yet? We’ll hold everything.</h3>' +
@@ -749,7 +753,13 @@ if (cartRoot) {
   cartRoot.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-rm]');
     const q = e.target.closest('[data-q]');
+    const wish = e.target.closest('[data-wish-save]');
     const items = cartGet();
+    if (wish) {
+      const item = items[Number(wish.dataset.wishSave)];
+      if (item) window.dispatchEvent(new CustomEvent('pp:cart-wish-save', {detail: item}));
+      return;
+    }
     if (rm) {
       items.splice(parseInt(rm.dataset.rm, 10), 1);
       cartSet(items); render(); return;
