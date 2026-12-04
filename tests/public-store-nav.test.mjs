@@ -64,3 +64,15 @@ test('old finder links directly to Database and category shortcuts are visible i
   const types=[...db.matchAll(/<button type="button" data-catalog-type="([^"]*)" aria-pressed=/g)].map(x=>x[1]);
   assert.deepEqual(types,['','SET','MINIFIG','PART','GEAR']);
 });
+test('blog landing, blog template and database share the short menu without modifying blog content',()=>{
+ const routes=['/#shop','/parts/','/blog/','/#sell','/spotlight/','/blog/coming-soon/','/employees/'];
+ for(const file of ['blog/index.html','blog/_template.html','parts/index.html']){
+  const html=text(file);
+  assert.match(html,/<body class="pp-compact-public-menu"/);
+  const mobile=html.split(/<ul class="sidebar-links"[^>]*>/)[1].split('</ul>')[0];
+  const desktop=html.split('<nav class="header-nav">')[1].split('</nav>')[0]
+    .replace(/<div class="nav-dropdown-menu">[\s\S]*?<\/div>/,'');
+  for(const menu of [mobile,desktop])assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),routes,file);
+ }
+ assert.match(text('style.css'),/\.pp-compact-public-menu \.sidebar-links \{[^}]+flex-wrap:nowrap;[^}]+overflow-x:auto;/s);
+});
