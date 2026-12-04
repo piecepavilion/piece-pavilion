@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/cart/wishlist.css?v=20261204" />
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
 </head>
 <body>
@@ -114,31 +115,29 @@
         <p>Checkout happens safely on BrickLink &mdash; here's how it works</p>
       </div>
 
-      <div class="cart-steps">
-        <div class="cart-step">
-          <span class="step-num">1</span>
-          <div>
-            <h4>Build your cart here</h4>
-            <p>Tap <strong>+ Cart</strong> on anything you like around the site.</p>
-          </div>
-        </div>
-        <div class="cart-step">
-          <span class="step-num">2</span>
-          <div>
-            <h4>Add your pieces on BrickLink</h4>
-            <p>Click <strong>Add on BrickLink</strong> next to each item below &mdash; one quick click each puts it in your BrickLink cart.</p>
-          </div>
-        </div>
-        <div class="cart-step">
-          <span class="step-num">3</span>
-          <div>
-            <h4>Check out the entire cart</h4>
-            <p>Pay securely on BrickLink &mdash; one order, one shipping charge.</p>
-          </div>
-        </div>
-      </div>
+      <details id="checkout-guide" class="cart-help">
+        <summary>Learn How to Do It</summary>
+        <ol>
+          <li>Add available Piece Pavilion items to your cart here.</li>
+          <li>Open each cart item on BrickLink. Enter the quantity you want and double-check available stock before adding it to your BrickLink cart.</li>
+          <li>Review the items, shipping, and final total in your BrickLink cart before you pay there. Your wishlist is saved separately and is not part of the order.</li>
+        </ol>
+      </details>
 
       <div id="cart-root"></div>
+
+      <section id="wishlist" class="pp-wishlist" aria-labelledby="wish-heading">
+        <h2 id="wish-heading">Wishlist</h2>
+        <p id="wish-note">Save items for later. Your wishlist is separate from checkout.</p>
+        <ul id="wish-items"></ul>
+        <div class="wish-actions">
+          <button class="btn-secondary" id="wish-share" type="button" hidden>Share wishlist</button>
+          <a class="btn-secondary" id="wish-own" href="/cart/#wishlist" hidden>Back to my wishlist</a>
+          <a id="wish-more" href="/blog/coming-soon/">Find more in New Releases &rarr;</a>
+        </div>
+        <label id="wish-share-fallback" hidden>Copy this wishlist link <input id="wish-share-url" type="text" readonly /></label>
+        <p class="wish-status" id="wish-status" role="status"></p>
+      </section>
     </div>
   </section>
 
@@ -173,7 +172,8 @@
   </footer>
 
   </div><!-- end .main-content -->
-  <script src="/script.js?v=20261108-newsroom-nav"></script>
+  <script src="/script.js?v=20261204-cart-wishlist"></script>
+  <script src="/cart/wishlist.js?v=20261204"></script>
 </body>
 </html>
 
