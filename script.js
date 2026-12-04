@@ -48,14 +48,14 @@ function syncStoreNavigation() {
     }
     const finder = nav.querySelector('a[href="' + finderPath + '"]');
     if (finder) {
-      finder.textContent = 'LEGO Finder';
+      finder.textContent = 'LEGO Database';
     } else {
       const blog = row(nav.querySelector('a[href="/blog/"]'));
-      if (blog && blog.parentNode === nav) nav.insertBefore(make(finderPath, 'LEGO Finder'), blog);
+      if (blog && blog.parentNode === nav) nav.insertBefore(make(finderPath, 'LEGO Database'), blog);
     }
   });
   document.querySelectorAll('nav.footer-links a[href="/parts/"]').forEach(a => {
-    if (/^(?:parts|parts database|lego parts database)$/i.test(a.textContent.trim())) a.textContent = 'LEGO Finder';
+    if (/^(?:parts|parts database|lego parts database)$/i.test(a.textContent.trim())) a.textContent = 'LEGO Database';
   });
 }
 syncStoreNavigation();

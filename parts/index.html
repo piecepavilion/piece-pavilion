@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEGO Finder — Shop Inventory and Parts Guides | Piece Pavilion</title>
+  <title>LEGO Database — Shop Inventory and Parts Guides | Piece Pavilion</title>
   <meta name="description" content="Search sets, minifigures, parts, and gear in Piece Pavilion’s latest store inventory, or browse our parts encyclopedia." />
   <link rel="canonical" href="https://piecepavilion.com/parts/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://piecepavilion.com/parts/" />
-  <meta property="og:title" content="LEGO Finder | Piece Pavilion" />
+  <meta property="og:title" content="LEGO Database | Piece Pavilion" />
   <meta property="og:description" content="Search our latest LEGO inventory and browse the parts encyclopedia." />
   <meta property="og:image" content="https://piecepavilion.com/og/_home.png" />
 
@@ -46,6 +46,7 @@
     .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 10px 0 32px; }
     .inv-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; display: flex; gap: 12px; transition: box-shadow .12s, border-color .12s; }
     .catalog-search-stock-only{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:4px auto 0;width:fit-content;font-weight:800;cursor:pointer}.catalog-search-stock-only input{width:19px;height:19px;accent-color:#f9cb35}.catalog-search-category{margin:16px 0 26px}.catalog-search-category h2{margin:0 0 5px}.catalog-search-category .inv-grid,.catalog-search-reference .inv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));margin:9px 0 12px}.catalog-search-stock-flag{display:inline-block;margin-top:5px;background:#ffe38b;border:1px solid #e2b82e;color:#3c2b00;font-size:.75rem;font-weight:850;border-radius:5px;padding:2px 7px}.catalog-search-more{min-height:44px;background:white;border:1px solid #9b4646;border-radius:8px;color:#7b1e22;font:inherit;font-weight:800;padding:5px 12px;cursor:pointer}.catalog-search-reference{margin:26px 0}.catalog-search-reference .inv-card{align-items:center}.catalog-search-reference .inv-nm{overflow-wrap:anywhere}.parts-search #q{min-width:min(100%,240px)}.parts-search .find-btn{min-height:44px}.catalog-search-stock-only input:focus-visible,.catalog-search-more:focus-visible{outline:3px solid #a85000;outline-offset:2px}
+    .catalog-quick-types{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:12px auto 4px}.catalog-quick-types button{min-height:44px;cursor:pointer;border:1px solid #d7dbe0;border-radius:999px;padding:4px 12px;font:inherit;font-size:.88rem;font-weight:800;background:#fff;color:#14161d}.catalog-quick-types button[aria-pressed="true"]{background:#ffe38b;border-color:#b07900}.catalog-quick-types button:focus-visible{outline:3px solid #a85000;outline-offset:2px}
     .inv-card:hover { box-shadow: 0 6px 22px rgba(20,22,29,.08); border-color: rgba(227,0,11,0.3); }
     .inv-card img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; background: #fff; }
     .inv-nm { font-weight: 800; font-size: 0.9rem; line-height: 1.25; color: var(--ink); }
@@ -106,7 +107,7 @@
     <ul class="sidebar-links">
       <li><a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">Shop Now</a></li>
       <li><a href="/#shop">What We Carry</a></li>
-      <li><a href="/parts/">LEGO Finder</a></li>
+      <li><a href="/parts/">LEGO Database</a></li>
       <li><a href="/lego-minifigures/">LEGO Minifigures</a></li>
       <li><a href="/blog/">Blog</a></li>
       <li><a href="/spotlight/">Newsroom</a></li>
@@ -146,7 +147,7 @@
           </div>
         </div>
         <a href="/#featured">Featured</a>
-        <a href="/parts/">LEGO Finder</a>
+        <a href="/parts/">LEGO Database</a>
         <a href="/#about">About</a>
         <a href="/blog/" id="nav-blog" class="nav-blog" data-fresh-window-hours="6">
           <span class="nav-blog-new">New</span><span>&nbsp;Blog</span>
@@ -182,17 +183,17 @@
   </div>
   </div> <!-- /.sticky-head -->
 
-  <div class="breadcrumbs"><nav><a href="/">Home</a><span class="sep">&rsaquo;</span>LEGO Finder</nav></div>
+  <div class="breadcrumbs"><nav><a href="/">Home</a><span class="sep">&rsaquo;</span>LEGO Database</nav></div>
 
   <article class="blog-article">
 
     <div class="parts-hero">
-      <h1>LEGO Finder</h1>
+      <h1>LEGO Database</h1>
       <p>Find sets, minifigures, parts, and gear by name or item number. Store listings appear first, from our latest inventory snapshot.</p>
       <form class="parts-search" id="pp-search" role="search" onsubmit="return false;">
         <div class="parts-search-row">
-          <input id="q" aria-label="Search LEGO items" type="search" placeholder="Try &ldquo;red 2x4 brick&rdquo;, &ldquo;cheese slope&rdquo;, &ldquo;Hagrid&rdquo; or a part number..." autocomplete="off" autofocus />
-          <select id="type" aria-label="Filter by type">
+          <input id="q" aria-label="Search LEGO items" type="search" placeholder="Try &ldquo;red 2x4 brick&rdquo;, &ldquo;cheese slope&rdquo;, &ldquo;Hagrid&rdquo; or a part number..." autocomplete="off" />
+          <select id="type" aria-label="Filter by type" hidden>
             <option value="">All types</option>
             <option value="SET">Sets</option>
             <option value="MINIFIG">Minifigures</option>
@@ -205,6 +206,13 @@
             <option value="desc">Price: high to low</option>
           </select>
           <button class="find-btn" id="go" type="submit">Search</button>
+        </div>
+        <div id="catalog-quick-types" class="catalog-quick-types" role="group" aria-label="LEGO categories">
+          <button type="button" data-catalog-type="" aria-pressed="true">All</button>
+          <button type="button" data-catalog-type="SET" aria-pressed="false">Sets</button>
+          <button type="button" data-catalog-type="MINIFIG" aria-pressed="false">Minifigures</button>
+          <button type="button" data-catalog-type="PART" aria-pressed="false">Parts</button>
+          <button type="button" data-catalog-type="GEAR" aria-pressed="false">Gear &amp; keychains</button>
         </div>
         <label class="catalog-search-stock-only"><input id="stock-only" type="checkbox"> In stock only</label>
       </form>
@@ -903,7 +911,21 @@
     // debounce typing
     let t;
     qEl.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 180); });
-    typeEl.addEventListener('change', run);
+    const quickTypes = document.getElementById('catalog-quick-types');
+    const syncTypeButtons = () => {
+      if (!quickTypes?.querySelectorAll) return;
+      for (const button of quickTypes.querySelectorAll('button[data-catalog-type]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.catalogType === typeEl.value));
+      }
+    };
+    quickTypes?.addEventListener('click', event => {
+      const button = event.target.closest('button[data-catalog-type]');
+      if (!button || !quickTypes.contains(button)) return;
+      typeEl.value = button.dataset.catalogType;
+      syncTypeButtons();
+      run();
+    });
+    typeEl.addEventListener('change', () => { syncTypeButtons(); run(); });
     sortEl.addEventListener('change', run);
     stockOnlyEl.addEventListener('change', run);
     document.getElementById('go').addEventListener('click', run);
@@ -914,6 +936,7 @@
     if (p.get('q')) qEl.value = p.get('q');
     if (p.get('type') && [...typeEl.options].some(option => option.value === p.get('type'))) typeEl.value = p.get('type');
     if (p.get('stock') === '1') stockOnlyEl.checked = true;
+    syncTypeButtons();
     run();
     const fetchInventory = stock ? stock.load() : fetch('/finder-data.json', { cache: 'no-store' }).then(r => {
       if (!r.ok) throw new Error('Inventory unavailable');

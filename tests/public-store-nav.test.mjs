@@ -36,7 +36,7 @@ for(const isList of [false,true])test('shared menu '+(isList?'mobile':'desktop')
  for(const existing of [true,false]){
   const {pulse,entries}=simulate(isList,existing);
   assert.equal(entries.filter(a=>a.href==='/blog/coming-soon/').length,1);
-  assert.equal(entries.filter(a=>a.href==='/parts/'&&a.textContent==='LEGO Finder').length,1);
+  assert.equal(entries.filter(a=>a.href==='/parts/'&&a.textContent==='LEGO Database').length,1);
   const release=entries.findIndex(a=>a.href==='/blog/coming-soon/');
   assert.ok(release<entries.findIndex(a=>a.href==='/employees/'));
   assert.equal(entries[release-1].href,'/spotlight/');
@@ -56,5 +56,11 @@ test('homepage has exactly the requested menu sequence while sections remain',()
     .replace(/<div class="nav-dropdown-menu">[\s\S]*?<\/div>/,'');
   for(const menu of [drawer,desktop])assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),routes);
   for(const old of ['featured','about'])assert.match(home,new RegExp('id="'+old+'"'));
-  assert.match(text('parts/index.html'),/<h1>LEGO Finder<\/h1>/);
+  assert.match(text('parts/index.html'),/<h1>LEGO Database<\/h1>/);
+});
+test('old finder links directly to Database and category shortcuts are visible in order',()=>{
+  assert.match(text('finder/index.html'),/<a href="\/parts\/"[^>]*>Open the LEGO Database/);
+  const db=text('parts/index.html');
+  const types=[...db.matchAll(/<button type="button" data-catalog-type="([^"]*)" aria-pressed=/g)].map(x=>x[1]);
+  assert.deepEqual(types,['','SET','MINIFIG','PART','GEAR']);
 });
