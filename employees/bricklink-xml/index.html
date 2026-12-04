@@ -175,7 +175,7 @@
     .xml-library-table th{position:sticky;top:0;background:#f1f4f8;white-space:nowrap}
     .xml-library-table tr:nth-child(even){background:#fafbfd}
     #xmlOutputTitle{scroll-margin-top:16px;overflow-wrap:anywhere}
-    #deleteXmlFolder{color:#a11824}
+    #deleteXmlFolder{margin-inline-start:auto;color:#a11824}
     #xmlFolderDialog{position:fixed;margin:auto;max-width:calc(100% - 24px);width:420px;max-height:calc(100% - 24px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:var(--shadow)}
     #xmlFolderDialog::backdrop{background:rgba(21,21,31,.56)}
     #xmlFolderDialog h2{font-size:1.2rem;margin-bottom:6px}
@@ -468,6 +468,7 @@
       <h2 id="xmlOutputTitle" tabindex="-1"><span class="step">2</span> <span id="xmlOutputLabel">BrickLink-ready XML</span></h2>
       <div id="savedFolderView" hidden>
         <p id="savedFolderDate" class="xml-library-note"></p>
+        <p id="savedFolderRecoveryNote" class="msg warn" role="status" hidden></p>
         <div class="xml-library-table" tabindex="0" role="region" aria-label="Saved XML rows">
           <table aria-label="Saved XML preview"><thead><tr>
             <th scope="col">Item ID</th><th scope="col">Color</th><th scope="col">Qty</th>
@@ -846,6 +847,8 @@
     $("#stats").style.display = "none";
     $("#xmlOutputLabel").textContent = "BrickLink-ready XML";
     $("#savedFolderView").hidden = true;
+    $("#savedFolderRecoveryNote").hidden = true;
+    $("#savedFolderRecoveryNote").textContent = "";
     outEl.hidden = false;
     putFolderBtn.hidden = false;
     $("#deleteXmlFolder").hidden = true;
@@ -1063,7 +1066,16 @@
         const title = (originalFile && folderNamed ? f.name : b.name) || f?.name || showFolderDate(b.date);
         return {...b,title};
       });
-      if (openedXmlFolder && !foldersView.some(item=>item.id===openedXmlFolder)) clearXmlOutput();
+      if (openedXmlFolder && !foldersView.some(item=>item.id===openedXmlFolder)){
+        // Another tab or a storage refresh can remove the folder record.
+        // Detach the preview without discarding the XML bytes already open.
+        openedXmlFolder = "";
+        xmlDelete.hidden = true;
+        $("#xmlOutputLabel").textContent += " (open copy)";
+        const note = $("#savedFolderRecoveryNote");
+        note.hidden = false;
+        note.textContent = "This folder is no longer listed in this browser. Copy or download the open XML before closing or clearing it.";
+      }
       const list = $("#xmlFolderList");
       list.replaceChildren();
       foldersView.forEach(item => {
@@ -1166,6 +1178,7 @@
   xmlDelete.addEventListener("click",async () => {
     const item = foldersView.find(f=>f.id===openedXmlFolder);
     if (!item || !confirm('Delete “'+item.title+'” from this browser? This can’t be undone.')) return;
+    if (!confirm('Confirm permanent deletion of “'+item.title+'”?')) return;
     xmlDelete.disabled = true;
     try {
       const db = await openXmlFolderDb();
