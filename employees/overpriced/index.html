@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Overpriced | Piece Pavilion Staff</title>
+  <link rel="stylesheet" href="./style.css?v=20261204-review">
+  <script src="./app.js?v=20261204-review" defer></script>
+</head>
+<body>
+<header><div class="wrap"><a href="/employees/">← Staff</a><span>Business &amp; Analytics</span></div></header>
+<main class="wrap">
+  <h1>Overpriced</h1>
+  <p>Find listings priced well above what matching items actually sold for on BrickLink. Prices stay untouched until you change them yourself.</p>
+  <section class="panel" aria-labelledby="review-heading">
+    <h2 id="review-heading">Check store prices</h2>
+    <label class="confirm-usd"><input type="checkbox" id="confirm-usd"> My BrickLink listing prices are in U.S. dollars.</label>
+    <div class="controls">
+      <label for="category">Category</label>
+      <select id="category">
+        <option value="all">All categories</option><option value="S">Sets</option>
+        <option value="P">Parts</option><option value="M">Minifigures</option>
+        <option value="G">Keychains</option>
+      </select>
+      <button type="button" id="run" disabled>Start price check</button>
+      <button type="button" id="next" disabled>Check next batch</button>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite">Each batch reviews up to 12 distinct item, color and condition matches.</p>
+    <p id="details" class="fine" hidden></p>
+    <details><summary>How an item gets flagged</summary>
+      <p>We use six months of actual BrickLink sales across seller locations, shown in U.S. dollars. This is not a U.S.-only sample. The item number and condition must match, and parts and keychains also match by color. The asking price must be at least 50% above both the regular and quantity-weighted sold averages, and at least $0.25 higher for parts or $2.00 for other items.</p>
+      <p>At least five sales and five units are required. We skip stockroom lots, promotional or tier-priced listings, and sealed, incomplete or unconfirmed set listings. The guide groups sets by condition, not completeness; double-check before using a set’s reference price. An unavailable guide and no qualifying hits are not the same.</p>
+      <p>The higher of the two sold averages is shown as a review starting point, not a prediction or minimum price. Shipping, fees, and your cost are not included.</p>
+    </details>
+  </section>
+  <section aria-labelledby="results-heading">
+    <h2 id="results-heading">Listings to review <span id="result-count"></span></h2>
+    <p id="empty" class="fine">Start a price check to see results.</p>
+    <ul id="results" class="result-list" aria-label="Listings to review"></ul>
+  </section>
+</main>
+</body>
+</html>
