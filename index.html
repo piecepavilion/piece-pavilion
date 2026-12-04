@@ -134,6 +134,7 @@
     .newsletter-form input:disabled,.newsletter-form button:disabled { cursor:not-allowed; }
     .newsletter-form button:disabled { opacity:.62; }
   </style>
+  <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
 </head>
 <body>
 
@@ -1151,18 +1152,16 @@
   </section>
 
   <!-- ===== RELEASES + CONTACT (#contact anchor kept) ===== -->
-  <section class="newsletter section" id="newsletter">
+  <section class="pp-brickdrop" id="newsletter" aria-labelledby="pp-brickdrop-title">
     <span id="contact"></span>
-    <div class="container newsletter-inner">
-      <div class="newsletter-copy">
-        <h2>Never miss a brick drop</h2>
-        <p class="brick-drop-links"><a href="#newest">New Inventory</a>, <a href="#product-finder">Restocks</a>, <a href="/blog/coming-soon/">Newest Releases</a>, early insight on sales, and <a href="/blog/">blog posts</a>.</p>
+    <div class="pp-brickdrop__inner">
+      <div>
+        <h2 id="pp-brickdrop-title">Never miss a brick drop</h2>
+        <p class="pp-brickdrop__links"><a href="/#newest">New Inventory</a>, <a href="/#product-finder">Restocks</a>, <a href="/blog/coming-soon/">Newest Releases</a>, early insight on sales, and <a href="/blog/">Blog posts</a>.</p>
       </div>
-      <div class="newsletter-form" role="group" aria-label="Brick Drop email signup is temporarily paused">
-        <label class="visually-hidden" for="nl-email">Email address</label>
-        <input id="nl-email" type="email" placeholder="you@email.com" autocomplete="off" disabled />
-        <button type="button" class="btn-primary" disabled>Get Brick Drop emails &rarr;</button>
-        <p class="newsletter-note">No spam. Unsubscribe anytime. Email signup is temporarily paused.</p>
+      <div>
+        <p class="pp-brickdrop__banner">Coming Soon</p>
+        <p class="pp-brickdrop__note">No spam. Unsubscribe anytime.</p>
       </div>
       <p class="newsletter-contact">Question, looking for a specific part, or selling a collection?
         Email <a href="mailto:piecepavilion@gmail.com">piecepavilion@gmail.com</a> — we answer fast.</p>
