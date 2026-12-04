@@ -27,6 +27,7 @@ import os
 import re
 import sys
 import html as htmllib
+from public_brick_drop import add_brick_drop
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -850,14 +851,14 @@ def main():
         os.makedirs(out_dir, exist_ok=True)
         html = render_page(p, stock)
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-            f.write(html)
+            f.write(add_brick_drop(html))
         print("  wrote parts/{}/index.html  ({} stock rows)".format(no, len(stock)))
         rendered.append(p)
 
     # index page
     inv_total = sum(len(v) for v in inv.values())
     with open(os.path.join(OUT_ROOT, "index.html"), "w", encoding="utf-8") as f:
-        f.write(render_index(rendered, inv_total))
+        f.write(add_brick_drop(render_index(rendered, inv_total)))
     print("wrote parts/index.html  ({} cards)".format(len(rendered)))
 
     # sitemap

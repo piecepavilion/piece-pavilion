@@ -6,6 +6,7 @@ quiz pool and the live-stock badges. Edit it, then run:
     python scripts/make_name_that_piece.py
 """
 import json, html, os, re
+from public_brick_drop import add_brick_drop, render_footer
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLUG = "name-that-lego-piece"
@@ -577,24 +578,8 @@ PAGE = f'''<!DOCTYPE html>
     </div>
   </section>
 
-  <!-- ===== NEWSLETTER (wired to Kit form 9514041) ===== -->
-  <section class="newsletter section" id="newsletter">
-    <div class="container newsletter-inner">
-      <div class="newsletter-copy">
-        <h2>Never miss a brick drop</h2>
-        <p>New inventory, restocks, and subscriber-only deals — straight to your inbox.</p>
-      </div>
-      <form class="newsletter-form seva-form formkit-form"
-            action="https://app.kit.com/forms/9514041/subscriptions" method="post"
-            data-sv-form="9514041" data-uid="42e73e4009" data-format="inline" data-version="5">
-        <label class="visually-hidden" for="nl-email">Email address</label>
-        <input id="nl-email" class="formkit-input" type="email" name="email_address" required placeholder="you@email.com" autocomplete="email" aria-label="Email address" />
-        <button type="submit" class="btn-primary" data-element="submit">Subscribe &rarr;</button>
-        <ul class="formkit-alert formkit-alert-error" data-element="errors" data-group="alert"></ul>
-        <p class="newsletter-note">No spam — just drops and deals. Unsubscribe anytime.</p>
-      </form>
-    </div>
-  </section>
+  <!-- ===== NEWSLETTER ===== -->
+{render_footer()}
 
   <!-- ===== FOOTER ===== -->
   <footer class="footer">
@@ -764,7 +749,6 @@ PAGE = f'''<!DOCTYPE html>
   }})();
   </script>
 
-  <script src="https://f.convertkit.com/ckjs/ck.5.js"></script>
   <script src="../../script.js"></script>
 </body>
 </html>
@@ -773,5 +757,5 @@ PAGE = f'''<!DOCTYPE html>
 out_dir = os.path.join(REPO, "blog", SLUG)
 os.makedirs(out_dir, exist_ok=True)
 with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-    f.write(PAGE)
+    f.write(add_brick_drop(PAGE))
 print("wrote", os.path.join(out_dir, "index.html"), len(PAGE), "bytes;", len(P), "parts;", QUIZ_N, "in quiz pool")
