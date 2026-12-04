@@ -519,6 +519,7 @@
           move.setAttribute('aria-label', move.textContent + ': ' + item.mainIdea);
           move.addEventListener('click', async () => {
             if (save.disabled || (state.editing && !confirm('Discard unsaved article edits?'))) return;
+            const startingView = {tab: state.tab, request: listRequest, selected: state.selected, editing: state.editing};
             move.disabled = true;
             status.textContent = item.draftId ? 'Opening draft…' : 'Writing your article… This can take a minute or two.';
             try {
@@ -527,10 +528,18 @@
               items.set(keyFor(data.request), data.request);
               occupied.drafts.add(data.draftId);
               renderRequests();
+              const savedStatus = data.needsArticle ? 'This draft still needs article text.' : 'Article saved in Drafts. Nothing was published.';
+              status.textContent = savedStatus;
+              if (state.tab !== startingView.tab || listRequest !== startingView.request ||
+                  state.selected !== startingView.selected || state.editing !== startingView.editing) return;
               activateTab('drafts');
               state.selected = data.draftId;
               state.editing = false;
-              await loadList();
+              const refresh = loadList();
+              const request = listRequest;
+              await refresh;
+              if (state.tab !== 'drafts' || listRequest !== request ||
+                  state.selected !== data.draftId || state.editing) return;
               if (!state.items.some(item => item.id === data.draftId)) {
                 state.items.unshift(data.draft);
                 syncOccupied('drafts', state.items);
@@ -539,7 +548,6 @@
                 renderList();
               }
               renderPreview(data.draft);
-              status.textContent = data.needsArticle ? 'This draft still needs article text.' : 'Article saved in Drafts. Nothing was published.';
               $('preview').scrollIntoView({block:'start'});
             } catch (e) {
               move.disabled = false;
