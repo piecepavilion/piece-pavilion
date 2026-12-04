@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Piece Pavilion — Inventory Lookup</title>
+  <title>LEGO Database — Piece Pavilion Staff</title>
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -57,6 +57,15 @@
       border-radius:12px;background:var(--card);font-size:1.02rem}
     .search input:focus{outline:0;border-color:var(--red)}
 
+    .staff-type-heading{font-size:.72rem;font-weight:850;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 5px}
+    .staff-types{display:flex;gap:7px;flex-wrap:wrap}
+    .staff-types button{min-height:44px}
+    .staff-types-status{margin:4px 0 0;font-size:.8rem;color:var(--muted)}
+    .staff-types button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+    @media(max-width:680px){
+      .staff-types{flex-wrap:nowrap;max-width:100%;overflow-x:auto;padding:3px 3px 7px;scrollbar-width:thin;overscroll-behavior-inline:contain}
+      .staff-types button{flex:none;padding-inline:11px}
+    }
     .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
     .chip{border:1.5px solid var(--line);background:transparent;border-radius:999px;
       padding:8px 14px;font-weight:800;font-size:.85rem;cursor:pointer;white-space:nowrap}
@@ -167,7 +176,7 @@
 <body>
   <div class="bar">
     <a href="/" aria-label="Back to piecepavilion.com"><img src="/logo-white.png" alt="Piece Pavilion" /></a>
-    <div><div class="sub">Employees</div><h1>Inventory Lookup</h1></div>
+    <div><div class="sub">Employees · Inventory Lookup</div><h1>LEGO Database</h1></div>
     <a class="back" href="/employees/">&larr; Staff</a>
   </div>
 
@@ -183,11 +192,20 @@
       </div>
 
       <div class="search">
-        <input type="search" id="q" placeholder="Search — try “red 2x4 brick”, “hagrid”, a part number, a bin code…"
+        <input type="search" id="q" aria-label="Search inventory by name, item number, or bin" placeholder="Search — try “red 2x4 brick”, “hagrid”, a part number, a bin code…"
                autocomplete="off" autocapitalize="off" spellcheck="false" />
         <button class="btn ghost sm" id="clear">Clear</button>
       </div>
 
+      <p id="staff-type-heading" class="staff-type-heading">Browse inventory</p>
+      <div class="staff-types" id="staff-types" role="group" aria-labelledby="staff-type-heading">
+        <button type="button" class="chip on" data-type="" aria-pressed="true" disabled>All <span class="n"></span></button>
+        <button type="button" class="chip" data-type="SET" aria-pressed="false" disabled>Sets <span class="n"></span></button>
+        <button type="button" class="chip" data-type="MINIFIG" aria-pressed="false" disabled>Minifigures <span class="n"></span></button>
+        <button type="button" class="chip" data-type="PART" aria-pressed="false" disabled>Parts <span class="n"></span></button>
+        <button type="button" class="chip" data-type="GEAR" aria-pressed="false" disabled>Gear &amp; keychains <span class="n"></span></button>
+      </div>
+      <p class="staff-types-status" id="staff-type-status" role="status"></p>
       <div class="chips" id="presets"></div>
 
       <div class="filters">
@@ -243,6 +261,9 @@
     var API = "/employees/api/inventory";
     var C = window.PickCore, V = window.InvCore;
     var PAGE = 150;                       // rows rendered per batch
+    var TYPE_ORDER = ["SET", "MINIFIG", "PART", "GEAR"];
+    var TYPE_NAMES = {SET:"Sets", MINIFIG:"Minifigures", PART:"Parts", GEAR:"Gear & keychains"};
+    var typeCounts = Object.create(null), inventoryLoaded = false;
 
     var S = { all: [], view: [], shown: PAGE, q: {}, sort: "bin", dir: "asc", preset: "" };
     var $ = function (id) { return document.getElementById(id); };
@@ -292,20 +313,29 @@
       $("dot").className = "dot stale";
       $("asof").textContent = force ? "Refreshing from BrickLink…" : "Loading inventory…";
       $("refresh").disabled = true;
+      inventoryLoaded = false;
+      updateTypeControls();
       try {
         var r = await fetch(API + "/data" + (force ? "?refresh=1" : ""));
         var j = await r.json();
         if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+        if (!Array.isArray(j.items)) throw new Error("Inventory snapshot unavailable.");
         S.all = V.decorate(j.items);
+        inventoryLoaded = true;
         stamp(j);
         buildFilters();
         apply();
       } catch (e) {
+        inventoryLoaded = false;
+        S.all = []; S.view = []; typeCounts = Object.create(null);
         err("Could not load inventory: " + e.message);
         $("asof").textContent = "Load failed";
         $("results").innerHTML = '<div class="empty">No data.</div>';
+        $("more").classList.add("hide");
+        renderTotals();
       } finally {
         $("refresh").disabled = false;
+        updateTypeControls();
       }
     }
 
@@ -322,7 +352,12 @@
     // ---------------- filters ----------------
     function buildFilters() {
       var f = V.facets(S.all);
-      fill("f-type", f.type, "All types", function (v) { return v; });
+      typeCounts = Object.create(null);
+      f.type.forEach(function (entry) { typeCounts[entry.value] = entry.count; });
+      var primary = TYPE_ORDER.map(function (type) { return {value:type,count:typeCounts[type] || 0}; });
+      var additional = f.type.filter(function (entry) { return TYPE_ORDER.indexOf(entry.value) === -1; });
+      fill("f-type", primary.concat(additional), "All types", function (v) { return TYPE_NAMES[v] || v; });
+      updateTypeControls();
       fill("f-color_name", f.color_name, "All colours", function (v) { return v || "(none)"; });
       fill("f-category", f.category, "All categories", function (v) { return v; });
       fill("f-size", f.size, "All sizes", function (v) { return v || "(no size)"; });
@@ -368,11 +403,41 @@
       if (prev) sel.value = prev;
     }
 
-    function togglePreset(id) {
-      S.preset = S.preset === id ? "" : id;
+    function updateTypeControls() {
+      var type = (S.q && S.q.type) || "";
+      document.querySelectorAll("#staff-types [data-type]").forEach(function (button) {
+        var key = button.dataset.type, active = type === key;
+        button.disabled = !inventoryLoaded;
+        button.classList.toggle("on", active);
+        button.setAttribute("aria-pressed", String(active));
+        button.querySelector(".n").textContent = inventoryLoaded ? (key ? typeCounts[key] || 0 : S.all.length).toLocaleString() : "";
+      });
+      var message = "";
+      if (inventoryLoaded && type && !typeCounts[type]) message = "No " + (TYPE_NAMES[type] || type).toLowerCase() + " lots in the latest inventory snapshot.";
+      else if (inventoryLoaded && !S.all.length) message = "The latest inventory snapshot did not contain any lots.";
+      $("staff-type-status").textContent = message;
+    }
+
+    function syncPresets() {
       document.querySelectorAll("#presets .chip").forEach(function (c) {
         c.classList.toggle("on", c.dataset.id === S.preset);
       });
+    }
+
+    function chooseType(type) {
+      $("f-type").value = type;
+      // Selecting the type explicitly clears only a conflicting type preset.
+      // Bin, age and other preset filters remain in force.
+      var preset = V.PRESETS.find(function (p) { return p.id === S.preset; });
+      if (preset && preset.q.type && preset.q.type !== type) { S.preset = ""; syncPresets(); }
+      apply();
+    }
+
+    function togglePreset(id) {
+      S.preset = S.preset === id ? "" : id;
+      var preset = V.PRESETS.find(function (p) { return p.id === S.preset; });
+      if (preset && preset.q.type) $("f-type").value = "";
+      syncPresets();
       apply();
     }
 
@@ -396,6 +461,8 @@
 
     function apply() {
       S.q = currentQuery();
+      updateTypeControls();
+      if (!inventoryLoaded) return;
       // Preset-controlled sort: age presets flip to "oldest first" automatically
       // so staff never have to also change the sort dropdown.
       var preset = V.PRESETS.find(function (p) { return p.id === S.preset; });
@@ -560,10 +627,14 @@
       $("f-from").value = "";
       $("f-to").value = "";
       S.preset = "";
-      document.querySelectorAll("#presets .chip").forEach(function (c) { c.classList.remove("on"); });
+      syncPresets();
       apply();
     };
-    ["type", "color_name", "category", "size", "condition", "bin", "sort"].forEach(function (k) {
+    $("f-type").onchange = function () { chooseType(this.value); };
+    document.querySelectorAll("#staff-types [data-type]").forEach(function (button) {
+      button.onclick = function () { chooseType(button.dataset.type); };
+    });
+    ["color_name", "category", "size", "condition", "bin", "sort"].forEach(function (k) {
       $("f-" + k).onchange = apply;
     });
     $("f-from").onchange = apply;
@@ -600,15 +671,17 @@
         V.toCsv(S.view), "text/csv;charset=utf-8");
     };
 
-    // Deep links: /employees/inventory/?preset=noloc  or  ?q=red+2x4
+    // Deep links: ?preset=noloc, ?q=red+2x4, or ?type=MINIFIG.
     (function boot() {
       var p = new URLSearchParams(location.search);
       if (p.get("q")) $("q").value = p.get("q");
       if (p.get("from")) $("f-from").value = p.get("from");
       if (p.get("to")) $("f-to").value = p.get("to");
-      var pre = p.get("preset");
+      var pre = p.get("preset"), type = p.get("type");
       load(false).then(function () {
+        if (!inventoryLoaded) return;
         if (pre && V.PRESETS.some(function (x) { return x.id === pre; })) togglePreset(pre);
+        if (type && Array.prototype.some.call($("f-type").options, function (o) { return o.value === type; })) chooseType(type);
       });
     })();
   })();
