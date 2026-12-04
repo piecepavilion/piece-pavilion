@@ -21,33 +21,29 @@
   <script src="/consent.js?v=20261029a" defer></script>
 
   <style>.announcement-banner{visibility:hidden}.announcement-banner.is-ready{visibility:visible}</style>
-  <link rel="stylesheet" href="/style.css?v=20261112-finditfix" />
+  <link rel="stylesheet" href="/style.css?v=20261204-spacing" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/cart/wishlist.css?v=20261204b" />
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
 </head>
-<body>
+<body class="pp-compact-public-menu">
 
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
-  <nav class="sidebar" id="sidebar">
+  <nav class="sidebar" id="sidebar" inert aria-hidden="true">
     <div class="sidebar-header">
       <a href="/" class="sidebar-logo"><img src="/logo-white.png" alt="Piece Pavilion" class="logo-img" /></a>
       <button class="sidebar-close" id="sidebar-close" aria-label="Close menu">&times;</button>
     </div>
-    <ul class="sidebar-links">
-      <li><a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">Shop Now</a></li>
-      <li><a href="/lego-minifigures/">LEGO Minifigures</a></li>
-      <li><a href="/lego-star-wars-minifigures/">Star Wars Minifigures</a></li>
-      <li><a href="/retired-lego-sets/">Retired Sets</a></li>
-      <li><a href="/#shop">What We Carry</a></li>
+    <ul class="sidebar-links" aria-label="Site navigation links">
+      <li><a href="/#shop">Shop</a></li>
+      <li><a href="/parts/">LEGO Database</a></li>
       <li><a href="/blog/">Blog</a></li>
-      <li><a href="/#sell">Sell or Consign</a></li>
+      <li><a href="/#sell">Sell</a></li>
       <li><a href="/spotlight/">Newsroom</a></li>
-      <li><a href="/#contact">Get in Touch</a></li>
-      <li class="sidebar-bricklink"><a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener" class="btn-nav">BrickLink Store &rarr;</a></li>
-      <li class="sidebar-staff"><a href="/employees/">Staff Portal</a></li>
+      <li><a href="/blog/coming-soon/">New Releases</a></li>
+      <li class="sidebar-staff"><a href="/employees/">Staff</a></li>
     </ul>
   </nav>
 
@@ -71,12 +67,11 @@
             <a class="nav-dropdown-all" href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">All Products on BrickLink &rarr;</a>
           </div>
         </div>
-        <a href="/#featured">Featured</a>
-        <a href="/parts/">Parts</a>
-        <a href="/#about">About</a>
+        <a href="/parts/">LEGO Database</a>
         <a href="/blog/">Blog</a>
         <a href="/#sell">Sell</a>
         <a href="/spotlight/">Newsroom</a>
+        <a href="/blog/coming-soon/">New Releases</a>
         <a href="/employees/" class="nav-staff">Staff</a>
       </nav>
       <div class="header-actions">
@@ -94,7 +89,7 @@
           <span class="viewer-count" id="viewer-count">&mdash;</span>
           <span class="viewer-label">Viewer count.</span>
         </div>
-        <button class="header-burger" id="header-burger" aria-label="Open menu">&#9776;</button>
+        <button class="header-burger" id="header-burger" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
       </div>
     </div>
   </header>

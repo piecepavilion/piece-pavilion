@@ -6,7 +6,7 @@ const confirmedUsd=byId("confirm-usd");
 const status=byId("status"), details=byId("details"), results=byId("results");
 const empty=byId("empty"), resultCount=byId("result-count");
 const types={S:"Set",P:"Part",M:"Minifigure",G:"Keychain"};
-const money = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:4});
+const money = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
 const rotating=new URLSearchParams(location.search).get("mode")==="rotation";
 if(rotating)run.textContent="Run this week’s price sweep";
 const time = value => new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"America/New_York"}).format(new Date(value))+" ET";

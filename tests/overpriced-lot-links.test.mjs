@@ -34,3 +34,10 @@ test('unverified lot ID is never turned into a Staff deep link',()=>{
  const nodes=flatten(testApi()({...fixture,lot:'not-a-lot'}));
  assert(!nodes.some(x=>x.textContent==='Open this lot in Staff LEGO Database'));
 });
+
+test('Overpriced displays exactly two decimal places while keeping prices unmodified',()=>{
+ const prices={...fixture,listed:.2344,avg:.2000,weighted:.2051,delta:.0293,suggested:.0051};
+ const cells=flatten(testApi()(prices)).filter(x=>x.tag==='dd').map(x=>x.textContent);
+ assert.deepEqual(cells,['$0.23','$0.20 / $0.21','375% • $0.03','$0.01']);
+ assert.equal(prices.listed,.2344);
+});
