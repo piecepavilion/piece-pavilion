@@ -205,6 +205,7 @@
         <button class="btn ghost sm" id="clear">Clear</button>
       </div>
 
+      <p id="linked-lot" class="staff-types-status" role="status" hidden></p>
       <p id="staff-type-heading" class="staff-type-heading">Browse inventory</p>
       <div class="staff-types" id="staff-types" role="group" aria-labelledby="staff-type-heading">
         <button type="button" class="chip on" data-type="" aria-pressed="true" disabled>All <span class="n"></span></button>
@@ -273,7 +274,7 @@
     var TYPE_NAMES = {SET:"Sets", MINIFIG:"Minifigures", PART:"Parts", GEAR:"Gear & keychains"};
     var typeCounts = Object.create(null), inventoryLoaded = false;
 
-    var S = { all: [], view: [], shown: PAGE, q: {}, sort: "bin", dir: "asc", preset: "" };
+    var S = { all: [], view: [], shown: PAGE, q: {}, sort: "bin", dir: "asc", preset: "", linkedLot: null };
     var $ = function (id) { return document.getElementById(id); };
 
     // Inline age-tier helper. Also lives in inv-core.js, but kept here too so a
@@ -299,7 +300,7 @@
     }
     function imgPath(it) {
       var t = C.typeLetter(it.type);
-      return API + "/img/" + t + "/" + (t === "P" ? (it.color_id || 0) : 0) + "/" +
+      return API + "/img/" + t + "/" + ((t === "P" || t === "G") ? (it.color_id || 0) : 0) + "/" +
         encodeURIComponent(it.item_no) + ".png";
     }
     function catalogUrl(it) {
@@ -467,6 +468,15 @@
       return q;
     }
 
+    function matchesLinkedLot(row, link) {
+      if (!link) return true;
+      return String(row.lot_id)===link.lot &&
+        (!link.kind || C.typeLetter(row.type)===link.kind) &&
+        (!link.item || String(row.item_no).toLowerCase()===link.item.toLowerCase()) &&
+        (link.color==null || Number(row.color_id)===link.color) &&
+        (!link.condition || String(row.condition).toUpperCase().startsWith(link.condition));
+    }
+
     function apply() {
       S.q = currentQuery();
       updateTypeControls();
@@ -481,7 +491,15 @@
       } else {
         S.sort = $("f-sort").value;
       }
-      S.view = V.sort(V.filter(S.all, S.q), S.sort, S.dir);
+      var scoped = S.linkedLot ? S.all.filter(function (row) { return matchesLinkedLot(row,S.linkedLot); }) : S.all;
+      var lotLabel = $("linked-lot");
+      if(lotLabel){
+        lotLabel.hidden = !S.linkedLot;
+        if(S.linkedLot)lotLabel.textContent = scoped.length ?
+          "Viewing exact BrickLink lot #"+S.linkedLot.lot+". Clear to search all Staff inventory." :
+          "This exact lot or color no longer matches the latest snapshot. Clear to search all Staff inventory.";
+      }
+      S.view = V.sort(V.filter(scoped, S.q), S.sort, S.dir);
       S.shown = PAGE;
       renderTotals();
       renderRows();
@@ -526,7 +544,7 @@
     function renderRows() {
       var box = $("results");
       if (!S.view.length) {
-        box.innerHTML = '<div class="empty">No lots match. Try clearing a filter.</div>';
+        box.innerHTML = S.linkedLot ? '<div class="empty">No exact lot matches the selected filters.</div>' : '<div class="empty">No lots match. Try clearing a filter.</div>';
         $("more").classList.add("hide");
         return;
       }
@@ -540,7 +558,7 @@
       rows.forEach(function (it) {
         html += '<tr class="' + (it.located ? "" : "noloc") + '">' +
           '<td class="pic"><a href="' + esc(editUrl(it)) + '" target="_blank" rel="noopener" title="Edit this lot on BrickLink">' +
-            '<img loading="lazy" alt="" src="' + esc(imgPath(it)) + '" /></a></td>' +
+            '<img loading="lazy" alt="' + esc((it.name || it.item_no) + (it.color_name ? " in " + it.color_name : "")) + '" src="' + esc(imgPath(it)) + '" /></a></td>' +
           '<td data-l="Item" class="it"><div class="nm">' + esc(it.name || it.item_no) +
             (it.stockroom ? '<span class="tagx sr">stockroom</span>' : "") +
             (it.sale_rate ? '<span class="tagx sale">' + it.sale_rate + "% off</span>" : "") +
@@ -552,7 +570,7 @@
               esc(it.note) + "</span>" : "") + "</td>" +
           '<td data-l="Colour">' + (it.color_name
             ? '<button class="lnk" data-f="color_name" data-v="' + esc(it.color_name) + '">' + esc(it.color_name) + "</button>"
-            : '<span class="muted">—</span>') + "</td>" +
+            : (S.linkedLot && (C.typeLetter(it.type)==="P"||C.typeLetter(it.type)==="G") && it.color_id!=null ? '<span class="muted">BrickLink color ' + esc(it.color_id) + '</span>' : '<span class="muted">—</span>')) + "</td>" +
           '<td data-l="Category"><button class="lnk" data-f="category" data-v="' + esc(it.category) + '">' + esc(it.category) + "</button></td>" +
           '<td data-l="Size" class="mono sz">' + (it.size ? esc(it.size) : '<span class="muted">—</span>') + "</td>" +
           '<td data-l="Cond">' + esc(it.condition) + "</td>" +
@@ -628,6 +646,14 @@
       t = setTimeout(apply, 160);            // debounce so typing stays smooth
     });
     $("clear").onclick = function () {
+      if(S.linkedLot){
+        S.linkedLot=null;
+        if(typeof history!=="undefined" && location.href){
+          var clearUrl=new URL(location.href);
+          ["lot","item","kind","condition","color"].forEach(function (k) { clearUrl.searchParams.delete(k); });
+          history.replaceState(null,"",clearUrl.href);
+        }
+      }
       $("q").value = "";
       ["type", "color_name", "category", "size", "condition", "bin"].forEach(function (k) {
         $("f-" + k).value = "";
@@ -682,6 +708,10 @@
     // Deep links: ?preset=noloc, ?q=red+2x4, or ?type=MINIFIG.
     (function boot() {
       var p = new URLSearchParams(location.search);
+      var lot=p.get("lot"), kind=p.get("kind"), item=p.get("item"), condition=p.get("condition"), color=p.get("color");
+      if (/^\d{1,18}$/.test(lot||"")) S.linkedLot={
+        lot:lot, kind:kind, item:item, condition:condition, color:color==null?null:Number(color)
+      };
       if (p.get("q")) $("q").value = p.get("q");
       if (p.get("from")) $("f-from").value = p.get("from");
       if (p.get("to")) $("f-to").value = p.get("to");

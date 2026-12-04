@@ -17,7 +17,13 @@ function reset() { state={snapshot:"",next:null,seen:new Map(),checked:0,verifie
 reset();
 function rendered(r) {
   const li=nodes("li",null,"result"), head=nodes("h3",entities(r.title)||r.no);
-  const label=[types[r.type],r.no,r.condition==="N"?"New":"Used",(r.type==="P"||r.type==="G")&&(entities(r.colorName)||(r.color?("Color "+r.color):"")), "Lot "+r.lot,"Qty "+r.qty].filter(Boolean).join(" · ");
+  const type=String(r.type);
+  const hasVariant=type==="P"||type==="G";
+  const color=/^\d{1,4}$/.test(String(r.color)) ? Number(r.color) : null;
+  const item=String(r.no??"");
+  const isCatalogItem=/^[A-Za-z0-9][A-Za-z0-9_.+\/-]{0,79}$/.test(item)&&!item.includes("..");
+  const colorLabel=hasVariant && color!==null ? (entities(r.colorName)||"BrickLink color "+color) : "";
+  const label=[types[type],item,r.condition==="N"?"New":"Used",colorLabel,"Lot "+r.lot,"Qty "+r.qty].filter(Boolean).join(" · ");
   const list=nodes("dl");
   for(const [k,v] of [
     ["Your price",money.format(r.listed)],
@@ -27,14 +33,31 @@ function rendered(r) {
   ]){
     const x=nodes("div");x.append(nodes("dt",k),nodes("dd",v));list.append(x);
   }
-  const a=nodes("a","Open BrickLink price guide");
-  const url=new URL("https://www.bricklink.com/v2/catalog/catalogitem.page");
-  url.searchParams.set(r.type,r.no);
-  if(r.type==="P"||r.type==="G")url.searchParams.set("idColor",String(r.color));
-  url.hash="T=P";
-  a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";
+  const toolbar=nodes("div",null,"result-links");
+  if(isCatalogItem&&(!hasVariant||color!==null)){
+    const photo=nodes("img",null,"variant-photo");
+    photo.src="/employees/api/inventory/img/"+type+"/"+(hasVariant?color:0)+"/"+encodeURIComponent(item)+".png";
+    photo.loading="lazy";photo.width=100;photo.height=80;
+    photo.alt=(entities(r.title)||item)+(colorLabel?" in "+colorLabel:"");
+    const picture=nodes("figure",null,"variant-picture");picture.append(photo);
+    photo.addEventListener("error",()=>{photo.remove();picture.append(nodes("figcaption","Photo unavailable"));},{once:true});
+    li.append(picture);
+    const guide=nodes("a","BrickLink sold averages");
+    const price=new URL("https://www.bricklink.com/catalogPG.asp");
+    price.searchParams.set(type,item);
+    if(hasVariant)price.searchParams.set("colorID",String(color));
+    guide.href=price.href;guide.target="_blank";guide.rel="noopener noreferrer";toolbar.append(guide);
+    if(/^\d{1,18}$/.test(String(r.lot))){
+      const staff=nodes("a","Open this lot in Staff LEGO Database");
+      const exact=new URL("/employees/inventory/",location.origin);
+      exact.searchParams.set("lot",String(r.lot));exact.searchParams.set("item",item);
+      exact.searchParams.set("kind",type);exact.searchParams.set("condition",r.condition);
+      if(hasVariant)exact.searchParams.set("color",String(color));
+      staff.href=exact.href;toolbar.append(staff);
+    }
+  }
   li.append(head,nodes("p",label,"meta"),list,
-    nodes("p",r.sales+" sales, "+r.units+" units · guide checked "+time(r.evidenceAt),"fine"),a);
+    nodes("p",r.sales+" sales, "+r.units+" units · guide checked "+time(r.evidenceAt),"fine"),toolbar);
   return li;
 }
 function show(){
