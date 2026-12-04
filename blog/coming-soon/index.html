@@ -745,7 +745,7 @@ const weekday=(new Date(first+"T00:00:00Z").getUTCDay()+6)%7;
 const weekStart=daysAgo(weekday), weekEnd=daysAgo(weekday-6), monthEnd=daysAgo(-29);
 const cutoff=daysAgo(5), giftCutoff=daysAgo(2), newCutoff=daysAgo(1);
 const isReleased=i=>i.kind!=="gwp"&&Boolean(i.date)&&i.date<=first;
-const giftEnded=i=>Boolean(i.date)&&(i.end||i.date)<first;
+const giftEnded=i=>Boolean(i.end)&&i.end<first;
 // Confirmed Dec 1 additions from before the feed tracked this date.
 const verifiedAddedDec1=new Set(["42245","34102","34101","34105","34106","34103","34104","60530","67001","67004","67002","67022","60527","42250","71055","42249","60526","60528","40764"]);
 const addedDate=i=>{
@@ -962,12 +962,12 @@ function card(item,{flat=false}={}) {
     let range=item.date?showDate(item.date):"U.S. offer date not confirmed.";
     if(item.end&&item.end!==item.date)range+=" to "+showDate(item.end);
     const dates=el("p",null,"gift-dates");
-    if(item.date)dates.append(el("strong","Offer dates: "));dates.append(range);
+    if(item.date)dates.append(el("strong",item.end?"Offer dates: ":"Expected start: "));dates.append(range);
     text.append(dates);
     const terms=el("p",null,"gift-terms");
     const bunnyOffer=item.number==="40764"&&item.date==="2026-12-01"&&item.end==="2026-12-08";
     const detail=bunnyOffer&&item.terms?"US $75+ qualifying purchase at LEGO.com, while supplies last. Promo code required; see our redemption guide.":item.terms;
-    if(detail)terms.append(el("strong",ended?"Past offer: ":"How to qualify: "),detail);
+    if(detail)terms.append(el("strong",ended?"Past offer: ":!item.end?"Offer details: ":"How to qualify: "),detail);
     else terms.textContent="U.S. offer requirements have not been confirmed.";
     text.append(terms);
     if(!ended&&item.date&&item.terms&&(item.number==="40903"||item.number==="40888")){
@@ -1154,7 +1154,7 @@ fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=
   renderWish();
   featuredIds=Array.isArray(s.picks)?s.picks:[];
   catalogPosition=new Map(s.items.map((item,index)=>[item.number,index]));
-  items=s.items.filter(i=>i.kind==="gwp"?(!i.date||(i.end||i.date)>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
+  items=s.items.filter(i=>i.kind==="gwp"?(!i.end||i.end>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   renderTrackerPreview(s.message,items);
   [...new Set(items.map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
   render();
