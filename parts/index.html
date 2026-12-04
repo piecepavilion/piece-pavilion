@@ -17,7 +17,7 @@
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-X3DK777DPM');</script>
 
   <style>.announcement-banner{visibility:hidden}.announcement-banner.is-ready{visibility:visible}</style>
-  <link rel="stylesheet" href="../style.css?v=20261204-compact" />
+  <link rel="stylesheet" href="../style.css?v=20261204-spacing" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#e3000b" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,6 +47,22 @@
     .inv-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; display: flex; gap: 12px; transition: box-shadow .12s, border-color .12s; }
     .catalog-search-stock-only{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:4px auto 0;width:fit-content;font-weight:800;cursor:pointer}.catalog-search-stock-only input{width:19px;height:19px;accent-color:#f9cb35}.catalog-search-category{margin:16px 0 26px}.catalog-search-category h2{margin:0 0 5px}.catalog-search-category .inv-grid,.catalog-search-reference .inv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));margin:9px 0 12px}.catalog-search-stock-flag{display:inline-block;margin-top:5px;background:#ffe38b;border:1px solid #e2b82e;color:#3c2b00;font-size:.75rem;font-weight:850;border-radius:5px;padding:2px 7px}.catalog-search-more{min-height:44px;background:white;border:1px solid #9b4646;border-radius:8px;color:#7b1e22;font:inherit;font-weight:800;padding:5px 12px;cursor:pointer}.catalog-search-reference{margin:26px 0}.catalog-search-reference .inv-card{align-items:center}.catalog-search-reference .inv-nm{overflow-wrap:anywhere}.parts-search #q{min-width:min(100%,240px)}.parts-search .find-btn{min-height:44px}.catalog-search-stock-only input:focus-visible,.catalog-search-more:focus-visible{outline:3px solid #a85000;outline-offset:2px}
     .catalog-quick-types{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:12px auto 4px}.catalog-quick-types button{min-height:44px;cursor:pointer;border:1px solid #d7dbe0;border-radius:999px;padding:4px 12px;font:inherit;font-size:.88rem;font-weight:800;background:#fff;color:#14161d}.catalog-quick-types button[aria-pressed="true"]{background:#ffe38b;border-color:#b07900}.catalog-quick-types button:focus-visible{outline:3px solid #a85000;outline-offset:2px}
+    .catalog-quick-types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1.1vw,9px);width:100%}
+    .catalog-quick-types button{white-space:nowrap;min-width:0;padding-inline:3px}
+    .catalog-quick-types .short-name{display:none}
+    .parts-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+    .parts-search #q{width:100%;min-width:0}
+    .parts-search .find-btn,.parts-search #sort{min-width:0;min-height:44px}
+    @media(max-width:520px){
+      .parts-hero{padding-inline:10px}
+      .parts-search-row{grid-template-columns:minmax(0,1fr) minmax(0,6.6rem) auto;gap:4px}
+      .parts-search #q{padding:8px;min-height:44px;font-size:16px}
+      .parts-search #sort,.parts-search .find-btn{font-size:.76rem;padding-inline:6px}
+    }
+    @media(max-width:650px){
+      .catalog-quick-types button{font-size:clamp(.64rem,2.7vw,.82rem);padding-inline:2px}
+      .catalog-quick-types .long-name{display:none}.catalog-quick-types .short-name{display:inline}
+    }
     .inv-card:hover { box-shadow: 0 6px 22px rgba(20,22,29,.08); border-color: rgba(227,0,11,0.3); }
     .inv-card img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; background: #fff; }
     .inv-nm { font-weight: 800; font-size: 0.9rem; line-height: 1.25; color: var(--ink); }
@@ -209,9 +225,9 @@
         <div id="catalog-quick-types" class="catalog-quick-types" role="group" aria-label="LEGO categories">
           <button type="button" data-catalog-type="" aria-pressed="true">All</button>
           <button type="button" data-catalog-type="SET" aria-pressed="false">Sets</button>
-          <button type="button" data-catalog-type="MINIFIG" aria-pressed="false">Minifigures</button>
+          <button type="button" data-catalog-type="MINIFIG" aria-label="Minifigures" aria-pressed="false"><span class="long-name">Minifigures</span><span class="short-name" aria-hidden="true">Minifigs</span></button>
           <button type="button" data-catalog-type="PART" aria-pressed="false">Parts</button>
-          <button type="button" data-catalog-type="GEAR" aria-pressed="false">Gear &amp; keychains</button>
+          <button type="button" data-catalog-type="GEAR" aria-label="Gear and keychains" aria-pressed="false"><span class="long-name">Gear &amp; keychains</span><span class="short-name" aria-hidden="true">Gear</span></button>
         </div>
         <label class="catalog-search-stock-only"><input id="stock-only" type="checkbox"> In stock only</label>
       </form>
