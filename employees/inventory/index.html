@@ -60,6 +60,14 @@
     .staff-type-heading{font-size:.72rem;font-weight:850;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 5px}
     .staff-types{display:flex;gap:7px;flex-wrap:wrap}
     .staff-types button{min-height:44px}
+    .staff-types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:790px;gap:clamp(3px,1vw,9px);margin-inline:auto}
+    .staff-types button.chip{min-width:0;padding-inline:3px}
+    .staff-types .short-name{display:none}
+    @media(max-width:720px){
+      .staff-types button.chip{font-size:clamp(.65rem,2.7vw,.82rem);padding-inline:2px}
+      .staff-types .long-name{display:none}.staff-types .short-name{display:inline}
+      .staff-types .chip .n{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+    }
     .staff-types-status{margin:4px 0 0;font-size:.8rem;color:var(--muted)}
     .staff-types button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
     @media(max-width:680px){
@@ -201,9 +209,9 @@
       <div class="staff-types" id="staff-types" role="group" aria-labelledby="staff-type-heading">
         <button type="button" class="chip on" data-type="" aria-pressed="true" disabled>All <span class="n"></span></button>
         <button type="button" class="chip" data-type="SET" aria-pressed="false" disabled>Sets <span class="n"></span></button>
-        <button type="button" class="chip" data-type="MINIFIG" aria-pressed="false" disabled>Minifigures <span class="n"></span></button>
+        <button type="button" class="chip" data-type="MINIFIG" aria-pressed="false" disabled><span class="long-name">Minifigures</span><span class="short-name">Minifigs</span> <span class="n"></span></button>
         <button type="button" class="chip" data-type="PART" aria-pressed="false" disabled>Parts <span class="n"></span></button>
-        <button type="button" class="chip" data-type="GEAR" aria-pressed="false" disabled>Gear &amp; keychains <span class="n"></span></button>
+        <button type="button" class="chip" data-type="GEAR" aria-pressed="false" disabled><span class="long-name">Gear &amp; keychains</span><span class="short-name">Gear</span> <span class="n"></span></button>
       </div>
       <p class="staff-types-status" id="staff-type-status" role="status"></p>
       <div class="chips" id="presets"></div>
