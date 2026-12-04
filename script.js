@@ -60,6 +60,32 @@ function syncStoreNavigation() {
 }
 syncStoreNavigation();
 
+// Older articles have their original inline navigation. Align their menu
+// without touching the article body, the blog list, or the publishing job.
+function compactBlogMenu() {
+  if (typeof location === 'undefined' || !/^\/blog(?:\/|$)/.test(location.pathname)) return;
+  document.body?.classList.add('pp-compact-public-menu');
+  const main = document.querySelector('.header-nav');
+  if (main) main.querySelectorAll(':scope > a[href="/#featured"], :scope > a[href="/#about"]').forEach(x => x.remove());
+  document.querySelectorAll('.footer-links > a[href="/#featured"], .footer-links > a[href="/#about"]').forEach(x => x.remove());
+  const drawer = document.querySelector('.sidebar-links');
+  if (!drawer) return;
+  const routes = [['/#shop','Shop'],['/parts/','LEGO Database'],['/blog/','Blog'],['/#sell','Sell'],
+    ['/spotlight/','Newsroom'],['/blog/coming-soon/','New Releases'],['/employees/','Staff']];
+  const saved = routes.map(([href,label], i) => {
+    const existing = drawer.querySelector('a[href="' + href + '"]');
+    const a = existing || document.createElement('a');
+    a.href = href;
+    if (a.textContent.trim() !== label) a.textContent = label;
+    const item = existing?.closest('li') || document.createElement('li');
+    if (!existing) item.appendChild(a);
+    if (i === routes.length-1) item.classList.add('sidebar-staff');
+    return item;
+  });
+  drawer.replaceChildren(...saved);
+}
+compactBlogMenu();
+
 // ===== SIDEBAR / DRAWER TOGGLE =====
 const headerBurger   = document.getElementById('header-burger');   // header hamburger
 const sidebar        = document.getElementById('sidebar');
