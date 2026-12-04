@@ -26,6 +26,40 @@ function syncNewsroomNavigation() {
 }
 syncNewsroomNavigation();
 
+// Keep desktop and mobile public menus consistent, including older pages.
+function syncStoreNavigation() {
+  const releasePath = '/blog/coming-soon/';
+  const finderPath = '/parts/';
+  document.querySelectorAll('.header-nav, .sidebar-links').forEach(nav => {
+    const isList = nav.classList.contains('sidebar-links');
+    const row = link => link && (isList ? link.closest('li') : link);
+    const make = (href, label) => {
+      const link = document.createElement('a');
+      link.href = href;
+      link.textContent = label;
+      if (!isList) return link;
+      const item = document.createElement('li');
+      item.appendChild(link);
+      return item;
+    };
+    const newsroom = row(nav.querySelector('a[href="/spotlight/"]'));
+    if (newsroom && newsroom.parentNode === nav && !nav.querySelector('a[href="' + releasePath + '"]')) {
+      nav.insertBefore(make(releasePath, 'New Releases'), newsroom.nextSibling);
+    }
+    const finder = nav.querySelector('a[href="' + finderPath + '"]');
+    if (finder) {
+      finder.textContent = 'LEGO Finder';
+    } else {
+      const blog = row(nav.querySelector('a[href="/blog/"]'));
+      if (blog && blog.parentNode === nav) nav.insertBefore(make(finderPath, 'LEGO Finder'), blog);
+    }
+  });
+  document.querySelectorAll('nav.footer-links a[href="/parts/"]').forEach(a => {
+    if (/^(?:parts|parts database|lego parts database)$/i.test(a.textContent.trim())) a.textContent = 'LEGO Finder';
+  });
+}
+syncStoreNavigation();
+
 // ===== SIDEBAR / DRAWER TOGGLE =====
 const headerBurger   = document.getElementById('header-burger');   // header hamburger
 const sidebar        = document.getElementById('sidebar');

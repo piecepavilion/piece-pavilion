@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEGO Parts Database — Search Our Live Inventory | Piece Pavilion</title>
-  <meta name="description" content="Search Piece Pavilion's live LEGO inventory and browse our parts encyclopedia. Nicknames, official catalog names, part numbers, and in-stock pricing for cheese slopes, jumper plates, headlight bricks and 70+ more." />
+  <title>LEGO Finder — Shop Inventory and Parts Guides | Piece Pavilion</title>
+  <meta name="description" content="Search sets, minifigures, parts, and gear in Piece Pavilion’s latest store inventory, or browse our parts encyclopedia." />
   <link rel="canonical" href="https://piecepavilion.com/parts/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://piecepavilion.com/parts/" />
-  <meta property="og:title" content="LEGO Parts Database | Piece Pavilion" />
-  <meta property="og:description" content="Search our live LEGO inventory and browse the parts encyclopedia." />
+  <meta property="og:title" content="LEGO Finder | Piece Pavilion" />
+  <meta property="og:description" content="Search our latest LEGO inventory and browse the parts encyclopedia." />
   <meta property="og:image" content="https://piecepavilion.com/og/_home.png" />
 
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}try{var _tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');var _eu=/^(Europe\/|Atlantic\/Reykjavik|Atlantic\/Canary|Atlantic\/Faroe)/.test(_tz);var _st=localStorage.getItem('pp_consent');var _s=(!_eu||_st==='granted')?'granted':'denied';gtag('consent','default',{analytics_storage:_s,ad_storage:_s,ad_user_data:_s,ad_personalization:_s,wait_for_update:500});}catch(e){gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}</script>
@@ -45,6 +45,7 @@
     .landing-spotlight a { font-weight: 800; color: var(--red); }
     .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 10px 0 32px; }
     .inv-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; display: flex; gap: 12px; transition: box-shadow .12s, border-color .12s; }
+    .catalog-search-stock-only{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:4px auto 0;width:fit-content;font-weight:800;cursor:pointer}.catalog-search-stock-only input{width:19px;height:19px;accent-color:#f9cb35}.catalog-search-category{margin:16px 0 26px}.catalog-search-category h2{margin:0 0 5px}.catalog-search-category .inv-grid,.catalog-search-reference .inv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));margin:9px 0 12px}.catalog-search-stock-flag{display:inline-block;margin-top:5px;background:#ffe38b;border:1px solid #e2b82e;color:#3c2b00;font-size:.75rem;font-weight:850;border-radius:5px;padding:2px 7px}.catalog-search-more{min-height:44px;background:white;border:1px solid #9b4646;border-radius:8px;color:#7b1e22;font:inherit;font-weight:800;padding:5px 12px;cursor:pointer}.catalog-search-reference{margin:26px 0}.catalog-search-reference .inv-card{align-items:center}.catalog-search-reference .inv-nm{overflow-wrap:anywhere}.parts-search #q{min-width:min(100%,240px)}.parts-search .find-btn{min-height:44px}.catalog-search-stock-only input:focus-visible,.catalog-search-more:focus-visible{outline:3px solid #a85000;outline-offset:2px}
     .inv-card:hover { box-shadow: 0 6px 22px rgba(20,22,29,.08); border-color: rgba(227,0,11,0.3); }
     .inv-card img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; background: #fff; }
     .inv-nm { font-weight: 800; font-size: 0.9rem; line-height: 1.25; color: var(--ink); }
@@ -105,10 +106,11 @@
     <ul class="sidebar-links">
       <li><a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">Shop Now</a></li>
       <li><a href="/#shop">What We Carry</a></li>
-      <li><a href="/parts/">Parts Database</a></li>
+      <li><a href="/parts/">LEGO Finder</a></li>
       <li><a href="/lego-minifigures/">LEGO Minifigures</a></li>
       <li><a href="/blog/">Blog</a></li>
       <li><a href="/spotlight/">Newsroom</a></li>
+      <li><a href="/blog/coming-soon/">New Releases</a></li>
       <li class="sidebar-staff"><a href="/employees/">Staff Portal</a></li>
     </ul>
   </nav>
@@ -144,13 +146,14 @@
           </div>
         </div>
         <a href="/#featured">Featured</a>
-        <a href="/parts/">Parts</a>
+        <a href="/parts/">LEGO Finder</a>
         <a href="/#about">About</a>
         <a href="/blog/" id="nav-blog" class="nav-blog" data-fresh-window-hours="6">
           <span class="nav-blog-new">New</span><span>&nbsp;Blog</span>
         </a>
         <a href="/#sell">Sell</a>
         <a href="/spotlight/">Newsroom</a>
+        <a href="/blog/coming-soon/">New Releases</a>
         <a href="/employees/" class="nav-staff">Staff</a>
       </nav>
       <div class="header-actions">
@@ -179,22 +182,22 @@
   </div>
   </div> <!-- /.sticky-head -->
 
-  <div class="breadcrumbs"><nav><a href="/">Home</a><span class="sep">&rsaquo;</span>Parts Database</nav></div>
+  <div class="breadcrumbs"><nav><a href="/">Home</a><span class="sep">&rsaquo;</span>LEGO Finder</nav></div>
 
   <article class="blog-article">
 
     <div class="parts-hero">
-      <h1>LEGO Parts Database</h1>
-      <p>Search our BrickLink listings by name, color, nickname or part number. See what we have listed in our latest inventory snapshot.</p>
+      <h1>LEGO Finder</h1>
+      <p>Find sets, minifigures, parts, and gear by name or item number. Store listings appear first, from our latest inventory snapshot.</p>
       <form class="parts-search" id="pp-search" role="search" onsubmit="return false;">
         <div class="parts-search-row">
-          <input id="q" type="search" placeholder="Try &ldquo;red 2x4 brick&rdquo;, &ldquo;cheese slope&rdquo;, &ldquo;Hagrid&rdquo; or a part number..." autocomplete="off" autofocus />
+          <input id="q" aria-label="Search LEGO items" type="search" placeholder="Try &ldquo;red 2x4 brick&rdquo;, &ldquo;cheese slope&rdquo;, &ldquo;Hagrid&rdquo; or a part number..." autocomplete="off" autofocus />
           <select id="type" aria-label="Filter by type">
             <option value="">All types</option>
-            <option value="PART">Parts</option>
-            <option value="MINIFIG">Minifigures</option>
             <option value="SET">Sets</option>
-            <option value="GEAR">Keychains</option>
+            <option value="MINIFIG">Minifigures</option>
+            <option value="PART">Parts</option>
+            <option value="GEAR">Gear &amp; keychains</option>
           </select>
           <select id="sort" aria-label="Sort by">
             <option value="rel">Best match</option>
@@ -203,13 +206,15 @@
           </select>
           <button class="find-btn" id="go" type="submit">Search</button>
         </div>
+        <label class="catalog-search-stock-only"><input id="stock-only" type="checkbox"> In stock only</label>
       </form>
     </div>
 
     <div id="status" aria-live="polite">Loading our inventory snapshot&hellip;</div>
     <div id="landing-spotlight"></div>
     <section class="pp-stock-box" id="exact-stock" aria-label="In Our Store" hidden></section>
-    <div id="results" class="inv-grid"></div>
+    <div id="results" class="catalog-search-results"></div>
+    <section id="reference-results" class="catalog-search-reference" aria-labelledby="catalog-search-guides" hidden></section>
 
     <section id="browse-section">
       <div class="section-head">
@@ -649,8 +654,8 @@
 
     <div class="blog-cta">
       <h3>Can&rsquo;t find what you&rsquo;re looking for?</h3>
-      <p>Our full LEGO catalog on BrickLink has every color, condition and lot we currently stock &mdash; plus auto-complete search by name or part number.</p>
-      <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener" class="btn-primary btn-large">Browse Full BrickLink Store &rarr;</a>
+      <p>This page searches our inventory and parts guides, not every LEGO item ever made. BrickLink’s public catalog is broader.</p>
+      <a id="catalog-search-external" href="https://www.bricklink.com/catalog.asp" target="_blank" rel="noopener" class="btn-primary btn-large">Browse BrickLink’s catalog &rarr;</a>
     </div>
   </article>
 
@@ -685,13 +690,20 @@
     const STORE = "https://store.bricklink.com/PiecePavilion";
     const TLET = {PART:"P",SET:"S",MINIFIG:"M",GEAR:"G",BOOK:"B",INSTRUCTION:"I"};
     const CART_KEY = "pp-cart";
+    const CATEGORY_ORDER = ["SET","MINIFIG","PART","GEAR","OTHER"];
+    const CATEGORY_LABELS = {SET:"Sets",MINIFIG:"Minifigures",PART:"Parts",GEAR:"Gear & keychains",OTHER:"Other in-store listings"};
+    const category = row => CATEGORY_ORDER.includes(row.type) ? row.type : "OTHER";
+    const validLot = row => row && Object.hasOwn(TLET,row.type) && /^[a-z0-9_*-]{1,60}$/i.test(row.no||"") && /^\d{4,15}$/.test(String(row.lot)) && Number(row.qty)>0 && Number.isFinite(Number(row.price)) && Number(row.price)>=0 && /^\d{0,5}$/.test(String(row.color_id??""));
+    const pageSize = 24;
+    const limits = new Map();
+    let criteria;
     const LANDING = {"54200": {"nick": "Cheese slope", "name": "Slope 30 1 x 1 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/54200.png"}, "15573": {"nick": "Jumper plate", "name": "Plate, Modified 1 x 2 with 1 Stud with Groove and Bottom Stud Holder", "img": "https://img.bricklink.com/ItemImage/PN/86/15573.png"}, "4070": {"nick": "Headlight brick (Erling brick)", "name": "Brick, Modified 1 x 1 with Headlight", "img": "https://img.bricklink.com/ItemImage/PN/86/4070.png"}, "87087": {"nick": "SNOT brick", "name": "Brick, Modified 1 x 1 with Stud on Side", "img": "https://img.bricklink.com/ItemImage/PN/5/87087.png"}, "4733": {"nick": "Travis brick", "name": "Brick, Modified 1 x 1 with Studs on 4 Sides", "img": "https://img.bricklink.com/ItemImage/PN/86/4733.png"}, "2654": {"nick": "Boat stud", "name": "Plate, Round 2 x 2 with Rounded Bottom (Boat Stud)", "img": "https://img.bricklink.com/ItemImage/PN/11/2654.png"}, "98138": {"nick": "Dot (round 1x1 tile)", "name": "Tile, Round 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/3/98138.png"}, "2412b": {"nick": "Grille tile", "name": "Tile, Modified 1 x 2 Grille with Bottom Groove", "img": "https://img.bricklink.com/ItemImage/PN/86/2412b.png"}, "4081b": {"nick": "Lamp holder", "name": "Plate, Modified 1 x 1 with Light Attachment - Thick Ring", "img": "https://img.bricklink.com/ItemImage/PN/86/4081b.png"}, "4599": {"nick": "Tap / faucet", "name": "Tap 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/86/4599b.png"}, "2877": {"nick": "Profile brick", "name": "Brick, Modified 1 x 2 with Grille / Fluted Profile", "img": "https://img.bricklink.com/ItemImage/PN/86/2877.png"}, "3005": {"nick": "1x1 brick", "name": "Brick 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3005.png"}, "3024": {"nick": "1x1 plate", "name": "Plate 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3024.png"}, "3070": {"nick": "1x1 tile", "name": "Tile 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3070.png"}, "3004": {"nick": "1x2 brick", "name": "Brick 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3004.png"}, "3023": {"nick": "1x2 plate", "name": "Plate 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3023.png"}, "3069": {"nick": "1x2 tile", "name": "Tile 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3069.png"}, "3001": {"nick": "2x4 brick", "name": "Brick 2 x 4", "img": "https://img.bricklink.com/ItemImage/PN/5/3001.png"}, "3040": {"nick": "45° roof slope", "name": "Slope 45 2 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3040.png"}, "3039": {"nick": "45° slope 2x2", "name": "Slope 45 2 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3039.png"}, "3298": {"nick": "33° slope 3x2", "name": "Slope 33 3 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3298.png"}, "4286": {"nick": "33° slope 3x1", "name": "Slope 33 3 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/4286.png"}, "3665": {"nick": "Inverted slope", "name": "Slope, Inverted 45 2 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3665.png"}, "3747b": {"nick": "Inverted 33 slope", "name": "Slope, Inverted 33 3 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3747b.png"}, "85984": {"nick": "Double cheese", "name": "Slope 30 1 x 2 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/85984.png"}, "11477": {"nick": "Curved slope", "name": "Slope, Curved 2 x 1 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/11477.png"}, "15068": {"nick": "Curved slope 2x2", "name": "Slope, Curved 2 x 2 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/15068.png"}, "3045": {"nick": "Roof corner", "name": "Slope 45 2 x 2 Double Convex", "img": "https://img.bricklink.com/ItemImage/PN/5/3045.png"}, "99780": {"nick": "Inverted bracket", "name": "Bracket 1 x 2 - 1 x 2 Inverted", "img": "https://img.bricklink.com/ItemImage/PN/86/99780.png"}, "99781": {"nick": "Bracket", "name": "Bracket 1 x 2 - 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/86/99781.png"}, "32028": {"nick": "Door rail plate", "name": "Plate, Modified 1 x 2 with Door Rail", "img": "https://img.bricklink.com/ItemImage/PN/86/32028.png"}, "3839b": {"nick": "Handle plate", "name": "Plate, Modified 1 x 2 with Bar Handles - Flat Ends", "img": "https://img.bricklink.com/ItemImage/PN/86/3839b.png"}, "60470b": {"nick": "Double clip plate", "name": "Plate, Modified 1 x 2 with Clips Horizontal (thick open O clips)", "img": "https://img.bricklink.com/ItemImage/PN/86/60470b.png"}, "4085d": {"nick": "Vertical clip", "name": "Plate, Modified 1 x 1 with Clip Vertical", "img": "https://img.bricklink.com/ItemImage/PN/86/4085d.png"}, "61252": {"nick": "O-clip", "name": "Plate, Modified 1 x 1 with Open O Clip Horizontal", "img": "https://img.bricklink.com/ItemImage/PN/86/61252.png"}, "30414": {"nick": "1x4 SNOT brick", "name": "Brick, Modified 1 x 4 with 4 Studs on Side", "img": "https://img.bricklink.com/ItemImage/PN/5/30414.png"}, "3937": {"nick": "Hinge base", "name": "Hinge Brick 1 x 2 Base", "img": "https://img.bricklink.com/ItemImage/PN/5/3937.png"}, "3938": {"nick": "Hinge top", "name": "Hinge Brick 1 x 2 Top Plate", "img": "https://img.bricklink.com/ItemImage/PN/5/3938.png"}, "3176": {"nick": "Coupling plate", "name": "Plate, Modified 3 x 2 with Hole", "img": "https://img.bricklink.com/ItemImage/PN/86/3176.png"}, "2540": {"nick": "Side handle plate", "name": "Plate, Modified 1 x 2 with Bar Handle on Side - Free Ends", "img": "https://img.bricklink.com/ItemImage/PN/86/2540.png"}, "2780": {"nick": "Black pin", "name": "Technic, Pin with Friction Ridges Lengthwise and Center Slots", "img": "https://img.bricklink.com/ItemImage/PN/11/2780.png"}, "3673": {"nick": "Gray pin", "name": "Technic, Pin without Friction Ridges Lengthwise", "img": "https://img.bricklink.com/ItemImage/PN/86/3673.png"}, "6558": {"nick": "Long blue pin", "name": "Technic, Pin 3L with Friction Ridges Lengthwise", "img": "https://img.bricklink.com/ItemImage/PN/7/6558.png"}, "43093": {"nick": "Axle pin", "name": "Technic, Axle 1L with Pin with Friction Ridges Lengthwise", "img": "https://img.bricklink.com/ItemImage/PN/7/43093.png"}, "4274": {"nick": "Half pin", "name": "Technic, Pin 1/2", "img": "https://img.bricklink.com/ItemImage/PN/86/4274.png"}, "32062": {"nick": "Red 2L axle", "name": "Technic, Axle 2L Notched", "img": "https://img.bricklink.com/ItemImage/PN/5/32062.png"}, "3713": {"nick": "Bushing", "name": "Technic, Bush", "img": "https://img.bricklink.com/ItemImage/PN/86/3713.png"}, "4265c": {"nick": "Half bush", "name": "Technic, Bush 1/2 Smooth", "img": "https://img.bricklink.com/ItemImage/PN/86/4265c.png"}, "3648": {"nick": "24-tooth gear", "name": "Technic, Gear 24 Tooth", "img": "https://img.bricklink.com/ItemImage/PN/86/3648.png"}, "32073": {"nick": "5L axle", "name": "Technic, Axle 5L", "img": "https://img.bricklink.com/ItemImage/PN/86/32073.png"}, "3700": {"nick": "Technic brick 1x2", "name": "Technic, Brick 1 x 2 with Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/3700.png"}, "6541": {"nick": "Technic brick 1x1", "name": "Technic, Brick 1 x 1 with Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/6541.png"}, "32064": {"nick": "Axle-hole brick", "name": "Technic, Brick 1 x 2 with Axle Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/32064.png"}, "3062b": {"nick": "1x1 round brick", "name": "Brick, Round 1 x 1 Open Stud", "img": "https://img.bricklink.com/ItemImage/PN/5/3062.png"}, "4073": {"nick": "1x1 round plate", "name": "Plate, Round 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/4073.png"}, "4589b": {"nick": "1x1 cone", "name": "Cone 1 x 1 with Top Groove", "img": "https://img.bricklink.com/ItemImage/PN/5/4589b.png"}, "3941": {"nick": "2x2 round brick", "name": "Brick, Round 2 x 2 with Axle Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/3941.png"}, "14769": {"nick": "2x2 round tile", "name": "Tile, Round 2 x 2 with Bottom Stud Holder", "img": "https://img.bricklink.com/ItemImage/PN/5/14769.png"}, "3960": {"nick": "Radar dish 4x4", "name": "Dish 4 x 4 Inverted (Radar)", "img": "https://img.bricklink.com/ItemImage/PN/86/3960.png"}, "4740": {"nick": "Radar dish 2x2", "name": "Dish 2 x 2 Inverted (Radar)", "img": "https://img.bricklink.com/ItemImage/PN/86/4740.png"}, "3957b": {"nick": "Antenna", "name": "Antenna 1 x 4 - Flat Top", "img": "https://img.bricklink.com/ItemImage/PN/11/3957b.png"}, "30374": {"nick": "Lightsaber blade", "name": "Bar 4L (Lightsaber Blade / Wand)", "img": "https://img.bricklink.com/ItemImage/PN/12/30374.png"}, "3626": {"nick": "Minifigure head", "name": "Minifigure, Head", "img": "https://img.bricklink.com/ItemImage/PN/3/3626pb1965.png"}, "970c00": {"nick": "Legs", "name": "Hips and Legs", "img": "https://img.bricklink.com/ItemImage/PN/7/970c00.png"}, "3901": {"nick": "Classic hair", "name": "Minifigure, Hair Male", "img": "https://img.bricklink.com/ItemImage/PN/11/3901.png"}, "3899": {"nick": "Mug", "name": "Minifigure, Utensil Cup", "img": "https://img.bricklink.com/ItemImage/PN/1/3899.png"}, "2343": {"nick": "Goblet", "name": "Minifigure, Utensil Goblet", "img": "https://img.bricklink.com/ItemImage/PN/12/2343.png"}, "3959": {"nick": "Space gun / torch", "name": "Minifigure, Utensil Space Gun / Torch", "img": "https://img.bricklink.com/ItemImage/PN/11/3959.png"}, "30162": {"nick": "Binoculars", "name": "Minifigure, Utensil Binoculars", "img": "https://img.bricklink.com/ItemImage/PN/11/30162.png"}, "3962b": {"nick": "Walkie-talkie", "name": "Minifigure, Utensil Radio", "img": "https://img.bricklink.com/ItemImage/PN/11/3962b.png"}, "3847": {"nick": "Shortsword", "name": "Minifigure, Weapon Sword, Shortsword", "img": "https://img.bricklink.com/ItemImage/PN/95/3847.png"}};  // {partNo: {nick,name,img}} for parts with their own encyclopedia page
 
     let ITEMS = [], SHOWN = [], inventoryState = 'loading';
     const stock = typeof window.ppPartStock === 'object' ? window.ppPartStock : null;
 
     function img(it){return "https://img.bricklink.com/ItemImage/" + (TLET[it.type]||"P") + "N/" + (it.color_id||0) + "/" + it.no + ".png";}
-    function esc(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+    function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
     const qEl = document.getElementById('q');
     const typeEl = document.getElementById('type');
@@ -701,6 +713,9 @@
     const spotEl = document.getElementById('landing-spotlight');
     const browseEl = document.getElementById('browse-section');
     const exactEl = document.getElementById('exact-stock');
+    const stockOnlyEl = document.getElementById('stock-only');
+    const referenceEl = document.getElementById('reference-results');
+    const externalEl = document.getElementById('catalog-search-external');
     const formatQuery = q => q.toLowerCase().trim().replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1 x ').replace(/\s+/g, ' ');
 
     function findLanding(q){
@@ -731,37 +746,45 @@
         '</div>';
     }
 
+    function renderReferences(q,type,hits,stockOnly,preferred){
+      const lookup = formatQuery(q), terms = lookup.split(/\s+/).filter(Boolean);
+      const stocked = new Set(hits.filter(h=>h.it.type==="PART").map(h=>String(h.it.no).toLowerCase()));
+      const records = !stockOnly && q && (!type||type==="PART") ?
+        Object.entries(LANDING).filter(([no,r])=>!stocked.has(no)&&(preferred?.no===no||terms.every(term=>formatQuery(no+" "+r.nick+" "+r.name).includes(term)))).slice(0,12) : [];
+      referenceEl.hidden=!records.length;
+      referenceEl.replaceChildren();
+      if (!records.length) return;
+      const heading=document.createElement("h2"), box=document.createElement("div");
+      heading.id="catalog-search-guides";heading.textContent="Parts guides";box.className="inv-grid";
+      for(const [no,r] of records){
+        const card=document.createElement("article"), image=document.createElement("img"), detail=document.createElement("div"), link=document.createElement("a"), meta=document.createElement("div");
+        card.className="inv-card";image.src=r.img;image.alt="";image.loading="lazy";
+        link.className="inv-nm";link.href="/parts/"+no+"/";link.textContent=r.nick;
+        meta.className="inv-meta";meta.textContent="Part #"+no+" · "+r.name;
+        detail.append(link,meta);card.append(image,detail);box.append(card);
+      }
+      referenceEl.append(heading,box);
+    }
+
     function run(){
-      const q = qEl.value.trim();
+      const q = qEl.value.trim().replace(/^#/,"");
       const qLow = q.toLowerCase();
       const type = typeEl.value, sort = sortEl.value;
       // Accept compact dimensions (2x4, 2X4, 2×4) like catalog names (2 x 4).
       const searchText = qLow.replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
       const terms = searchText.split(/\s+/).filter(Boolean);
 
-      // No query: hide inventory, show browse grid, hide spotlight.
-      if (!q && !type){
-        statusEl.textContent = inventoryState === 'error'
-          ? 'Inventory snapshot unavailable right now. You can still browse the encyclopedia.'
-          : 'Showing the parts encyclopedia. Search above to check our latest inventory snapshot.';
-        resEl.innerHTML = "";
-        spotEl.innerHTML = "";
-        exactEl.hidden = true;
-        browseEl.style.display = "";
-        return;
-      }
-
-      // Any query: hide the browse grid so results dominate.
-      browseEl.style.display = "none";
-
-      // Spotlight on a landing page if one matches. We also use the landing's
-      // part number as a fallback search target — nicknames like "cheese slope"
-      // don't appear in BrickLink's official item names, so without this the
-      // user searching "cheese" sees the spotlight but gets "no in-stock matches"
-      // even though we have 23 colors in stock.
+      const stockOnly=stockOnlyEl.checked;
+      const nextCriteria=JSON.stringify([q,type,sort,stockOnly]);
+      if(nextCriteria!==criteria){criteria=nextCriteria;limits.clear();}
+      externalEl.href=q ? "https://www.bricklink.com/v2/search.page?q="+encodeURIComponent(q) : "https://www.bricklink.com/catalog.asp";
+      externalEl.textContent=q ? "Search BrickLink’s catalog ↗" : "Browse BrickLink’s catalog ↗";
+      // Local parts guides and the broader BrickLink catalog are distinct from our stock.
+      externalEl.closest(".blog-cta").hidden=stockOnly;
+      browseEl.style.display=!stockOnly&&!q&&(!type||type==="PART")?"":"none";
       const canSelectPart = !type || type === 'PART';
       const landing = canSelectPart ? findLanding(q) : null;
-      renderSpotlight(landing);
+      spotEl.replaceChildren();
 
       // Inventory search (same algorithm as /finder/).
       let hits = [];
@@ -797,46 +820,54 @@
       const idLike = /^\d[a-z\d_*-]{2,49}$/i.test(q) && !/^\d+x\d+$/i.test(q);
       const selected = canSelectPart && (firstExact || (landing?.exact && landing) || (q && onlyPart) || (idLike && { no: q, name: '' })) || null;
       exactEl.hidden = true;
-      if (selected && stock) stock.render(exactEl, selected, ITEMS, inventoryState);
+      if (selected && stock && (!stockOnly || hits.some(h => h.it.type==="PART" && String(h.it.no).toLowerCase()===String(selected.no).toLowerCase()))) stock.render(exactEl, selected, ITEMS, inventoryState);
+      renderReferences(q,type,hits,stockOnly,landing);
 
       SHOWN = [];
+      resEl.replaceChildren();
       if (!hits.length || inventoryState !== 'loaded'){
-        statusEl.textContent = '';
-        resEl.innerHTML = '';
-        if (selected && stock) return;
-        const card = document.createElement('div');
-        card.className = 'inv-empty';
-        const msg = inventoryState === 'loading' ? 'Checking our BrickLink inventory snapshot…'
-          : inventoryState === 'error' ? 'We couldn’t check stock right now.'
-          : 'No matches in our latest inventory snapshot. Try a part number or a shorter search.';
-        card.appendChild(document.createTextNode(msg));
-        resEl.appendChild(card);
+        statusEl.textContent = inventoryState === 'loading' ? 'Checking our BrickLink inventory snapshot…'
+          : inventoryState === 'error' ? 'We couldn’t check our stock right now.'
+          : 'No in-stock listings match. '+(stockOnly?'Try another name or item number.':'Check our parts guides or search the BrickLink catalog.');
         return;
       }
-      SHOWN = hits.slice(0, 120).map(h => h.it);
-      statusEl.textContent = hits.length + ' listing' + (hits.length === 1 ? '' : 's') + ' in our latest snapshot'
-        + (hits.length > 120 ? ' (showing first 120)' : '');
-
-      resEl.innerHTML = SHOWN.map((it, i) => {
-        const landed = LANDING[it.no];
-        const learn = landed ? ('<a class="inv-learn" href="/parts/' + it.no + '/">Learn about this part &rarr;</a>') : '';
-        return '<div class="inv-card">' +
-          '<img src="' + img(it) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-          '<div>' +
-            '<div class="inv-nm">' + (esc(it.name) || esc(it.no)) + '</div>' +
-            '<div class="inv-meta">' + (it.color ? esc(it.color) + ' &middot; ' : '') + esc(it.cond) + (it.qty>1 ? ' &middot; ' + it.qty + ' avail' : '') + '</div>' +
-            '<div class="inv-price">$' + Number(it.price).toFixed(2) + '</div>' +
-            '<button class="inv-cta add" data-idx="' + i + '">+ Add to Cart &rarr;</button>' +
-            learn +
-            '<div class="pp-stock-actions"></div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-      if (stock) resEl.querySelectorAll('.pp-stock-actions').forEach((box, i) => {
-        const it = SHOWN[i];
-        const exact = stock.listingLink(it);
-        if (exact) box.appendChild(exact);
-      });
+      statusEl.textContent = hits.length + ' in-stock listing' + (hits.length === 1 ? '' : 's') + ' in our latest snapshot';
+      const groups=new Map(CATEGORY_ORDER.map(key=>[key,[]]));
+      for(const {it} of hits)groups.get(category(it)).push(it);
+      for(const [key,rows] of groups){
+        if(!rows.length)continue;
+        const section=document.createElement("section"), heading=document.createElement("h2"), grid=document.createElement("div");
+        section.className="catalog-search-category";heading.textContent=CATEGORY_LABELS[key];heading.id="catalog-search-"+key.toLowerCase();
+        section.setAttribute("aria-labelledby",heading.id);grid.className="inv-grid";
+        const count=limits.get(key)||pageSize;
+        grid.innerHTML=rows.slice(0,count).map(it=>{
+          const i=SHOWN.push(it)-1;
+          const learn=it.type==="PART"&&Object.hasOwn(LANDING,it.no) ? ('<a class="inv-learn" href="/parts/' + it.no + '/">Learn about this part &rarr;</a>') : '';
+          return '<article class="inv-card">'+
+            '<img src="'+img(it)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'+
+            '<div><div class="inv-nm">'+(esc(it.name)||esc(it.no))+'</div>'+
+            '<div class="inv-meta">#'+esc(it.no)+' &middot; '+(it.color?esc(it.color)+' &middot; ':'')+esc(it.cond)+' &middot; '+Number(it.qty)+' available</div>'+
+            '<span class="catalog-search-stock-flag">In stock</span>'+
+            '<div class="inv-price">$'+Number(it.price).toFixed(2)+'</div>'+
+            '<button class="inv-cta add" data-idx="'+i+'">+ Add to Cart &rarr;</button>'+
+            learn+'<div class="pp-stock-actions"></div></div></article>';
+        }).join("");
+        const links=grid.querySelectorAll(".pp-stock-actions");
+        if(stock)rows.slice(0,count).forEach((it,idx)=>{const a=stock.listingLink(it);if(a)links[idx].append(a);});
+        section.append(heading,grid);
+        if(rows.length>count){
+          const more=document.createElement("button");
+          more.type="button";more.className="catalog-search-more";more.id="catalog-search-more-"+key.toLowerCase();
+          more.textContent="Show more "+CATEGORY_LABELS[key].toLowerCase()+" ("+(rows.length-count)+" left)";
+          more.addEventListener("click",()=>{
+            limits.set(key,count+pageSize);run();
+            const next=document.getElementById(more.id), current=document.getElementById(heading.id);
+            if(next)next.focus();else{current.tabIndex=-1;current.focus();}
+          });
+          section.append(more);
+        }
+        resEl.append(section);
+      }
     }
 
     // Cart integration (shared with the rest of the site).
@@ -874,20 +905,23 @@
     qEl.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 180); });
     typeEl.addEventListener('change', run);
     sortEl.addEventListener('change', run);
+    stockOnlyEl.addEventListener('change', run);
     document.getElementById('go').addEventListener('click', run);
     qEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
 
     // Honor deep links immediately, including when the stock snapshot is unavailable.
     const p = new URLSearchParams(location.search);
     if (p.get('q')) qEl.value = p.get('q');
-    if (p.get('type')) typeEl.value = p.get('type');
+    if (p.get('type') && [...typeEl.options].some(option => option.value === p.get('type'))) typeEl.value = p.get('type');
+    if (p.get('stock') === '1') stockOnlyEl.checked = true;
     run();
     const fetchInventory = stock ? stock.load() : fetch('/finder-data.json', { cache: 'no-store' }).then(r => {
       if (!r.ok) throw new Error('Inventory unavailable');
       return r.json();
     }).then(d => { if (!Array.isArray(d.items)) throw new Error('Invalid inventory'); return d.items; });
     fetchInventory.then(items => {
-      ITEMS = items;
+      if (!Array.isArray(items)) throw new Error('Invalid inventory');
+      ITEMS = items.filter(validLot);
       inventoryState = 'loaded';
       run();
     }).catch(() => {
