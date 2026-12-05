@@ -1164,7 +1164,10 @@ for(const button of quickButtons)button.addEventListener("click",()=>{
   renderResults();
 });
 showSharedWish();
-fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(s=>{
+const featureConfig=fetch("/api/featured-release-slides",{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(2500)})
+  .then(r=>r.ok?r.json():null).catch(()=>null);
+const releaseFeed=fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();});
+Promise.all([releaseFeed,featureConfig]).then(([s,config])=>{
   if(!Array.isArray(s.items))throw Error();
   quizReleaseItems=s.items;quizFeedState="loaded";
   for(const item of s.items){
@@ -1175,8 +1178,9 @@ fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=
     }
   }
   renderWish();
-  featuredIds=Array.isArray(s.picks)?s.picks:[];
-  featureCaptions=s.pickCaptions && typeof s.pickCaptions==="object" && !Array.isArray(s.pickCaptions)?s.pickCaptions:{};
+  const source=config?.configured===true&&Array.isArray(config.picks)?config:s;
+  featuredIds=Array.isArray(source.picks)?source.picks:[];
+  featureCaptions=source.pickCaptions && typeof source.pickCaptions==="object" && !Array.isArray(source.pickCaptions)?source.pickCaptions:{};
   catalogPosition=new Map(s.items.map((item,index)=>[item.number,index]));
   items=s.items.filter(i=>i.kind==="gwp"?(!i.end||i.end>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   renderTrackerPreview(s.message,items);
