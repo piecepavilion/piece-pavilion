@@ -1012,8 +1012,10 @@ function featureCard(item){
   const title=el("h3",null,"feature-name"), url=el("a",item.title);url.href=item.official;title.append(url);box.append(title);
   if(item.price!==null)box.append(el("strong",priceFmt.format(item.price/100),"feature-price"));
   if(item.date)box.append(el("span",(item.kind==="gwp"&&!item.end?"Expected start: ":"")+showDate(item.date),"feature-mini-date"));
-  if(item.kind==="gwp"&&giftEnded(item))box.append(el("strong","Ended","gift-ended"));
-  if(item.kind!=="gwp"&&isReleased(item))box.append(el("strong","Already Released","release-status"));
+  if(item.kind==="gwp"){
+    if(giftEnded(item))box.append(el("strong","Ended","gift-ended"));
+    else if(!item.date||!item.end)box.append(el("span","U.S. offer details not yet confirmed.","feature-mini-date"));
+  }else if(isReleased(item))box.append(el("strong","Already Released","release-status"));
   if(caption)box.append(el("p",caption,"feature-caption"));
   else if(actions.childElementCount)box.append(actions);
   return box;
