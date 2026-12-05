@@ -9,12 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link id="newsroom-header-css" rel="stylesheet" href="/style.css?v=20261204-header-order" />
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{font-family:'Nunito',system-ui,sans-serif;background:#fff;color:#14161d}
     a{text-decoration:none;color:inherit}
     .wrap{max-width:900px;margin:0 auto;padding:14px}
     .topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .pp-embedded .pp-newsroom-site-header,.pp-embedded .pp-newsroom-site-drawer,.pp-embedded .pp-newsroom-site-overlay{display:none!important}
     .topbar .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
     .topbar img{height:34px;width:34px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.15)}
     .topbar .name{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.05rem}
@@ -56,7 +58,87 @@
   <script src="/magazine/magazine.js?v=20261108-visibility" defer></script>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
 </head>
-<body>
+<body class="pp-newsroom pp-even-public-menu">
+  <script>if (window.self !== window.top) { document.body.classList.add("pp-embedded"); document.getElementById("newsroom-header-css").disabled = true; }</script>
+  <div class="sidebar-overlay pp-newsroom-site-overlay" id="sidebar-overlay"></div>
+
+  <!-- ===== LEFT SIDEBAR NAV ===== -->
+  <nav class="sidebar pp-newsroom-site-drawer" id="sidebar" inert aria-hidden="true">
+    <div class="sidebar-header">
+      <a href="/" class="sidebar-logo">
+        <img src="/logo-white.png" alt="Piece Pavilion" class="logo-img" />
+      </a>
+      <button class="sidebar-close" id="sidebar-close" aria-label="Close menu">&times;</button>
+    </div>
+    <ul class="sidebar-links">
+      <li><a href="/#shop">Shop</a></li>
+      <li><a href="/parts/">LEGO Database</a></li>
+      <li><a href="/blog/">Blog</a></li>
+      <li><a href="/#sell">Sell</a></li>
+      <li><a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a></li>
+      <li><a href="/spotlight/" aria-current="page">Newsroom</a></li>
+      <li class="sidebar-staff"><a href="/employees/">Staff</a></li>
+    </ul>
+  </nav>
+  <div class="main-content">
+  <div class="sticky-head pp-newsroom-site-header">
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="/" class="header-brand" aria-label="Piece Pavilion home">
+        <span class="brand-mark" aria-hidden="true"><img src="/logo-white.png" alt="Piece Pavilion" /></span>
+        <span class="brand-word">Piece&#8203;Pavilion</span>
+      </a>
+      <nav class="header-nav">
+        <div class="nav-dropdown">
+          <a href="/#shop" class="nav-dropdown-toggle" aria-haspopup="true">
+            <span class="nav-brick-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 20" width="22" height="14" fill="currentColor">
+                <rect x="0" y="4" width="32" height="16" rx="2"/>
+                <rect x="4" y="0" width="6" height="6" rx="1"/>
+                <rect x="13" y="0" width="6" height="6" rx="1"/>
+                <rect x="22" y="0" width="6" height="6" rx="1"/>
+              </svg>
+            </span>
+            <span>Shop</span>
+          </a>
+          <div class="nav-dropdown-menu">
+            <a href="/lego-minifigures/">LEGO Minifigures</a>
+            <a href="/lego-star-wars-minifigures/">Star Wars Minifigures</a>
+            <a href="/retired-lego-sets/">Retired Sets</a>
+            <a href="/#shop">What We Carry</a>
+            <a class="nav-dropdown-all" href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">All Products on BrickLink &rarr;</a>
+          </div>
+        </div>
+        <a href="/parts/">LEGO Database</a>
+        <a href="/blog/" id="nav-blog" class="nav-blog" data-fresh-window-hours="6">
+          <span class="nav-blog-new">New</span><span>&nbsp;Blog</span>
+        </a>
+        <a href="/#sell">Sell</a>
+        <a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a>
+        <a href="/spotlight/" aria-current="page">Newsroom</a>
+        <a href="/employees/" class="nav-staff">Staff</a>
+      </nav>
+      <div class="header-actions">
+        <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
+           target="_blank" rel="noopener" class="header-rating"
+           aria-label="View our BrickLink feedback and reviews">
+          <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span> <!--FEEDBACK-->100%<!--/FEEDBACK-->
+        </a>
+        <a href="/cart/" class="header-cart" aria-label="View cart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span class="cart-count" style="display:none">0</span>
+        </a>
+        <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
+           target="_blank" rel="noopener" class="btn-primary header-shop">Shop Now &rarr;</a>
+        <div class="viewer-badge" id="viewer-badge" aria-label="Total viewers">
+          <span class="viewer-count" id="viewer-count">&mdash;</span>
+          <span class="viewer-label">Viewer count.</span>
+        </div>
+        <button class="header-burger" id="header-burger" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
+      </div>
+    </div>
+  </header>
+  </div>
   <div class="wrap">
     <div class="topbar">
       <a class="brand" href="/" target="_top">
@@ -72,6 +154,7 @@
   </div>
 
   <script>
+  (function () {
     var STORE = 'https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop';
     var root = document.getElementById('root');
 
@@ -140,6 +223,7 @@
         if (items.length) slideshow(items); else emptyState();
       })
       .catch(emptyState);
+  })();
   </script>
   <!-- Lets BrickLink's splash iframe auto-size to this page's height (optional per BrickLink docs). -->
   <script src="https://cdn.jsdelivr.net/npm/iframe-resizer@4.3.9/js/iframeResizer.contentWindow.min.js"></script>
@@ -155,6 +239,14 @@
       </div>
     </div>
   </section>
+  </div> <!-- /.main-content -->
+  <script>
+    if (window.self === window.top) {
+      const shared = document.createElement("script");
+      shared.src = "/script.js?v=20261204-header-order";
+      document.body.appendChild(shared);
+    }
+  </script>
 </body>
 </html>
 

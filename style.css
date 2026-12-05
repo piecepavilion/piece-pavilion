@@ -2682,12 +2682,12 @@ body.blog-fresh-bl .ticker-pill.blog {
 @media (min-width:1081px) {
   :is(.pp-compact-public-menu,.pp-even-public-menu) .header-inner { gap:clamp(10px,1.4vw,18px); }
   :is(.pp-compact-public-menu,.pp-even-public-menu) .header-nav {
-    display:grid; grid-template-columns:repeat(7,minmax(max-content,1fr)); gap:clamp(7px,1vw,14px);
+    display:flex; justify-content:center; flex-wrap:nowrap; gap:clamp(9px,1vw,16px);
     flex:1 1 auto; min-width:0; margin:0; align-items:center;
   }
   :is(.pp-compact-public-menu,.pp-even-public-menu) .header-nav > a,
   :is(.pp-compact-public-menu,.pp-even-public-menu) .header-nav > .nav-dropdown {
-    text-align:center; white-space:nowrap; font-size:clamp(.78rem,1.1vw,.93rem);
+    flex:0 0 auto; text-align:center; white-space:nowrap; font-size:clamp(.78rem,1.1vw,.93rem);
   }
   :is(.pp-compact-public-menu,.pp-even-public-menu) .nav-dropdown-toggle { white-space:nowrap; }
 }
@@ -2707,4 +2707,25 @@ body.blog-fresh-bl .ticker-pill.blog {
   .pp-even-public-menu #product-finder .hero-search-bar { flex-flow:row nowrap; align-items:stretch; gap:5px; }
   .pp-even-public-menu #product-finder .hero-search-bar input { flex:1 1 0; width:auto; min-width:0; text-align:left; padding-inline:9px; font-size:16px; }
   .pp-even-public-menu #product-finder .hero-search-bar .btn-primary { flex:0 0 auto; width:auto; min-height:44px; padding-inline:10px; white-space:nowrap; }
+}
+
+/* Newsroom uses the public header when visited directly. Retain its
+   original compact links in embedded BrickLink splash views. */
+.pp-newsroom:not(.pp-embedded) .topbar { display:none; }
+.pp-embedded .pp-newsroom-site-header,
+.pp-embedded .pp-newsroom-site-drawer,
+.pp-embedded .pp-newsroom-site-overlay { display:none !important; }
+.pp-newsroom .pp-newsroom-site-header .header-inner { max-width:1440px; }
+.pp-newsroom .header-actions { gap:clamp(5px,.65vw,11px); }
+.pp-newsroom .site-header [aria-current="page"] { color:var(--red); }
+@media (min-width:1081px) and (max-width:1280px) {
+  .pp-newsroom .site-header .header-nav,.pp-newsroom .site-header .header-rating { display:none; }
+  .pp-newsroom .site-header .header-burger { display:inline-grid; place-items:center; min-width:44px; min-height:44px; }
+}
+@media (max-width:700px) {
+  .pp-newsroom .site-header .header-inner { height:58px; padding:5px 12px; gap:8px; }
+  .pp-newsroom .site-header .header-shop { display:none; }
+}
+@media (max-width:355px) {
+  .pp-newsroom .header-brand .brand-word { display:inline;font-size:.96rem; }
 }
