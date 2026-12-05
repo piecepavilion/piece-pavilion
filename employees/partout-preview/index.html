@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Part-Out Tracker Preview | Piece Pavilion Staff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f4;color:#24232a;font:16px/1.55 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:clamp(16px,4vw,32px)}a{color:#9a1828;text-underline-offset:3px}h1{margin:.4rem 0;font-size:clamp(1.65rem,6vw,2.4rem);line-height:1.14}.badge{display:inline-block;margin-top:1.2rem;border-radius:999px;padding:3px 11px;background:#ffe8bd;color:#533813;font-weight:700}.intro{margin:.7rem 0 1rem}.tabs{display:flex;gap:1rem;flex-wrap:wrap}button{min-height:44px;padding:.45rem .9rem;border:1px solid #9a1828;border-radius:8px;background:#fff;color:#9a1828;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.6}a:focus-visible,button:focus-visible{outline:3px solid #a72235;outline-offset:4px}ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px}li{background:#fff;border:1px solid #e1dcd8;border-radius:12px;padding:13px 15px;overflow-wrap:anywhere}h2{margin:.25rem 0;font-size:1.15rem}li p{margin:.4rem 0}.dim{color:#54505a;font-size:.92rem}.review{color:#7f2732;font-weight:650}
+</style></head><body><main>
+<nav class="tabs" aria-label="Staff links"><a href="/employees/">Staff home</a><a href="/employees/partout/">Current Part-Out Tracker</a></nav>
+<span class="badge">Read-only preview</span>
+<h1>Part-Out Tracker Preview</h1>
+<p class="intro">Review set names and publication status here. Keep using the current tracker for edits. Older tracker entries are not proof of the date listed on BrickLink or of profit.</p>
+<button id="refresh" type="button">Refresh records</button>
+<p id="status" role="status">Loading existing tracker records…</p>
+<ul id="entries" aria-label="Part-Out records"></ul>
+<script src="./preview.js" defer></script>
+</main></body></html>
