@@ -962,9 +962,10 @@ function card(item,{flat=false}={}) {
   const meta=el("p",details.join(" · "),"meta");
   if(item.price!==null) {meta.append(" · ",el("strong",priceFmt.format(item.price/100),"price"));}
   text.append(meta);
+  if(item.paperbagPreview)text.append(el("p","2027 paperbag · U.S. date and price TBA","meta"));
   if(!flat){const marker=releaseMarker(item);if(marker)text.append(marker);}
   if(isReleased(item))text.append(el("strong","Already Released","release-status"));
-  if(flat)text.append(el("p",item.date?showDate(item.date):"Date TBA","meta"));
+  if(flat&&!item.paperbagPreview)text.append(el("p",item.date?showDate(item.date):"Date TBA","meta"));
   if(item.kind==="gwp"){
     if(item.number==="40764"&&item.date==="2026-12-01"&&!giftEnded(item)){
       const codeLink=el("a","Get a bunny offer code","guide");
@@ -1155,6 +1156,36 @@ for(const button of quickButtons)button.addEventListener("click",()=>{
   renderResults();
 });
 showSharedWish();
+// LEGO confirmed these 2027 mini-builds in its instructions catalog, not its U.S. shop.
+const announcedPaperbags = [
+  [30737,"My Cute Yellow Duck","DUPLO",8],
+  [30739,"Cute Orange Fox","Creator 3-in-1",69],
+  [30740,"Birthday Party Crab","Creator 3-in-1",56],
+  [30741,"Chicken in Egg Race Car","Creator 3-in-1",68],
+  [30742,"Heart with Flower","Creator 3-in-1",63],
+  [30744,"Firefighting ATV","City",38],
+  [30745,"Anna’s Sandwich Stand Visit","Disney",38],
+  [30747,"Liann’s Car & Puppy","Friends",65],
+  [30748,"Ras’ Tiger Speedor","NINJAGO",47],
+  [30749,"Boba Fett’s Starship","Star Wars",78],
+  [30751,"Neville’s Herbology Lesson","Harry Potter",69],
+  [30752,"1989 Batmobile","DC",70],
+  [30753,"Thor’s Goat Boat","Marvel",59],
+  [30757,"The Desert Attack","Minecraft",42],
+  [30758,"Toad’s Pizza Kitchen","Super Mario",36],
+  [30761,"Sun, Earth and Moon in Orbit","Technic",62]
+].map(([id,title,theme,pieces])=>({
+  number:String(id),title,theme,pieces,kind:"set",date:"",early:"",price:null,image:"",article:"",
+  addedAt:"2026-12-05",paperbagPreview:true,
+  official:"https://www.lego.com/en-us/service/building-instructions/"+id
+}));
+function mergeAnnouncedPaperbags(feed) {
+  const exactNumbers=new Set(feed.map(({number})=>String(number).replace(/-1$/,"")));
+  const pending=announcedPaperbags.filter(({number})=>!exactNumbers.has(number));
+  const anchor=feed.findIndex(({number})=>number==="40977");
+  const split=anchor<0?feed.length:anchor+1;
+  return [...feed.slice(0,split),...pending,...feed.slice(split)];
+}
 fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(s=>{
   if(!Array.isArray(s.items))throw Error();
   quizReleaseItems=s.items;quizFeedState="loaded";
@@ -1167,8 +1198,9 @@ fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=
   }
   renderWish();
   featuredIds=Array.isArray(s.picks)?s.picks:[];
-  catalogPosition=new Map(s.items.map((item,index)=>[item.number,index]));
-  items=s.items.filter(i=>i.kind==="gwp"?(!i.end||i.end>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
+  const calendarItems=mergeAnnouncedPaperbags(s.items);
+  catalogPosition=new Map(calendarItems.map((item,index)=>[item.number,index]));
+  items=calendarItems.filter(i=>i.kind==="gwp"?(!i.end||i.end>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   renderTrackerPreview(s.message,items);
   [...new Set(items.map(i=>i.theme))].sort().forEach(t=>theme.add(new Option(t,t)));
   render();
