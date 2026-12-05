@@ -8,8 +8,9 @@ class Node{
  constructor(tag,cls='',label=''){this.tag=tag;this.cls=cls;this.children=[];this.textContent=label;}
  classList={contains:n=>this.cls.split(' ').includes(n)};
  appendChild(x){x.parentNode=this;this.children.push(x);return x}
- insertBefore(x,b){x.parentNode=this;this.children.splice(b?this.children.indexOf(b):this.children.length,0,x);}
+ insertBefore(x,b){if(x.parentNode===this)this.children.splice(this.children.indexOf(x),1);x.parentNode=this;this.children.splice(b?this.children.indexOf(b):this.children.length,0,x);}
  get nextSibling(){return this.parentNode.children[this.parentNode.children.indexOf(this)+1]??null}
+ get nextElementSibling(){return this.nextSibling}
  closest(t){return this.tag===t?this:this.parentNode?.closest(t)??null}
  querySelector(ss){
   const allowed=[...ss.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
@@ -39,7 +40,8 @@ for(const isList of [false,true])test('shared menu '+(isList?'mobile':'desktop')
   assert.equal(entries.filter(a=>a.href==='/parts/'&&a.textContent==='LEGO Database').length,1);
   const release=entries.findIndex(a=>a.href==='/blog/coming-soon/');
   assert.ok(release<entries.findIndex(a=>a.href==='/employees/'));
-  assert.equal(entries[release-1].href,'/spotlight/');
+  assert.equal(entries[release+1].href,'/spotlight/');
+  assert.equal(entries[release+2].href,'/employees/');
   if(pulse)assert.equal(entries[release],pulse);
  }
 });
@@ -50,7 +52,7 @@ test('custom pages link directly and homepage retains the pulse markup',()=>{
  assert.match(text('blog/coming-soon/index.html'),/<h1>New Releases<\/h1>/);
 });
 test('homepage has exactly the requested menu sequence while sections remain',()=>{
-  const home=text('index.html'), routes=['#shop','/parts/','/blog/','#sell','/spotlight/','/blog/coming-soon/','/employees/'];
+  const home=text('index.html'), routes=['#shop','/parts/','/blog/','#sell','/blog/coming-soon/','/spotlight/','/employees/'];
   const drawer=home.split('<ul class="sidebar-links">')[1].split('</ul>')[0];
   const desktop=home.split('<nav class="header-nav">')[1].split('</nav>')[0]
     .replace(/<div class="nav-dropdown-menu">[\s\S]*?<\/div>/,'');
@@ -61,12 +63,12 @@ test('homepage has exactly the requested menu sequence while sections remain',()
 test('old finder links directly to Database and category shortcuts are visible in order',()=>{
   assert.match(text('finder/index.html'),/<a href="\/parts\/"[^>]*>Open the LEGO Database/);
   const db=text('parts/index.html');
-  const types=[...db.matchAll(/<button type="button" data-catalog-type="([^"]*)" aria-pressed=/g)].map(x=>x[1]);
+  const types=[...db.matchAll(/<button type="button" data-catalog-type="([^"]*)"[^>]* aria-pressed=/g)].map(x=>x[1]);
   assert.deepEqual(types,['','SET','MINIFIG','PART','GEAR']);
 });
 test('blog landing, blog template and database share the short menu without modifying blog content',()=>{
- const routes=['/#shop','/parts/','/blog/','/#sell','/spotlight/','/blog/coming-soon/','/employees/'];
- for(const file of ['blog/index.html','blog/_template.html','parts/index.html']){
+ const routes=['/#shop','/parts/','/blog/','/#sell','/blog/coming-soon/','/spotlight/','/employees/'];
+ for(const file of ['blog/index.html','blog/_template.html','parts/index.html','cart/index.html']){
   const html=text(file);
   assert.match(html,/<body class="pp-compact-public-menu"/);
   const mobile=html.split(/<ul class="sidebar-links"[^>]*>/)[1].split('</ul>')[0];
@@ -75,4 +77,16 @@ test('blog landing, blog template and database share the short menu without modi
   for(const menu of [mobile,desktop])assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),routes,file);
  }
  assert.match(text('style.css'),/\.pp-compact-public-menu \.sidebar-links \{[^}]+flex-wrap:nowrap;[^}]+overflow-x:auto;/s);
+});
+
+test('Newsroom has the same desktop links and controls without replacing its magazine or slideshow',()=>{
+ const newsroom=text('spotlight/index.html');
+ const header=newsroom.match(/<header class="site-header"[\s\S]+?<\/header>/)[0];
+ assert.match(header,/header-brand/);
+ assert.match(header,/header-shop/);
+ assert.match(header,/id="viewer-count"/);
+ assert.match(header,/New<\/span> Releases<\/a>\s*<a [^>]*>Newsroom<\/a>\s*<a [^>]*>Staff/);
+ assert.match(newsroom,/<section data-pp-magazine hidden/);
+ assert.match(newsroom,/function slideshow/);
+ assert.match(newsroom,/window.self === window.top/);
 });

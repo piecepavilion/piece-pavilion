@@ -24,7 +24,7 @@
   <style id="pp-home-nav-fit">
     @media (min-width:1281px) {
       .site-header .header-inner { max-width:1440px; padding-inline:clamp(12px,1.5vw,24px); gap:clamp(9px,1vw,16px); }
-      .site-header .header-nav { gap:clamp(8px,.83vw,13px); margin-left:0; flex:1 1 auto; justify-content:space-evenly; }
+      .site-header .header-nav { gap:clamp(8px,.83vw,13px); margin-left:0; flex:1 1 auto; justify-content:center; }
       .site-header .header-actions { gap:clamp(6px,.65vw,11px); }
       .site-header .viewer-badge { padding-inline:10px; }
     }
@@ -80,7 +80,7 @@
 
   <!-- ?v= busts the Cloudflare/browser cache — bump it whenever style.css or script.js changes -->
   <style>.announcement-banner{visibility:hidden}.announcement-banner.is-ready{visibility:visible}</style>
-  <link rel="stylesheet" href="style.css?v=20261204-spacing" />
+  <link rel="stylesheet" href="style.css?v=20261204-header-order" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
@@ -154,8 +154,8 @@
       <li><a href="/parts/">LEGO Database</a></li>
       <li><a href="/blog/">Blog</a></li>
       <li><a href="#sell">Sell</a></li>
-      <li><a href="/spotlight/">Newsroom</a></li>
       <li><a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a></li>
+      <li><a href="/spotlight/">Newsroom</a></li>
       <li class="sidebar-staff"><a href="/employees/">Staff</a></li>
     </ul>
   </nav>
@@ -200,8 +200,8 @@
           <span class="nav-blog-new">New</span><span>&nbsp;Blog</span>
         </a>
         <a href="#sell">Sell</a>
-        <a href="/spotlight/">Newsroom</a>
         <a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a>
+        <a href="/spotlight/">Newsroom</a>
         <a href="/employees/" class="nav-staff">Staff</a>
       </nav>
       <div class="header-actions">
@@ -1185,7 +1185,7 @@
 
   </div><!-- end .main-content -->
 
-  <script src="script.js?v=20261203-staff-preview"></script>
+  <script src="script.js?v=20261204-header-order"></script>
   <!--
     Client-side override for homepage featured items. Reads Dad's staff-editor
     picks from /featured/overrides.json (served by the pp-partout worker from

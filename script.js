@@ -43,8 +43,14 @@ function syncStoreNavigation() {
       return item;
     };
     const newsroom = row(nav.querySelector('a[href="/spotlight/"]'));
-    if (newsroom && newsroom.parentNode === nav && !nav.querySelector('a[href="' + releasePath + '"]')) {
-      nav.insertBefore(make(releasePath, 'New Releases'), newsroom.nextSibling);
+    if (newsroom && newsroom.parentNode === nav) {
+      const staff = row(nav.querySelector('a[href="/employees/"]'));
+      if (staff?.parentNode === nav && newsroom.nextElementSibling !== staff)
+        nav.insertBefore(newsroom, staff);
+      const release = row(nav.querySelector('a[href="' + releasePath + '"]'));
+      if (!release) nav.insertBefore(make(releasePath, 'New Releases'), newsroom);
+      else if (release.parentNode === nav && release.nextElementSibling !== newsroom)
+        nav.insertBefore(release, newsroom);
     }
     const finder = nav.querySelector('a[href="' + finderPath + '"]');
     if (finder) {
@@ -71,7 +77,7 @@ function compactBlogMenu() {
   const drawer = document.querySelector('.sidebar-links');
   if (!drawer) return;
   const routes = [['/#shop','Shop'],['/parts/','LEGO Database'],['/blog/','Blog'],['/#sell','Sell'],
-    ['/spotlight/','Newsroom'],['/blog/coming-soon/','New Releases'],['/employees/','Staff']];
+    ['/blog/coming-soon/','New Releases'],['/spotlight/','Newsroom'],['/employees/','Staff']];
   const saved = routes.map(([href,label], i) => {
     const existing = drawer.querySelector('a[href="' + href + '"]');
     const a = existing || document.createElement('a');
