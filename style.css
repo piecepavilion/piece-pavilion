@@ -2644,41 +2644,14 @@ body.blog-fresh-bl .ticker-pill.blog {
 .pp-compact-public-menu .header-nav { gap:clamp(7px,1vw,15px); flex-wrap:nowrap; }
 .pp-compact-public-menu .header-nav > a,
 .pp-compact-public-menu .nav-dropdown-toggle { white-space:nowrap; font-size:clamp(.78rem,1.11vw,.93rem); }
-.pp-compact-public-menu .sidebar-links {
-  display:flex; flex-direction:row; align-items:center; flex-wrap:nowrap; gap:4px;
-  overflow-x:auto; overscroll-behavior-x:contain; max-width:100%; padding:6px 2px 10px 2px;
-  scrollbar-width:thin;
-}
-.pp-compact-public-menu .sidebar-links > li { flex:0 0 auto; padding:0; }
-.pp-compact-public-menu .sidebar-links > li > a {
-  display:inline-flex; align-items:center; min-height:44px; white-space:nowrap;
-  font-size:.79rem; font-weight:800; padding:4px 9px; min-width:0;
-}
-.pp-compact-public-menu .sidebar-links > .sidebar-staff { margin:0; border-top:0; }
 .pp-compact-public-menu .footer-links {
   justify-content:safe center; flex-wrap:nowrap; max-width:100%; width:100%;
   gap:clamp(8px,1.4vw,17px); overflow-x:auto; overscroll-behavior-x:contain;
 }
 .pp-compact-public-menu .footer-links > a { white-space:nowrap; flex:0 0 auto; font-size:clamp(.77rem,1.15vw,.88rem); }
 
-/* Balance the seven public navigation items without wrapping a label. */
-:is(.pp-compact-public-menu,.pp-even-public-menu) {
-  --pp-menu-drawer-width:min(520px,calc(100vw - 10px));
-}
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar { width:var(--pp-menu-drawer-width); }
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-tab.open { left:var(--pp-menu-drawer-width); }
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-links {
-  display:flex; flex:0 0 auto; flex-flow:row nowrap; align-items:center; justify-content:safe center;
-  gap:clamp(2px, .8vw, 8px); width:100%; max-width:100%; padding:5px 3px 9px;
-  overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin;
-}
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-links > li { flex:0 0 auto; padding:0; margin:0; border:0; }
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-links > li > a {
-  display:inline-flex; align-items:center; min-height:44px; white-space:nowrap;
-  padding:3px clamp(3px,1.1vw,10px); border-left:0; line-height:1.1;
-  font-size:clamp(.66rem,2.65vw,.82rem);
-}
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-links .sidebar-staff a::before { display:none; }
+/* Keep the desktop navigation in one line. The drawer is a separate,
+   vertically scrolling surface with full-size touch targets. */
 @media (min-width:1081px) {
   :is(.pp-compact-public-menu,.pp-even-public-menu) .header-inner { gap:clamp(10px,1.4vw,18px); }
   :is(.pp-compact-public-menu,.pp-even-public-menu) .header-nav {
@@ -2694,13 +2667,6 @@ body.blog-fresh-bl .ticker-pill.blog {
 :is(.pp-compact-public-menu,.pp-even-public-menu) .brand-mark img { width:42px; object-fit:contain; }
 :is(.pp-compact-public-menu,.pp-even-public-menu) .site-header.scrolled .brand-mark img { width:36px; }
 :is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-logo .logo-img { width:44px; }
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-links .sidebar-staff a {
-  font-size:inherit !important; padding-inline:clamp(3px,1.1vw,10px) !important;
-}
-:is(.pp-compact-public-menu,.pp-even-public-menu) .sidebar-links > li { font-size:clamp(.66rem,2.65vw,.82rem); }
-@media (min-width:740px) {
-  :is(.pp-compact-public-menu,.pp-even-public-menu) { --pp-menu-drawer-width:min(580px,calc(100vw - 10px)); }
-}
 /* The feedback badge is already on Home; leave room for the full Blog/Database menu. */
 .pp-compact-public-menu .site-header .header-rating { display:none; }
 @media (max-width:520px) {
@@ -2729,3 +2695,54 @@ body.blog-fresh-bl .ticker-pill.blog {
 @media (max-width:355px) {
   .pp-newsroom .header-brand .brand-word { display:inline;font-size:.96rem; }
 }
+
+/* Shared public hamburger drawer. Keep it above the consent banner and inside
+   the visible phone width, with a readable row for every destination. */
+#sidebar-overlay.open { z-index: 1800; }
+#sidebar {
+  z-index: 1801;
+  width: min(360px, calc(100% - 18px));
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+#sidebar .sidebar-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  background: var(--white);
+  padding: max(8px, env(safe-area-inset-top, 0px)) 16px 8px;
+}
+#sidebar .sidebar-close,
+.site-header .header-burger { min-width: 44px; min-height: 44px; }
+#sidebar .sidebar-links {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 8px 12px 16px;
+  overflow: visible;
+}
+#sidebar .sidebar-links > li { margin: 0; padding: 0; border: 0; }
+#sidebar .sidebar-links > li > a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  width: 100%;
+  padding: 8px 12px;
+  border-left: 0;
+  border-radius: 8px;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+#sidebar .sidebar-links a:focus-visible,
+#sidebar .sidebar-close:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: -2px;
+}
+#sidebar .sidebar-links .sidebar-staff { margin-top: 4px; }
+#sidebar .sidebar-links .sidebar-staff a { font-size: 1rem !important; }
+#sidebar .sidebar-links .sidebar-staff a::before { display: none; }
