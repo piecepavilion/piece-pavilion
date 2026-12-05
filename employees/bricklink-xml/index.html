@@ -7,6 +7,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
+  <script src="./variant-review.js?v=20261204a"></script>
   <title>Piece Pavilion — BrickLink Bulk Add XML</title>
   <meta name="robots" content="noindex, nofollow" />
   <!-- Build tag v2026-11-04-undo-persist — change this each major edit so
@@ -114,6 +115,15 @@
     .bl-grid tbody tr:nth-child(odd) td{background:#fafbfd}
     .bl-grid tbody tr.row-complete td{background:#f0fdf4!important}
     .bl-grid tbody tr.row-err td{background:#fef2f2!important}
+    .bl-grid tbody tr.row-variant-review td{background:#ffedd5!important}
+    .xml-color-review{margin:0 4px 4px;padding:2px 5px;border:1px solid #9a4a12;border-radius:5px;background:#fff3df;color:#753500;font:700 .71rem system-ui;white-space:nowrap;cursor:pointer}
+    .xml-color-review[hidden]{display:none}
+    .xml-color-review.is-reviewed{color:#14532d;border-color:#3b7a4f;background:#ecfdf3}
+    .xml-color-review-dialog{box-sizing:border-box;width:min(475px,calc(100% - 28px));padding:20px;border:1px solid #e2bc8a;border-radius:12px;color:#261b18;background:#fff;text-align:left}
+    .xml-color-review-dialog::backdrop{background:#0007}
+    .xml-color-review-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .xml-color-review-controls button{min-height:42px;padding:5px 10px;cursor:pointer}
+
     .bl-grid td input, .bl-grid td textarea, .bl-grid td select{width:100%;border:none;background:transparent;padding:8px 10px;font-family:'Nunito';font-size:.88rem;color:var(--ink);resize:none;outline:none}
     .bl-grid td textarea{min-height:36px;line-height:1.3;font-family:'Nunito'}
     .bl-grid td input:focus, .bl-grid td textarea:focus, .bl-grid td select:focus{background:#fff8d6;box-shadow:inset 0 0 0 2px var(--yellow)}
@@ -1244,7 +1254,7 @@
     tr.innerHTML =
       '<td class="grid-col-rownum">'+n+'</td>' +
       '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /><input type="hidden" data-k="IMPORTTYPE" /><small class="set-import-item-type" hidden></small></td>' +
-      '<td><input type="text" data-k="COLOR"  autocomplete="off" placeholder="5 or red" /></td>' +
+      '<td><input type="text" data-k="COLOR"  autocomplete="off" placeholder="5 or red" /><button type="button" class="xml-color-review" hidden>Check color</button></td>' +
       '<td class="num"><input type="text" inputmode="numeric" data-k="QTY" autocomplete="off" placeholder="1" /></td>' +
       '<td class="num"><input type="text" inputmode="decimal" data-k="PRICE" autocomplete="off" placeholder="0.00" /></td>' +
       '<td><select data-k="CONDITION">' +
@@ -1452,6 +1462,7 @@
     badge.hidden=!importedType||!partId;
     badge.textContent=({P:"Part",M:"Minifigure",I:"Instructions",S:"Set",B:"Book",G:"Gear",C:"Catalog",U:"Unsorted lot"})[importedType]||"";
     checkImportedPrice(tr);
+    window.PPXmlVariantReview?.update(tr,{part:partId,color:colorNameToId(get("COLOR")),type:importedType,condition:get("CONDITION")});
     if (!partId){
       tr.classList.remove("row-complete"); tr.classList.remove("row-err");
       return;
