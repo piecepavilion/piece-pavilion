@@ -9,10 +9,11 @@
 <fieldset id="controls" disabled>
 <section class="form" aria-labelledby="pick-heading" style="margin-bottom:12px">
 <h2 id="pick-heading" style="margin:0">Featured sets</h2>
-<p>Type or paste up to five LEGO set IDs from the calendar, in the order they should rotate. Leave unused slots blank.</p>
+<p>Type or paste up to five set or gift-with-purchase IDs from the calendar. Add a short caption under any slide, or leave it blank.</p>
+<p id="feature-compat" class="pick-match" hidden>Gift picks and captions aren’t available on the save service yet.</p>
 <form id="picks">
 <div class="form-grid" id="pick-slots"></div>
-<div class="row"><button class="primary" type="submit">Save featured sets</button></div>
+<div class="row"><button class="primary" id="save-picks" type="submit">Save featured sets</button></div>
 </form>
 <p><a href="/employees/site-tracker/#coming-soon" target="_top">Edit the calendar message in Site Tracker</a></p>
 </section>
@@ -44,19 +45,22 @@
 <script>
 (() => {
 const by=id=>document.getElementById(id), form=by("form"), fields=form.elements, picker=by("picker"), controls=by("controls"), reload=by("reload"), status=by("status"), remove=by("remove");
-const path="/employees/api/blog/releases";
+const path="/employees/api/blog/releases", slidesPath="/employees/api/featured-release-slides";
 const keys=["title","number","theme","date","early","price","pieces","official","image","article","figs","kind","end","terms"];
-let state=null;
+let state=null, slides=null;
 const picksForm=by("picks");
 const pickSlots=Array.from({length:5},(_,i)=>{
-  const label=document.createElement("label");label.textContent="Featured set "+(i+1);
+  const label=document.createElement("label");label.textContent="Featured slide "+(i+1);
   const input=document.createElement("input");
   input.type="text";input.autocomplete="off";input.spellcheck=false;input.maxLength=24;input.placeholder="e.g. 67008";
   const hint=document.createElement("span");hint.id="pick-match-"+i;hint.className="pick-match";
   input.setAttribute("aria-describedby",hint.id);
   input.addEventListener("input",()=>showPick(input));
   label.append(input);const field=document.createElement("div");field.append(label,hint);
-  by("pick-slots").append(field);return input;
+  const captionLabel=document.createElement("label");captionLabel.textContent="Caption (optional)";
+  const caption=document.createElement("input");caption.type="text";caption.maxLength=120;caption.placeholder="Short text below the slide";
+  captionLabel.append(caption);field.append(captionLabel);
+  by("pick-slots").append(field);return {input,caption};
 });
 function pickResult(raw){
   const id=raw.trim().replace(/^#\s*/,"");
@@ -64,12 +68,12 @@ function pickResult(raw){
   if(!/^\d{4,8}(?:-\d{1,3})?$/.test(id))return {item:null,error:"Enter a LEGO set ID, like 67008."};
   const item=state?.items.find(x=>x.number===id) || state?.items.find(x=>x.number===(id.endsWith("-1")?id.slice(0,-2):id+"-1"));
   if(!item)return {item:null,error:"Not on the Coming Soon calendar."};
-  if(item.kind==="gwp")return {item:null,error:"Gift offers can’t be featured here."};
+  if(item.kind==="gwp"&&!supportsCaptions())return {item:null,error:"Gift picks aren’t available on the save service yet."};
   return {item,error:""};
 }
 function showPick(input){
   const {item,error}=pickResult(input.value),hint=by(input.getAttribute("aria-describedby"));
-  hint.textContent=error||item?.title||"";
+  hint.textContent=error||(item?item.title+(item.kind==="gwp"?" · Gift with purchase":""):"");
   hint.classList.toggle("error",!!error);
   if(error)input.setAttribute("aria-invalid","true");else input.removeAttribute("aria-invalid");
   return {item,error};
@@ -82,20 +86,26 @@ function select(){
   fields.number.readOnly=!!item;
   remove.disabled=!item;
 }
+function supportsCaptions(){return slides?.canSave===true;}
 function display(current,selection){
   if(!Array.isArray(current.items)||!Number.isInteger(current.version))throw Error("The saved calendar couldn’t be read.");
   state=current;
   picker.replaceChildren(new Option("Add a new set",""));
   [...state.items].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.title.localeCompare(b.title)).forEach(i=>picker.add(new Option(i.title+" (#"+i.number+")",i.number)));
   picker.value=state.items.some(i=>i.number===selection)?selection:"";
-  pickSlots.forEach((input,i)=>{
-    input.value=state.picks?.[i]||"";
+  by("feature-compat").hidden=supportsCaptions();
+  by("save-picks").disabled=!supportsCaptions();
+  pickSlots.forEach(({input,caption},i)=>{
+    const source=slides?.configured?slides:state;
+    input.value=source.picks?.[i]||"";
+    caption.value=(slides?.configured&&slides.pickCaptions?.[input.value])||"";
+    input.disabled=caption.disabled=!supportsCaptions();
     showPick(input);
   });
   select();
 }
-async function request(body){
-  const res=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)}:{headers:{Accept:"application/json"},cache:"no-store"});
+async function request(body,endpoint=path){
+  const res=await fetch(endpoint,body?{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body)}:{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(3500)});
   if(!res.headers.get("Content-Type")?.includes("application/json"))throw Error("Staff sign-in or the calendar service is unavailable.");
   const data=await res.json();
   if(!res.ok)throw Error(data.error||"Couldn’t update the calendar.");
@@ -103,17 +113,27 @@ async function request(body){
 }
 async function load(){
   controls.disabled=true;reload.hidden=true;status.textContent="Loading…";
-  try{display(await request(),picker.value);controls.disabled=false;status.textContent=state.items.length+" saved releases.";}
+  try{
+    const [catalog, config]=await Promise.all([request(),request(null,slidesPath).catch(()=>null)]);
+    slides=config;
+    display(catalog,picker.value);controls.disabled=false;status.textContent=state.items.length+" saved releases.";
+  }
   catch(e){status.textContent=e.message;reload.hidden=false;}
 }
 async function save(action,selection,change){
   if(!state||controls.disabled)return;
   controls.disabled=true;reload.hidden=true;status.textContent="Saving…";
   try{
-    const result=await request({action,version:state.version,...change});
-    display(result,selection);
-    if(action==="import"){by("import-json").value="";status.textContent=result.added+" new release(s) added to the public calendar.";}
-    else status.textContent=action==="picks"?"Featured sets saved.":action==="remove"?"Release removed.":"Saved to the public calendar.";
+    if(action==="picks"){
+      const result=await request({version:slides.version,...change},slidesPath);
+      slides={...result,canSave:true};
+      display(state,selection);
+    }else{
+      const result=await request({action,version:state.version,...change});
+      display(result,selection);
+      if(action==="import"){by("import-json").value="";status.textContent=result.added+" new release(s) added to the public calendar.";return;}
+    }
+    status.textContent=action==="picks"?"Featured sets saved.":action==="remove"?"Release removed.":"Saved to the public calendar.";
   }
   catch(e){status.textContent=e.message;reload.hidden=false;}
   finally{controls.disabled=false;}
@@ -132,15 +152,17 @@ form.addEventListener("submit",ev=>{
 remove.addEventListener("click",()=>{if(confirm("Remove this release from the public calendar?"))save("remove","",{number:picker.value});});
 picksForm.addEventListener("submit",evt=>{
   evt.preventDefault();
-  const picks=[];
-  for(const input of pickSlots){
+  if(!supportsCaptions())return;
+  const picks=[],pickCaptions={};
+  for(const {input,caption} of pickSlots){
     const {item,error}=showPick(input);
     if(error){status.textContent=error;input.focus();return;}
-    if(!item)continue;
+    if(!item){if(caption.value.trim()){status.textContent="Enter a release ID for that caption.";input.focus();return;}continue;}
     if(picks.includes(item.number)){status.textContent="Use a different set ID for each slot.";input.focus();return;}
     picks.push(item.number);
+    if(caption.value.trim())pickCaptions[item.number]=caption.value.trim();
   }
-  save("picks",picker.value,{picks});
+  save("picks",picker.value,{picks,pickCaptions});
 });
 by("import").addEventListener("click",()=>{
   let entries;
