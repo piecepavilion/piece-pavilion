@@ -76,7 +76,8 @@ test('blog landing, blog template and database share the short menu without modi
     .replace(/<div class="nav-dropdown-menu">[\s\S]*?<\/div>/,'');
   for(const menu of [mobile,desktop])assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),routes,file);
  }
- assert.match(text('style.css'),/\.pp-compact-public-menu \.sidebar-links \{[^}]+flex-wrap:nowrap;[^}]+overflow-x:auto;/s);
+ assert.match(text('style.css'),/#sidebar \.sidebar-links \{[^}]+flex-direction: column;[^}]+overflow: visible;/s);
+ assert.match(text('style.css'),/#sidebar \.sidebar-links > li > a \{[^}]+min-height: 48px;[^}]+font-size: 1rem;/s);
 });
 
 test('Newsroom has the same desktop links and controls without replacing its magazine or slideshow',()=>{

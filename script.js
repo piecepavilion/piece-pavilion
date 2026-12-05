@@ -104,7 +104,7 @@ function openSidebar() {
   sidebar.removeAttribute('inert');
   sidebar.removeAttribute('aria-hidden');
   sidebar.classList.add('open');
-  sidebarOverlay.classList.add('open');
+  sidebarOverlay?.classList.add('open');
   // Lock body scroll so the user doesn't accidentally scroll the page
   // under the sidebar on mobile.
   document.body.style.overflow = 'hidden';
@@ -124,7 +124,7 @@ function openSidebar() {
 
 function closeSidebar() {
   sidebar.classList.remove('open');
-  sidebarOverlay.classList.remove('open');
+  sidebarOverlay?.classList.remove('open');
   document.body.style.overflow = '';
   document.documentElement.style.overflow = '';
   if (headerBurger) headerBurger.setAttribute('aria-expanded', 'false');
@@ -163,9 +163,21 @@ if (sidebar) {
   if (sidebarClose)  sidebarClose.addEventListener('click', closeSidebar);
   if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
 
-  // Close on link click
+  // Older public pages can carry homepage-only anchors in their drawer.
+  // Resolve those links to the homepage when that section isn't on this page.
   sidebar.querySelectorAll('a[href^="#"]').forEach(link => {
-    link.addEventListener('click', closeSidebar);
+    const hash = link.getAttribute('href');
+    if (['#hero', '#shop', '#sell'].includes(hash) && !document.getElementById(hash.slice(1))) {
+      link.href = '/' + hash;
+    }
+  });
+  // Unlock the page before native navigation. Keep native link behavior for
+  // same-page anchors, regular URLs and modifier/new-tab clicks.
+  sidebar.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (link && !event.defaultPrevented && event.button === 0 &&
+        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+        (!link.target || link.target === '_self')) closeSidebar();
   });
 }
 
