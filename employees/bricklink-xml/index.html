@@ -118,6 +118,13 @@
     .bl-grid tbody tr.row-variant-review td{background:#ffedd5!important}
     .xml-color-review{margin:0 4px 4px;padding:2px 5px;border:1px solid #9a4a12;border-radius:5px;background:#fff3df;color:#753500;font:700 .71rem system-ui;white-space:nowrap;cursor:pointer}
     .xml-color-review[hidden]{display:none}
+    .xml-row-ref{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+    .xml-row-photo{padding:0;width:32px;height:34px;flex:none;border:1px solid #cbd5e1;background:white;border-radius:7px;cursor:pointer;font-size:1rem;line-height:1}
+    .xml-row-photo:focus-visible{outline:2px solid #1758a6;outline-offset:2px}
+    #xmlRowPhotoDialog{box-sizing:border-box;width:min(435px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#171923}
+    #xmlRowPhotoDialog::backdrop{background:#0007}
+    #xmlRowPhotoImage{display:block;max-width:100%;height:clamp(120px,40dvh,270px);object-fit:contain;margin:12px auto}
+    #xmlRowPhotoImage[hidden], #xmlRowPhotoLink[hidden]{display:none!important}
     .xml-color-review.is-reviewed{color:#14532d;border-color:#3b7a4f;background:#ecfdf3}
     .xml-color-review-dialog{box-sizing:border-box;width:min(475px,calc(100% - 28px));padding:20px;border:1px solid #e2bc8a;border-radius:12px;color:#261b18;background:#fff;text-align:left}
     .xml-color-review-dialog::backdrop{background:#0007}
@@ -129,7 +136,7 @@
     .bl-grid td input:focus, .bl-grid td textarea:focus, .bl-grid td select:focus{background:#fff8d6;box-shadow:inset 0 0 0 2px var(--yellow)}
     .bl-grid td.num input{text-align:right;font-family:'JetBrains Mono','Consolas',monospace}
     .bl-grid-wrap{overflow-x:auto;margin-top:4px}
-    .grid-col-rownum{width:38px;background:#f3f4f6!important;color:var(--muted);text-align:center;font-weight:700;font-family:'JetBrains Mono','Consolas',monospace;font-size:.8rem;padding:6px 2px!important;user-select:none}
+    .grid-col-rownum{width:68px;min-width:68px;background:#f3f4f6!important;color:var(--muted);text-align:center;font-weight:700;font-family:'JetBrains Mono','Consolas',monospace;font-size:.8rem;padding:6px 2px!important;user-select:none}
     .grid-col-del{width:32px;text-align:center!important;padding:0!important}
     .grid-col-del button{background:transparent;border:none;color:var(--muted);font-size:1.1rem;font-weight:700;width:100%;height:100%;padding:8px 0;cursor:pointer;line-height:1}
     .grid-col-del button:hover{color:var(--red);background:#fef2f2}
@@ -510,6 +517,15 @@
       <ul class="xml-library-list" id="xmlFolderList"></ul>
     </section>
 
+    <dialog id="xmlRowPhotoDialog" aria-labelledby="xmlRowPhotoTitle">
+      <h2 id="xmlRowPhotoTitle">BrickLink part photo</h2>
+      <p id="xmlRowPhotoStatus" role="status" aria-live="polite"></p>
+      <img id="xmlRowPhotoImage" alt="" hidden>
+      <div class="row">
+        <button id="xmlRowPhotoClose" class="btn ghost" type="button">Close</button>
+        <a id="xmlRowPhotoLink" target="_blank" rel="noopener noreferrer" hidden>View on BrickLink ↗</a>
+      </div>
+    </dialog>
     <dialog id="savedXmlEditor" aria-labelledby="savedXmlEditorTitle" style="width:min(96vw,1120px);max-height:90dvh;overflow:auto">
       <form id="savedXmlEditForm">
         <h2 id="savedXmlEditorTitle">Edit saved XML</h2>
@@ -1418,7 +1434,7 @@
   function makeRow(n){
     const tr = document.createElement("tr");
     tr.innerHTML =
-      '<td class="grid-col-rownum">'+n+'</td>' +
+      '<td class="grid-col-rownum"><span class="xml-row-ref"><button type="button" class="xml-row-photo" title="View BrickLink photo" aria-label="View BrickLink photo for row '+n+'"><span aria-hidden="true">🖼️</span></button><span class="xml-row-number">'+n+'</span></span></td>' +
       '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /><input type="hidden" data-k="IMPORTTYPE" /><input type="hidden" data-k="PARTOUT" /><small class="set-import-item-type" hidden></small></td>' +
       '<td><input type="text" data-k="COLOR"  autocomplete="off" placeholder="5 or red" /><button type="button" class="xml-color-review" hidden>Check color</button></td>' +
       '<td class="num"><input type="text" inputmode="numeric" data-k="QTY" autocomplete="off" placeholder="1" /></td>' +
@@ -1562,9 +1578,72 @@
     }finally{btn.disabled=false;}
   });
 
+  const partPhotoDialog=$("#xmlRowPhotoDialog"), partPhotoImage=$("#xmlRowPhotoImage");
+  const partPhotoTitle=$("#xmlRowPhotoTitle"), partPhotoStatus=$("#xmlRowPhotoStatus"), partPhotoLink=$("#xmlRowPhotoLink");
+  let partPhotoRequest=null, partPhotoUrl="";
+  function clearPartPhoto(){
+    partPhotoRequest?.abort();partPhotoRequest=null;
+    partPhotoImage.hidden=true;partPhotoImage.removeAttribute("src");
+    if(partPhotoUrl){URL.revokeObjectURL(partPhotoUrl);partPhotoUrl="";}
+  }
+  $("#xmlRowPhotoClose").addEventListener("click",()=>partPhotoDialog.close());
+  partPhotoDialog.addEventListener("close",clearPartPhoto);
+  GRID_BODY.addEventListener("click",async event=>{
+    const button=event.target.closest(".xml-row-photo");
+    if(!button||partPhotoDialog.open)return;
+    clearPartPhoto();
+    const row=button.closest("tr");
+    const item=gridBit(row,"ITEMID").value.trim();
+    const type=gridBit(row,"IMPORTTYPE").value.trim()||"P";
+    const input=gridBit(row,"COLOR").value.trim();
+    const colorId=colorNameToId(input);
+    const validItem=/^[a-z0-9][a-z0-9_.+-]{0,79}$/i.test(item);
+    const validType=/^[PMSBGCIOU]$/.test(type);
+    const part=type==="P";
+    const validColor=/^[0-9]{1,4}$/.test(colorId)&&Number(colorId)>0;
+    const color=validColor?String(Number(colorId)):"0";
+    const colorName=validColor?(BL_COLORS?.[color]?.name||(/[a-z]/i.test(input)?input:"")):"";
+    const colorLabel=colorName?colorName+" (color "+color+")":"color "+color;
+    partPhotoTitle.textContent=validItem?"BrickLink photo: "+item:"BrickLink part photo";
+    partPhotoLink.hidden=!validItem||!validType;
+    if(!partPhotoLink.hidden){
+      partPhotoLink.href="https://www.bricklink.com/v2/catalog/catalogitem.page?"+type+"="+encodeURIComponent(item)+(validColor?"&C="+color:"");
+    }else partPhotoLink.removeAttribute("href");
+    partPhotoStatus.textContent=!validItem?"Enter a valid part ID in this row first.":
+      !validType?"This item type isn’t supported.":part&&!validColor?"Enter a BrickLink color name or ID in this row first.":
+      validColor?"Loading the BrickLink photo for "+colorLabel+"…":"Loading the BrickLink catalog photo…";
+    partPhotoDialog.showModal();
+    if(!validItem||!validType||part&&!validColor)return;
+    const request=new AbortController();
+    partPhotoRequest=request;
+    const missing=validColor?"No exact BrickLink photo is available for "+item+" in "+colorLabel+".":"No BrickLink catalog photo is available for "+item+".";
+    const current=()=>partPhotoDialog.open&&partPhotoRequest===request&&!request.signal.aborted;
+    try{
+      const url="/employees/api/inventory/img/"+type+"/"+color+"/"+encodeURIComponent(item)+".png";
+      const result=await fetch(url,{signal:request.signal,credentials:"same-origin",redirect:"error"});
+      if(!current())return;
+      const mime=(result.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+      if(!result.ok||result.headers.get("x-pp-cache")==="placeholder"||!/^image\/(png|jpeg|webp)$/.test(mime)){
+        partPhotoStatus.textContent=missing;return;
+      }
+      const data=await result.blob();
+      if(!current())return;
+      if(!data.size||data.size>5000000){partPhotoStatus.textContent=missing;return;}
+      partPhotoUrl=URL.createObjectURL(data);
+      partPhotoImage.alt="BrickLink image of "+item+(validColor?" in "+colorLabel:"");
+      partPhotoImage.src=partPhotoUrl;
+      await partPhotoImage.decode();
+      if(!current())return;
+      partPhotoImage.hidden=false;
+      partPhotoStatus.textContent=validColor?colorLabel+" · BrickLink catalog":"BrickLink catalog image";
+    }catch{
+      if(current())partPhotoStatus.textContent="Couldn’t load the BrickLink photo. Try again or open BrickLink.";
+    }
+  });
   function renumberRows(){
     Array.from(GRID_BODY.children).forEach((tr, i) => {
-      tr.firstElementChild.textContent = String(i + 1);
+      tr.querySelector(".xml-row-number").textContent = String(i + 1);
+      tr.querySelector(".xml-row-photo").setAttribute("aria-label","View BrickLink photo for row "+(i+1));
     });
   }
   function addRows(n){
