@@ -493,6 +493,7 @@
         <button class="btn ghost" id="downloadBtn" disabled>&darr; Download .xml</button>
         <button class="btn ghost" id="clearOutBtn" type="button">Clear output</button>
         <button class="btn ghost" id="putFolderBtn" type="button" disabled>Put in Folder</button>
+        <button class="btn ghost" id="editSavedXml" type="button" hidden>Edit</button>
         <button class="btn ghost" id="deleteXmlFolder" type="button" hidden>Delete</button>
       </div>
       <div class="stats" id="stats" style="display:none">
@@ -509,6 +510,22 @@
       <ul class="xml-library-list" id="xmlFolderList"></ul>
     </section>
 
+    <dialog id="savedXmlEditor" aria-labelledby="savedXmlEditorTitle" style="width:min(96vw,1120px);max-height:90dvh;overflow:auto">
+      <form id="savedXmlEditForm">
+        <h2 id="savedXmlEditorTitle">Edit saved XML</h2>
+        <p>This updates only the file in this folder. It won’t change BrickLink or the Part Out Tracker.</p>
+        <label>Folder name <input id="savedXmlEditName" type="text" maxlength="100" required></label>
+        <div class="xml-library-table" tabindex="0" role="region" aria-label="Editable XML rows" style="margin-top:12px">
+          <table aria-label="Editable saved XML" style="min-width:880px">
+            <thead><tr><th scope="col">#</th><th scope="col">Item type</th><th scope="col">Part ID</th><th scope="col">Color</th><th scope="col">Quantity</th><th scope="col">Price</th><th scope="col">Condition</th><th scope="col">Description</th><th scope="col">My Remarks</th></tr></thead>
+            <tbody id="savedXmlEditRows"></tbody>
+          </table>
+        </div>
+        <p id="savedXmlEditError" class="msg hidden" role="status"></p>
+        <div class="row"><button class="btn" id="saveSavedXmlEdit" type="submit">Save edits</button>
+          <button class="btn ghost" id="cancelSavedXmlEdit" type="button">Cancel</button></div>
+      </form>
+    </dialog>
     <dialog id="xmlFolderDialog" aria-labelledby="xmlFolderDialogTitle">
       <form id="xmlFolderForm">
         <h2 id="xmlFolderDialogTitle">Put in Folder</h2>
@@ -870,6 +887,7 @@
     outEl.hidden = false;
     putFolderBtn.hidden = false;
     $("#deleteXmlFolder").hidden = true;
+    $("#editSavedXml").hidden = true;
     if (openedXmlFolder){
       openedXmlFolder = "";
       const selected = $("#xmlFolderList button[aria-pressed='true']");
@@ -1090,6 +1108,7 @@
         // Detach the preview without discarding the XML bytes already open.
         openedXmlFolder = "";
         xmlDelete.hidden = true;
+        $("#editSavedXml").hidden = true;
         $("#xmlOutputLabel").textContent += " (open copy)";
         const note = $("#savedFolderRecoveryNote");
         note.hidden = false;
@@ -1127,8 +1146,10 @@
     $("#savedFolderView").hidden = false;
     outEl.value = item.xml;
     outEl.hidden = true;
-    copyBtn.disabled = dlBtn.disabled = false;
-    putFolderBtn.hidden = true;
+    readyXml = item.xml;
+    copyBtn.disabled = dlBtn.disabled = putFolderBtn.disabled = false;
+    putFolderBtn.hidden = false;
+    $("#editSavedXml").hidden = false;
     xmlDelete.hidden = false;
     const fragment = document.createDocumentFragment();
     for (const row of parseXmlItems(item.xml)){
@@ -1153,8 +1174,10 @@
   }
   putFolderBtn.addEventListener("click",() => {
     if (!readyXml || readyXml !== outEl.value || xmlDialog.open) return;
-    pendingFolder = {xml:readyXml, items:Number($("#statItems").textContent),
-      qty:$("#statQty").textContent,total:$("#statVal").textContent};
+    const rows=parseXmlItems(readyXml);
+    pendingFolder = {xml:readyXml, items:rows.length,
+      qty:String(rows.reduce((sum,r)=>sum+(Number(r.QTY)||0),0)),
+      total:"$"+rows.reduce((sum,r)=>sum+(Number(r.QTY)||0)*(Number(r.PRICE)||0),0).toFixed(2)};
     xmlForm.reset();
     xmlSaveError("");
     $("#xmlFolderDate").value = fileDate(new Date());
@@ -1194,6 +1217,140 @@
       xmlSave.disabled = xmlCancel.disabled = false;
     }
   });
+  const savedEditor=$("#savedXmlEditor"), savedEditRows=$("#savedXmlEditRows");
+  const editSave=$("#saveSavedXmlEdit"), editCancel=$("#cancelSavedXmlEdit"), editError=$("#savedXmlEditError");
+  let editing=null, editBusy=false;
+  const editFields=[
+    ["ITEMTYPE","Item type",{P:"Part",M:"Minifigure",S:"Set",I:"Instructions",B:"Book",G:"Gear",C:"Catalog",O:"Original box",U:"Unsorted lot"}],
+    ["ITEMID","Part ID"],["COLOR","Color"],["QTY","Quantity"],["PRICE","Price"],
+    ["CONDITION","Condition",{N:"New",U:"Used"}],["DESCRIPTION","Description"],["REMARKS","My Remarks"]
+  ];
+  function setEditError(message){editError.textContent=message;editError.className="msg "+(message?"err":"hidden");}
+  function savedXmlModel(xml){
+    if(typeof xml!=="string"||xml.length>2000000||/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error("This file cannot be edited safely. Its original XML is unchanged.");
+    const doc=new DOMParser().parseFromString(xml,"application/xml");
+    const root=doc.documentElement;
+    if(doc.querySelector("parsererror")||root?.tagName!=="INVENTORY"||!root.children.length||
+      Array.from(root.children).some(el=>el.tagName!=="ITEM"))throw Error("This file isn’t valid inventory XML. Its original is unchanged.");
+    return {doc,items:Array.from(root.children)};
+  }
+  function fieldIn(item,key){
+    const nodes=Array.from(item.children).filter(t=>t.tagName===key);
+    if(nodes.length>1)throw Error("This file repeats "+key+" in one row. Its original is unchanged.");
+    return nodes[0];
+  }
+  $("#editSavedXml").addEventListener("click",()=>{
+    const file=foldersView.find(f=>f.id===openedXmlFolder);
+    if(!file||savedEditor.open)return;
+    try{
+      const model=savedXmlModel(file.xml);
+      const fragment=document.createDocumentFragment();
+      model.items.forEach((item,i)=>{
+        const tr=document.createElement("tr");
+        const num=tr.insertCell();num.textContent=String(i+1);
+        for(const [key,label,choices] of editFields){
+          const input=document.createElement(choices?"select":"input");
+          const current=fieldIn(item,key)?.textContent.trim()||"";
+          if(choices){
+            for(const [value,name] of Object.entries(Object.hasOwn(choices,current)?choices:{[current]:current||"Choose…",...choices})){
+              const op=document.createElement("option");op.value=value;op.textContent=name;input.append(op);
+            }
+          }else{
+            input.type="text";input.autocomplete="off";
+            if(key==="QTY")input.inputMode="numeric";
+            if(key==="PRICE")input.inputMode="decimal";
+          }
+          input.value=current;
+          input.dataset.field=key;
+          input.setAttribute("aria-label",label+" row "+(i+1));
+          input.style.width=key==="DESCRIPTION"||key==="REMARKS"?"11rem":"5.8rem";
+          tr.insertCell().append(input);
+        }
+        fragment.append(tr);
+      });
+      editing={file};
+      savedEditRows.replaceChildren(fragment);
+      $("#savedXmlEditName").value=file.title;
+      setEditError("");
+      savedEditor.showModal();
+    }catch(error){setMsg(outMsg,"err",escXML(error.message));}
+  });
+  editCancel.addEventListener("click",()=>savedEditor.close());
+  savedEditor.addEventListener("cancel",event=>{if(editBusy)event.preventDefault();});
+  savedEditor.addEventListener("close",()=>{editing=null;savedEditRows.replaceChildren();});
+  $("#savedXmlEditForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(editBusy||!editing)return;
+    const {file}=editing, title=$("#savedXmlEditName").value.trim();
+    if(!title){setEditError("Enter a folder name.");return;}
+    editBusy=editSave.disabled=editCancel.disabled=true;
+    setEditError("");
+    try{
+      const model=savedXmlModel(file.xml);
+      let changed=false;
+      const rows=Array.from(savedEditRows.rows);
+      for(const [i,item] of model.items.entries()){
+        let rowChanged=false;
+        const fields=Object.fromEntries(Array.from(rows[i].querySelectorAll("[data-field]"),input=>[input.dataset.field,input.value.trim()]));
+        for(const [key] of editFields){
+          const previous=fieldIn(item,key);
+          let value=fields[key];
+          if(value===(previous?.textContent.trim()||""))continue;
+          if(key==="COLOR"&&value){value=colorNameToId(value);if(!value)throw Error("Row "+(i+1)+": use a BrickLink color name or ID.");}
+          if(key==="QTY"&&(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)<1))throw Error("Row "+(i+1)+": enter a whole quantity of at least 1.");
+          if(key==="PRICE"&&(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)||!Number.isFinite(Number(value))||Number(value)<=0))throw Error("Row "+(i+1)+": enter a price greater than 0.");
+          if((key==="REMARKS"||key==="DESCRIPTION")&&value.length>255)throw Error("Row "+(i+1)+": "+key+" must be 255 characters or fewer.");
+          if(!value){previous?.remove();}
+          else if(previous){previous.textContent=value;}
+          else{const el=model.doc.createElement(key);el.textContent=value;
+            const next=Array.from(item.children).find(el=>FIELD_ORDER.indexOf(el.tagName)>FIELD_ORDER.indexOf(key));
+            item.insertBefore(el,next||null);}
+          changed=rowChanged=true;
+        }
+        if(rowChanged){
+          const values=Object.fromEntries(Array.from(item.children,el=>[el.tagName,el.textContent]));
+          const checked=validate([values]);
+          if(checked.errors.length)throw Error("Item "+(i+1)+": "+checked.errors[0].replace(/^Row 1[^:]*:\s*/,""));
+          if(!/^[PMSBGCIOU]$/.test(values.ITEMTYPE||"")||!/^[NU]$/.test(values.CONDITION||""))
+            throw Error("Item "+(i+1)+": check Item type and Condition.");
+          if(values.SUBCONDITION&&values.CONDITION!=="U")throw Error("Item "+(i+1)+": this file has a Used-only subcondition.");
+        }
+      }
+      const xml=changed?'<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(model.doc.documentElement):file.xml;
+      if(xml===file.xml && title===file.title){savedEditor.close();return;}
+      const db=await openXmlFolderDb(), tx=db.transaction(["folders","batches"],"readwrite"), done=txDone(tx);
+      const batches=tx.objectStore("batches"), folders=tx.objectStore("folders");
+      const req=batches.get(file.id);
+      let conflict=false, saved=null;
+      req.onsuccess=()=>{
+        const current=req.result;
+        if(!current||current.xml!==file.xml||current.name!==file.name||(current.editedAt||0)!==(file.editedAt||0)){
+          conflict=true;tx.abort();return;
+        }
+        const f=folders.get(current.folderId);
+        f.onsuccess=()=>{
+          const folder=f.result;
+          if(!folder){conflict=true;tx.abort();return;}
+          const parsed=parseXmlItems(xml), labels={...current.colorLabels};
+          for(const row of parsed){const label=BL_COLORS?.[row.COLOR]?.name;if(label)labels[row.COLOR]=label;}
+          saved={...current,name:title,xml,items:parsed.length,
+            qty:String(parsed.reduce((sum,r)=>sum+(Number(r.QTY)||0),0)),
+            total:"$"+parsed.reduce((sum,r)=>sum+(Number(r.QTY)||0)*(Number(r.PRICE)||0),0).toFixed(2),
+            colorLabels:labels,editedAt:Date.now(),previousXml:current.xml,previousName:current.name};
+          batches.put(saved);
+          if(title!==file.title&&folder.createdAt===current.createdAt)folders.put({...folder,name:title});
+        };
+      };
+      try{await done;}catch(error){if(conflict)throw Error("This file changed in another tab. Cancel, reopen it, and try again.");throw error;}
+      if(!saved)throw Error("Couldn’t confirm the save. Your original file is unchanged.");
+      savedEditor.close();
+      await refreshXmlFolders();
+      showSavedFolder(foldersView.find(entry=>entry.id===file.id)||{...saved,title});
+      folderStatus("Saved edits to "+title+".");
+    }catch(error){setEditError(error.message||"Couldn’t save. Your original is unchanged.");}
+    finally{editBusy=editSave.disabled=editCancel.disabled=false;}
+  });
+
   xmlDelete.addEventListener("click",async () => {
     const item = foldersView.find(f=>f.id===openedXmlFolder);
     if (!item || !confirm('Delete “'+item.title+'” from this browser? This can’t be undone.')) return;
