@@ -898,7 +898,7 @@
   const inEl = $("#in"), outEl = $("#out");
   const inMsg = $("#inMsg"), outMsg = $("#outMsg");
   const copyBtn = $("#copyBtn"), dlBtn = $("#downloadBtn"), putFolderBtn = $("#putFolderBtn");
-  let readyXml = "", openedXmlFolder = "";
+  let readyXml = "", openedXmlFolder = "", builtGridSignature=null;
   let partOutBuild=0;
   const partOutStatus=document.getElementById("partOutHandoffStatus");
   function resetPartOutStatus(){
@@ -907,6 +907,7 @@
     partOutStatus.textContent="";
   }
   function clearXmlOutput(){
+    builtGridSignature=null;
     readyXml = "";
     outEl.value = "";
     putFolderBtn.disabled = copyBtn.disabled = dlBtn.disabled = true;
@@ -1051,6 +1052,7 @@
   $("#clearOutBtn").addEventListener("click", clearXmlOutput);
 
   copyBtn.addEventListener("click", async () => {
+    if(!gridOutputStillCurrent())return;
     try {
       await navigator.clipboard.writeText(outEl.value);
       const old = copyBtn.innerHTML;
@@ -1068,6 +1070,7 @@
     }
   });
   dlBtn.addEventListener("click", () => {
+    if(!gridOutputStillCurrent())return;
     const blob = new Blob([outEl.value], {type:"text/xml"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1205,7 +1208,7 @@
     error.className = "msg " + (message ? "err" : "hidden");
   }
   putFolderBtn.addEventListener("click",() => {
-    if (!readyXml || readyXml !== outEl.value || xmlDialog.open) return;
+    if (!gridOutputStillCurrent() || !readyXml || readyXml !== outEl.value || xmlDialog.open) return;
     const rows=parseXmlItems(readyXml);
     pendingFolder = {xml:readyXml, items:rows.length,
       qty:String(rows.reduce((sum,r)=>sum+(Number(r.QTY)||0),0)),
@@ -1740,6 +1743,19 @@
     tr.classList.toggle("row-complete", ok);
     tr.classList.toggle("row-err", !ok);
   }
+  function gridXmlSignature(){
+    const keys=["ITEMID","IMPORTTYPE","COLOR","QTY","PRICE","CONDITION","REMARKS","DESCRIPTION","PARTOUT"];
+    return JSON.stringify(Array.from(GRID_BODY.rows,tr=>keys.map(k=>gridBit(tr,k).value.trim()))
+      .filter(row=>row[0]||row[1]));
+  }
+  function gridOutputStillCurrent(){
+    if(builtGridSignature===null||builtGridSignature===gridXmlSignature())return true;
+    clearXmlOutput();
+    const message="Rows changed. Click Build XML again before copying, downloading, or saving.";
+    setMsg(outMsg,"warn",message);
+    gridMsg("warn",message);
+    return false;
+  }
   function gridUsesSetListingPrices(){
     return Array.from(GRID_BODY.rows).some(tr=>gridBit(tr,"PARTOUT").value);
   }
@@ -1760,6 +1776,7 @@
     T_ROWS.textContent = rows;
     T_QTY.textContent = qty.toLocaleString();
     T_VALUE.textContent = "$" + (setListingPrices?displayListingCents(cents,true):value.toFixed(2));
+    gridOutputStillCurrent();
   }
   function clearGrid(){
     if (!confirm("Clear every row? This can't be undone.")) return;
@@ -2187,6 +2204,7 @@
       recountGrid();saveGrid();
     }
     if (!problems.length && readyXml){
+      builtGridSignature=gridXmlSignature();
       const msg = combinedCount
         ? "Built XML — " + rowsOut.length + " line" + (rowsOut.length===1?"":"s") + " after combining " + combinedCount + " duplicate" + (combinedCount===1?"":"s") + " (same ID+color+price+condition+remarks)."
         : "Built XML for " + rowsOut.length + " row" + (rowsOut.length===1?"":"s") + ".";
