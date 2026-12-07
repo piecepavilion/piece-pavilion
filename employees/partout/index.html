@@ -88,12 +88,116 @@
       <span class="meta" id="meta"></span>
     </div>
 
+    <section class="card" aria-labelledby="xml-handoffs-title" style="margin-bottom:22px">
+      <h2 id="xml-handoffs-title">Prepared in Build XML</h2>
+      <p style="margin:6px 0 12px">These batches need a completed BrickLink upload and matching lot evidence. They aren’t included in tracked stock, sales, or profit.</p>
+      <p id="xml-handoffs-status" role="status">Checking for prepared batches…</p>
+      <ul id="xml-handoffs-list" style="padding-left:22px"></ul>
+    </section>
     <div class="totals" id="totals"></div>
     <div class="cards" id="cards"></div>
     <p class="note">🔒 Staff only · profit &amp; cost shown here are behind Cloudflare Access.
        Add a set above to track it; sell-through refreshes hourly from BrickLink.</p>
   </div>
 
+  <script type="module">
+    import {API,readPreparedLots,validBatchId} from "/employees/partout/partout-handoff.mjs";
+    const status=document.querySelector("#xml-handoffs-status");
+    const list=document.querySelector("#xml-handoffs-list");
+    let sequence=0;
+    const itemTypes={P:"Part",M:"Minifigure",S:"Set",I:"Instructions",B:"Book",
+      G:"Gear",C:"Catalog",U:"Unsorted lot"};
+    function detailsFor(entry,summaryText){
+      const detail=document.createElement("details"), summary=document.createElement("summary");
+      summary.textContent=summaryText+" · View pieces";
+      detail.append(summary);
+
+      const message=document.createElement("p"), container=document.createElement("div");
+      message.setAttribute("role","status");
+      container.style.overflowX="auto";
+      const table=document.createElement("table");
+      table.setAttribute("aria-label","Prepared pieces for set "+entry.setId);
+      table.style.width="100%";
+      table.style.textAlign="left";
+      const header=table.createTHead().insertRow();
+      for(const label of ["Item ID","Type","BrickLink color ID","Condition","Quantity"]){
+        const th=document.createElement("th");
+        th.setAttribute("scope","col");
+        th.textContent=label;
+        header.append(th);
+      }
+      const body=table.createTBody(), more=document.createElement("button");
+      more.type="button";
+      more.textContent="Load more pieces";
+      more.hidden=true;
+      container.hidden=true;
+      container.append(table);
+      detail.append(message,container,more);
+      let offset=0, busy=false, started=false;
+      async function load(){
+        if(busy||offset===null)return;
+        busy=true;
+        started=true;
+        more.disabled=true;
+        message.textContent="Loading prepared pieces…";
+        try{
+          const page=await readPreparedLots(entry.batchId,offset);
+          if(!detail.isConnected)return;
+          const total=offset+page.lots.length;
+          if(total>entry.lots||page.lots.some(row=>row.condition!==entry.condition)||
+             (page.next===null ? total!==entry.lots : page.next>=entry.lots)) throw Error();
+          for(const row of page.lots){
+            const tr=body.insertRow();
+            for(const value of [row.itemId,itemTypes[row.itemType],row.color,
+              row.condition==="N"?"New":"Used",row.qty]) tr.insertCell().textContent=String(value);
+          }
+          offset=page.next;
+          container.hidden=false;
+          more.hidden=offset===null;
+          more.textContent="Load more pieces";
+          message.textContent=total+" of "+entry.lots+" prepared lots shown.";
+        }catch{
+          if(!detail.isConnected)return;
+          message.textContent="Couldn’t load these prepared pieces.";
+          more.hidden=false;
+          more.textContent="Retry";
+        }finally{busy=false;more.disabled=false;}
+      }
+      more.addEventListener("click",load);
+      detail.addEventListener("toggle",()=>{if(detail.open&&!started)void load();});
+      return detail;
+    }
+    async function refreshPrepared(){
+      const call=++sequence;
+      try{
+        const response=await fetch(API,{credentials:"same-origin",cache:"no-store"});
+        if(!response.ok)throw Error();
+        const result=await response.json();
+        if(call!==sequence)return;
+        if(!Array.isArray(result.entries))throw Error();
+        const rows=result.entries.map(e=>{
+          if(e.status!=="awaiting-bricklink-upload"||!validBatchId(e.batchId)||!/^[a-z0-9_.+-]{1,80}$/i.test(e.setId)||
+             !Number.isSafeInteger(e.copies)||!Number.isSafeInteger(e.lots)||!Number.isSafeInteger(e.pieces)||
+             !["N","U"].includes(e.condition))throw Error();
+          const li=document.createElement("li");
+          const prepared=new Date(e.preparedAt);
+          const date=Number.isFinite(+prepared) ? " · Prepared "+new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeZone:"America/New_York"}).format(prepared) : "";
+          li.append(detailsFor(e,e.copies+" × "+e.setId+" ("+(e.condition==="N"?"New":"Used")+
+            ") · "+e.lots+" lots, "+e.pieces+" pieces · Awaiting BrickLink upload evidence"));
+          return li;
+        });
+        list.replaceChildren(...rows);
+        status.textContent=rows.length
+          ? (result.more?"Showing the latest 100 prepared batches.":"")
+          : "No prepared set batches yet.";
+      }catch{
+        if(call===sequence)status.textContent="Couldn’t verify prepared batches. Reload Staff to try again.";
+      }
+    }
+    refreshPrepared();
+    window.addEventListener("pageshow",event=>{if(event.persisted) refreshPrepared();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshPrepared();});
+  </script>
   <script>
     var DATA = {sets: []};
     // HTML-escape any string before putting it into innerHTML. Labels, set

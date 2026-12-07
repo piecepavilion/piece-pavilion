@@ -440,6 +440,7 @@
           <button class="btn ghost" id="addRowsBtn" type="button">+ 25 more rows</button>
           <button class="btn ghost" id="clearGridBtn" type="button">Clear grid</button>
         </div>
+        <p id="partOutHandoffStatus" role="status" aria-live="polite" hidden></p>
         <div id="gridMsg" class="msg hidden"></div>
       </div>
     </div>
@@ -850,6 +851,13 @@
   const inMsg = $("#inMsg"), outMsg = $("#outMsg");
   const copyBtn = $("#copyBtn"), dlBtn = $("#downloadBtn"), putFolderBtn = $("#putFolderBtn");
   let readyXml = "", openedXmlFolder = "";
+  let partOutBuild=0;
+  const partOutStatus=document.getElementById("partOutHandoffStatus");
+  function resetPartOutStatus(){
+    partOutBuild++;
+    partOutStatus.hidden=true;
+    partOutStatus.textContent="";
+  }
   function clearXmlOutput(){
     readyXml = "";
     outEl.value = "";
@@ -868,6 +876,7 @@
       if (selected) selected.setAttribute("aria-pressed","false");
     }
     hideMsg(outMsg);
+    resetPartOutStatus();
   }
 
   function setMsg(el, kind, html){
@@ -1253,7 +1262,7 @@
     const tr = document.createElement("tr");
     tr.innerHTML =
       '<td class="grid-col-rownum">'+n+'</td>' +
-      '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /><input type="hidden" data-k="IMPORTTYPE" /><small class="set-import-item-type" hidden></small></td>' +
+      '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /><input type="hidden" data-k="IMPORTTYPE" /><input type="hidden" data-k="PARTOUT" /><small class="set-import-item-type" hidden></small></td>' +
       '<td><input type="text" data-k="COLOR"  autocomplete="off" placeholder="5 or red" /><button type="button" class="xml-color-review" hidden>Check color</button></td>' +
       '<td class="num"><input type="text" inputmode="numeric" data-k="QTY" autocomplete="off" placeholder="1" /></td>' +
       '<td class="num"><input type="text" inputmode="decimal" data-k="PRICE" autocomplete="off" placeholder="0.00" /></td>' +
@@ -1361,13 +1370,16 @@
         offset=data.next;
       }while(offset!==null);
       if(list.length!==total) throw Error("BrickLink returned an incomplete inventory. No rows added.");
+      // The import ID survives grid autosave and undo. It stays out of BrickLink XML.
+      const batchId=crypto.randomUUID();
       // Stage all rows before changing the user's existing sheet.
       const staged=list.map(lot=>{
         const tr=makeRow(0);
         for(const [k,v] of Object.entries({
           ITEMID:lot.id, IMPORTTYPE:SET_IMPORT_TYPES[lot.type], COLOR:String(lot.color),
           QTY:String(lot.qty*copies), CONDITION:condition, PRICE:lot.state==="priced"?lot.unitPrice:"",
-          REMARKS:binID
+          REMARKS:binID, PARTOUT:JSON.stringify({batchId,set:no,condition,copies,manifest,
+            original:{itemType:SET_IMPORT_TYPES[lot.type],itemId:lot.id,color:lot.color,condition,qty:lot.qty*copies}})
         })) gridBit(tr,k).value=v;
         const price=gridBit(tr,"PRICE");
         price.placeholder=lot.state==="noSales"?"No sold data":lot.state==="failed"?"Check price":"0.00";
@@ -1802,8 +1814,39 @@
     setTimeout(() => { GRID_MSG.className = "msg hidden"; }, 2500);
   }
 
+  async function maybeQueuePartOut(rows, xml){
+    if(!rows.some(r=>r.provenance)) return;
+    const token=partOutBuild;
+    partOutStatus.hidden=false;
+    partOutStatus.textContent="Sending the prepared batch to Part-Out Tracker…";
+    try{
+      const module=await import("/employees/partout/partout-handoff.mjs");
+      if(token!==partOutBuild) return;
+      const {batches,skippedRows}=module.plannedBatches(rows,parseXmlItems(xml));
+      const results=await module.queuePending(batches);
+      if(token!==partOutBuild)return;
+      const saved=results.filter(r=>r.status==="fulfilled").length;
+      const pending=saved ? saved+" set batch"+(saved===1?" is":"es are")+" waiting in Part-Out Tracker. " : "";
+      const conflict=saved!==results.length
+        ? " Some batches weren’t saved to the tracker. An edited batch may need a fresh Add Set import. Your XML is unchanged." : "";
+      const excluded=skippedRows
+        ? " Changed, excess, or overlapping rows were left out of set tracking." : "";
+      partOutStatus.textContent=(pending||"No matching set batches were queued. ")+
+        "This did not upload anything to BrickLink."+conflict+excluded;
+      if(saved){
+        const link=document.createElement("a");
+        link.href="/employees/partout/";
+        link.textContent="Open Part-Out Tracker";
+        partOutStatus.append(" ",link);
+      }
+    }catch{
+      if(token===partOutBuild)partOutStatus.textContent="The tracker did not confirm the handoff. Your XML is still ready. Build again to retry.";
+    }
+  }
+
   // Build XML from the grid rows, drop it in the #in textarea, run convert.
   function buildFromGrid(){
+    resetPartOutStatus();
     const rows = [];
     const problems = [];
     GRID_BODY.querySelectorAll("tr").forEach((tr, i) => {
@@ -1827,7 +1870,7 @@
       if (!colorRaw) problems.push("Row " + n + ": Color missing");
       if (colorRaw && !color) problems.push("Row " + n + ': Color "' + colorRaw + '" not recognized');
       rows.push({ ITEMTYPE:get("IMPORTTYPE")||"P", ITEMID:itemid, COLOR:color, QTY:qty, PRICE:price,
-                  CONDITION:cond, REMARKS:remarks, DESCRIPTION:desc });
+                  CONDITION:cond, REMARKS:remarks, DESCRIPTION:desc, provenance:get("PARTOUT") });
     });
     if (!rows.length){ clearXmlOutput(); gridMsg("err", "No rows filled in. Type at least one Part ID."); return; }
     if (problems.length){ clearXmlOutput(); gridMsg("warn", "Fix these before building XML:\n• " + problems.join("\n• ")); return; }
@@ -1872,6 +1915,7 @@
         ? "Built XML — " + rowsOut.length + " line" + (rowsOut.length===1?"":"s") + " after combining " + combinedCount + " duplicate" + (combinedCount===1?"":"s") + " (same ID+color+price+condition+remarks)."
         : "Built XML for " + rowsOut.length + " row" + (rowsOut.length===1?"":"s") + ".";
       gridMsg("ok", msg);
+      void maybeQueuePartOut(rows,readyXml);
     }
     document.getElementById("out").scrollIntoView({ behavior: "smooth", block: "start" });
   }
