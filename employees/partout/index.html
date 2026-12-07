@@ -46,11 +46,10 @@
     .cards:has(.xml-batch-card:not([hidden])) #cards .empty{display:none}
     .card[hidden]{display:none}
     .xml-batch-card{min-width:0}
-    .xml-batch-card .head{align-items:flex-start}
-    .xml-batch-card .badge{display:inline-block;border-radius:999px;background:#e8f5ec;color:#14532d;padding:4px 8px;font-size:.75rem;font-weight:800}
-    .xml-batch-card summary{min-height:35px;cursor:pointer;font-weight:800}
-    .xml-batch-card details{margin-top:10px}
-    .xml-batch-card .cost-edit{font:inherit;font-weight:800;color:#14532d;background:#ecfdf3;border:1px solid #b7dcc2;border-radius:8px;padding:5px 9px;min-height:34px;cursor:pointer}
+    .xml-batch-card .cost-edit{font:inherit;font-weight:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+    .xml-batch-card .cost-edit:hover,.xml-batch-card .cost-edit:focus-visible{text-decoration:underline}
+    .xml-batch-card summary{cursor:pointer;color:#e3000b;font-weight:800}
+    .xml-batch-card details[open]{margin-top:4px}
     #xml-cost-dialog{margin:auto;max-width:calc(100% - 24px);padding:18px;border:1px solid #cbd5e1;border-radius:12px}
     #xml-cost-dialog::backdrop{background:#0007}
     #xml-cost-dialog label{display:block;margin:12px 0}
@@ -174,35 +173,48 @@
     function xmlBatchCard(e){
       const setNumber=e.setId.replace(/-1$/,"");
       const title=setNumber==="60487"?"Yellow Taxi":"Set "+setNumber;
-      const card=element("article","card xml-batch-card");card.dataset.filter=(e.setId+" "+title).toLowerCase();card.dataset.set=e.setId;
+      const card=element("div","card xml-batch-card");card.dataset.filter=(e.setId+" "+title).toLowerCase();card.dataset.set=e.setId;
       const head=element("div","head"), image=element("img","",undefined);
       image.alt="";image.loading="lazy";
       image.src="/employees/api/inventory/img/S/0/"+encodeURIComponent(e.setId)+".png";
-      image.addEventListener("error",()=>{image.hidden=true;},{once:true});
-      const name=element("div");name.append(element("div","no","Set "+e.setId),element("h3","",title));
+      image.addEventListener("error",()=>{image.style.visibility="hidden";},{once:true});
+      const name=element("div");name.style.flex="1";
+      name.append(element("div","no","Set "+e.setId),element("h3","",title));
       head.append(image,name);
-      const labels=element("div","subline");labels.append(element("span","badge","Added from Build XML"));
+
+      const progress=element("div","barwrap");
+      const fill=element("div","barfill");fill.style.width="0%";
+      progress.append(fill,element("div","pct","Sales not tracked"));
+      const sub=element("div","subline",e.lots.toLocaleString()+" lots · "+e.pieces.toLocaleString()+" pieces · "+
+        e.copies+" "+(e.copies===1?"copy":"copies")+" · "+(e.condition==="N"?"New":"Used"));
       const facts=element("div","rows");
-      for(const [label,val] of [["Copies",e.copies],["Condition",e.condition==="N"?"New":"Used"],["Lots",e.lots.toLocaleString()],["Pieces",e.pieces.toLocaleString()]]){
-        const f=element("div","r");f.append(element("span","k",label),element("span","v",val));facts.append(f);
-      }
-      const cost=element("div","foot");
       const hasCost=Number.isSafeInteger(e.costCents)&&e.costCents>=0&&e.costCents<=99999999;
-      const text=element("strong","",hasCost?"Paid for this batch: "+xmlCostFormat.format(e.costCents/100):"Purchase cost not set");
-      const costButton=element("button","cost-edit",hasCost?"Edit cost":"Add cost");
-      costButton.type="button";costButton.style.marginLeft="8px";
-      costButton.setAttribute("aria-label",(hasCost?"Edit":"Add")+" purchase cost for "+title);
-      costButton.addEventListener("click",()=>{
-        currentCost=e;
-        costInput.value=hasCost?(e.costCents/100).toFixed(2):"";
-        costBasis.value=e.costBasis==="calculated"?"calculated":"confirmed";
-        costStatus.textContent="";
-        document.querySelector("#xml-cost-title").textContent=title+" purchase cost";
-        costDialog.showModal();
-      });
-      cost.append(text);if(costEditing)cost.append(costButton);
-      if(hasCost&&e.costBasis==="calculated")cost.append(element("div","","Calculated from purchase"));
-      card.append(head,labels,facts,cost,detailsFor(e,"Batch"),element("div","foot","Sales and profit aren’t tracked for this XML batch."));
+      const costText=hasCost?xmlCostFormat.format(e.costCents/100):"—";
+      for(const label of ["Est. part-out value","Our listed value","Collected","Remaining","Cost","Fees","Profit so far","Projected profit"]){
+        const fact=element("div","r"), value=element("span","v",label==="Cost"?costText:"—");
+        if(label==="Cost"){
+          if(e.costBasis==="calculated")value.title="Calculated from purchase";
+          if(costEditing){
+            const button=element("button","cost-edit",hasCost?costText:"Add cost");
+            button.type="button";
+            button.title=hasCost&&e.costBasis==="calculated"?"Calculated from purchase · Edit cost":"Edit cost";
+            button.setAttribute("aria-label",(hasCost?"Edit":"Add")+" purchase cost for "+title+(hasCost?", "+costText:""));
+            button.addEventListener("click",()=>{
+              currentCost=e;costInput.value=hasCost?(e.costCents/100).toFixed(2):"";
+              costBasis.value=e.costBasis==="calculated"?"calculated":"confirmed";costStatus.textContent="";
+              document.querySelector("#xml-cost-title").textContent=title+" purchase cost";
+              costDialog.showModal();
+            });
+            value.replaceChildren(button);
+          }
+        }else value.title="Not tracked for this batch";
+        fact.append(element("span","k",label),value);facts.append(fact);
+      }
+      const foot=element("div","foot"), link=element("a","setlink","BrickLink catalog ↗");
+      link.href="https://www.bricklink.com/v2/catalog/catalogitem.page?S="+encodeURIComponent(e.setId);
+      link.target="_blank";link.rel="noopener noreferrer";
+      foot.append(link,detailsFor(e,"Batch"));
+      card.append(head,progress,sub,facts,foot);
       return card;
     }
     let sequence=0;
