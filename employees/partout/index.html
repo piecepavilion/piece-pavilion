@@ -29,6 +29,8 @@
     .addbtn{font:inherit;font-weight:800;text-decoration:none;background:#e3000b;color:#fff;
       padding:11px 16px;border-radius:10px;white-space:nowrap}
     .addbtn:hover{background:#c40009}
+    .addbtn.xml-add{background:#166534;margin:8px 8px 12px 0;min-height:44px}
+    .addbtn.xml-add:hover{background:#14532d}
     .hint{font-size:.85rem;color:#6b7280;margin:-8px 0 18px}
     .rm{flex:none;border:0;background:#f2f3f5;color:#8a92a0;font-size:1.1rem;line-height:1;
       width:28px;height:28px;border-radius:8px;cursor:pointer}
@@ -74,7 +76,7 @@
     <form class="controls" id="addform" autocomplete="off">
       <input id="set" type="text" inputmode="numeric" placeholder="Set number — e.g. 75192" required />
       <input id="cost" type="text" inputmode="decimal" placeholder="Cost (optional)" style="max-width:150px" />
-      <button class="addbtn" id="addbtn" type="submit">➕ Add &amp; track</button>
+      <button class="addbtn" id="addbtn" type="submit">Add manual estimate</button>
       <span class="meta" id="addmsg"></span>
     </form>
     <div class="controls">
@@ -90,21 +92,44 @@
 
     <section class="card" aria-labelledby="xml-handoffs-title" style="margin-bottom:22px">
       <h2 id="xml-handoffs-title">Prepared in Build XML</h2>
-      <p style="margin:6px 0 12px">These batches need a completed BrickLink upload and matching lot evidence. They aren’t included in tracked stock, sales, or profit.</p>
+      <p style="margin:6px 0 12px">After you finish uploading the XML to BrickLink, use the green Add button beside that batch. Building XML alone doesn’t start tracking.</p>
       <p id="xml-handoffs-status" role="status">Checking for prepared batches…</p>
       <ul id="xml-handoffs-list" style="padding-left:22px"></ul>
+      <div id="xml-added" hidden>
+        <h3>Tracking from Build XML</h3>
+        <p id="xml-counted" aria-live="polite"></p>
+        <p>These counts use only the pieces in the XML batches you added. They don’t reserve stock or change BrickLink listings. Sales and profit aren’t included here.</p>
+        <ul id="xml-added-list" style="padding-left:22px"></ul>
+      </div>
     </section>
     <div class="totals" id="totals"></div>
     <div class="cards" id="cards"></div>
     <p class="note">🔒 Staff only · profit &amp; cost shown here are behind Cloudflare Access.
-       Add a set above to track it; sell-through refreshes hourly from BrickLink.</p>
+       The manual estimate looks up matching store inventory. It does not use your XML batches.</p>
   </div>
 
   <script type="module">
     import {API,readPreparedLots,validBatchId} from "/employees/partout/partout-handoff.mjs";
     const status=document.querySelector("#xml-handoffs-status");
     const list=document.querySelector("#xml-handoffs-list");
+    const added=document.querySelector("#xml-added");
+    const counted=document.querySelector("#xml-counted");
+    const addedList=document.querySelector("#xml-added-list");
     let sequence=0;
+    async function activate(entry,button,message){
+      button.disabled=true;
+      message.textContent="Adding this batch…";
+      try{
+        const response=await fetch(API,{method:"POST",credentials:"same-origin",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"start-tracking",batchId:entry.batchId})});
+        const result=await response.json();
+        if(!response.ok||result.batchId!==entry.batchId||result.status!=="tracking-requested")throw Error();
+        await refreshPrepared();
+      }catch{
+        if(message.isConnected)message.textContent="Couldn’t confirm Add. Reload Staff or retry; the same batch can only be added once.";
+      }finally{button.disabled=false;}
+    }
     const itemTypes={P:"Part",M:"Minifigure",S:"Set",I:"Instructions",B:"Book",
       G:"Gear",C:"Catalog",U:"Unsorted lot"};
     function detailsFor(entry,summaryText){
@@ -175,21 +200,35 @@
         const result=await response.json();
         if(call!==sequence)return;
         if(!Array.isArray(result.entries))throw Error();
-        const rows=result.entries.map(e=>{
-          if(e.status!=="awaiting-bricklink-upload"||!validBatchId(e.batchId)||!/^[a-z0-9_.+-]{1,80}$/i.test(e.setId)||
+        const totals=result.counted;
+        if(!totals||!Number.isSafeInteger(totals.batches)||!Number.isSafeInteger(totals.pieces)||
+          totals.batches<0||totals.pieces<0)throw Error();
+        const pendingRows=[], activeRows=[];
+        result.entries.forEach(e=>{
+          if(!["awaiting-bricklink-upload","tracking-requested"].includes(e.status)||!validBatchId(e.batchId)||!/^[a-z0-9_.+-]{1,80}$/i.test(e.setId)||
              !Number.isSafeInteger(e.copies)||!Number.isSafeInteger(e.lots)||!Number.isSafeInteger(e.pieces)||
              !["N","U"].includes(e.condition))throw Error();
           const li=document.createElement("li");
-          const prepared=new Date(e.preparedAt);
-          const date=Number.isFinite(+prepared) ? " · Prepared "+new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeZone:"America/New_York"}).format(prepared) : "";
+          const active=e.status==="tracking-requested";
           li.append(detailsFor(e,e.copies+" × "+e.setId+" ("+(e.condition==="N"?"New":"Used")+
-            ") · "+e.lots+" lots, "+e.pieces+" pieces · Awaiting BrickLink upload evidence"));
-          return li;
+            ") · "+e.lots+" lots, "+e.pieces+" pieces"+(active?" · Added by Staff":" · Not tracking")));
+          if(!active){
+            const button=document.createElement("button"), message=document.createElement("span");
+            button.className="addbtn xml-add"; button.type="button"; button.textContent="Add & track";
+            button.setAttribute("aria-label","Add and track batch for set "+e.setId+" after BrickLink upload");
+            message.setAttribute("role","status");
+            button.addEventListener("click",()=>void activate(e,button,message));
+            li.append(button,message);
+          }
+          (active?activeRows:pendingRows).push(li);
         });
-        list.replaceChildren(...rows);
-        status.textContent=rows.length
-          ? (result.more?"Showing the latest 100 prepared batches.":"")
-          : "No prepared set batches yet.";
+        list.replaceChildren(...pendingRows);
+        addedList.replaceChildren(...activeRows);
+        added.hidden=!totals.batches;
+        counted.textContent=totals.pieces.toLocaleString()+" pieces in "+totals.batches.toLocaleString()+
+          (totals.batches===1?" added batch":" added batches");
+        status.textContent=result.more?"Showing the latest 100 XML batches.":
+          pendingRows.length?"":"No prepared set batches yet.";
       }catch{
         if(call===sequence)status.textContent="Couldn’t verify prepared batches. Reload Staff to try again.";
       }
