@@ -283,12 +283,51 @@ function readJustAdded() {
     .filter(Boolean);
 }
 
-function renderTicker(force) {
+// Compare the source markup, not the animated DOM (which has inline timing
+// and might have had a broken thumbnail replaced by the image fallback).
+let tickerSourceMarkup = '';
+let tickerResizeObserver;
+function tickerOffset(track) {
+  const animation = track && track.getAnimations?.().find(a => a.animationName === 'ticker-scroll');
+  const progress = animation?.effect?.getComputedTiming().progress;
+  return typeof progress === 'number' ? progress * (track.getBoundingClientRect().width / 2) : 0;
+}
+function restoreTickerOffset(track, offset) {
+  const runWidth = track.getBoundingClientRect().width / 2;
+  const animation = track.getAnimations?.().find(a => a.animationName === 'ticker-scroll');
+  const duration = animation?.effect?.getComputedTiming().duration;
+  if (animation && offset && runWidth > 0 && typeof duration === 'number' && duration > 0) {
+    animation.currentTime = offset % runWidth / runWidth * duration;
+  }
+}
+function fillTickerRuns(viewport, track, offset) {
+  const [first, second] = track.children;
+  const cycle = first.firstElementChild;
+  const width = cycle.getBoundingClientRect().width;
+  if (!width) return;
+  // Both runs must cover the viewport, even for a short, single message.
+  const count = Math.max(1, Math.ceil(viewport.clientWidth / width));
+  if (first.children.length === count && second.children.length === count) return;
+  const distance = offset ?? tickerOffset(track);
+  const copy = () => {
+    const clone = cycle.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    clone.querySelectorAll('a').forEach(a => { a.tabIndex = -1; });
+    return clone;
+  };
+  while (first.children.length > count) first.lastElementChild.remove();
+  while (second.children.length > count) second.lastElementChild.remove();
+  while (first.children.length < count) first.appendChild(copy());
+  while (second.children.length < count) second.appendChild(copy());
+  restoreTickerOffset(track, distance);
+}
+
+function renderTicker() {
   const banner = tickerBanner();
   if (!banner) return;
 
-  // Master off switch (sheet-driven)
-  if (!tickerState.cfg.enabled) {
+  // Master off switch (sheet-driven) and per-session dismissal.
+  if (!tickerState.cfg.enabled || sessionStorage.getItem('banner-dismissed')) {
     banner.classList.add('hidden');
     return;
   }
@@ -362,55 +401,43 @@ function renderTicker(force) {
     return;
   }
 
-  // Duplicate list so the translateX(-50%) marquee loops seamlessly.
-  // Pattern must be [items+sep] REPEATED EXACTLY — i.e. the two halves
-  // must be byte-identical in width, including a trailing separator on
-  // each half. The old pattern (items+sep+items) left ONE sep in the
-  // middle only, so at -50% translation the left edge landed mid-sep
-  // instead of on item1, producing a visible half-separator jump each
-  // loop (user-reported "banner glitches after first full scroll").
   const sep = '<span class="ticker-sep" aria-hidden="true">•</span>';
   const singleRun = items.join(sep) + sep;
-  const trackInner = singleRun + singleRun;
-
-  // If the banner is already visible and we were about to re-render with
-  // different content (e.g. the Google Sheet config fetch resolved
-  // AFTER the reveal timeout), skip the swap. innerHTML replacement
-  // restarts the CSS ticker-scroll animation at translateX(0), which
-  // the user sees as the marquee jumping back mid-scroll — reported as
-  // "banner is shaking really fast". The late content will appear on
-  // the next page load; HTTP caching makes that near-free.
-  const newInner =
-    '<div class="ticker-viewport"><div class="ticker-track">' + trackInner + '</div></div>' +
-    '<button class="announcement-close" aria-label="Dismiss">&times;</button>';
-  // Only skip the swap when the already-rendered content is byte-identical
-  // (same marquee avoids the position jump the old guard was protecting
-  // against). A `force` caller (sheet-driven apply() after the hardcoded
-  // boot render) always wins — otherwise Dad's edits in the Banner sheet
-  // would never appear, because the race always resolves late.
-  if (!force && banner.classList.contains('is-ready') && banner.firstChild
-      && banner.innerHTML === newInner) {
-    // Same content already visible — leave the marquee running.
-  } else {
-    banner.innerHTML = newInner;
+  const duration = (55 * 100 / tickerState.cfg.scrollSpeed) + 's';
+  const prior = banner.querySelector('.ticker-track');
+  if (prior && singleRun === tickerSourceMarkup && prior.style.animationDuration === duration) {
+    // An unchanged blog, store or staff response must not restart the scroll.
+    banner.classList.remove('hidden');
+    return;
   }
-  banner.classList.add('ticker');
-  const track = banner.querySelector('.ticker-track');
-  if (track) track.style.animationDuration = (55 * 100 / tickerState.cfg.scrollSpeed) + 's';
-  banner.classList.remove('hidden');
-  // DO NOT reveal here. The boot sequence below reveals the banner only
-  // after the latest-blog fetch has settled, so visitors never see the
-  // hardcoded single-item fallback flash centered before the marquee
-  // takes over.
 
-  // Dismiss (sessionStorage so it comes back on next visit).
-  const closeBtn = banner.querySelector('.announcement-close');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', (e) => {
+  const offset = tickerOffset(prior);
+  if (!prior || singleRun !== tickerSourceMarkup) {
+    tickerResizeObserver?.disconnect();
+    banner.innerHTML =
+      '<div class="ticker-viewport"><div class="ticker-track">' +
+      '<div class="ticker-run"><div class="ticker-cycle">' + singleRun + '</div></div>' +
+      '<div class="ticker-run" aria-hidden="true"></div></div></div>' +
+      '<button class="announcement-close" aria-label="Dismiss">&times;</button>';
+    tickerSourceMarkup = singleRun;
+    banner.querySelector('.announcement-close').addEventListener('click', (e) => {
       e.preventDefault();
       banner.classList.add('hidden');
       sessionStorage.setItem('banner-dismissed', 'ticker');
+      tickerResizeObserver?.disconnect();
     });
+  }
+  banner.classList.add('ticker');
+  banner.classList.remove('hidden');
+  const viewport = banner.querySelector('.ticker-viewport');
+  const track = banner.querySelector('.ticker-track');
+  track.style.animationDuration = duration;
+  fillTickerRuns(viewport, track, offset);
+  restoreTickerOffset(track, offset);
+  if (track !== prior && typeof ResizeObserver === 'function') {
+    tickerResizeObserver = new ResizeObserver(() => fillTickerRuns(viewport, track));
+    tickerResizeObserver.observe(viewport);
+    tickerResizeObserver.observe(track.firstElementChild.firstElementChild);
   }
 }
 
@@ -471,7 +498,7 @@ const loadLatestBlog = () => fetch('/blog/?_=' + Date.now())
     const title = (card.querySelector('h2') || {}).textContent || 'Read our latest post';
     const href = card.getAttribute('href') || '/blog/';
     tickerState.latestBlog = { title: title.trim(), href };
-    renderTicker(true);
+    renderTicker();
   })
   .catch(() => {});
 
@@ -575,10 +602,7 @@ const loadBannerConfig = () => {
     // undefined, which renderTicker falls back to the historical layout.
     tickerState.cfg.order = Array.isArray(cfg.__order) ? cfg.__order : undefined;
 
-    // Force the swap: the sheet fetch resolves after the initial render +
-    // reveal, so without force the "don't touch a live banner" guard would
-    // keep Dad's custom announcement from ever appearing.
-    renderTicker(true);
+    renderTicker();
   };
 
   // Primary: KV staff editor (instant). Fallback chain: Sheet -> banner.txt.
@@ -595,17 +619,7 @@ const loadBannerConfig = () => {
     .catch(() => { /* both failed — keep the hardcoded fallback banner */ });
 };
 
-// Kick off both fetches in parallel. Reveal the banner only once BOTH
-// have settled (or 2500ms has elapsed, whichever comes first) so the
-// ticker's final content is already in place when it first becomes
-// visible — no mid-render innerHTML swap jumping the animation back
-// to translateX(0) while the user is watching. Google Sheets GViz
-// commonly takes 1-2s, so 2500ms gives it a real chance to land in
-// the first render. If it misses, renderTicker() leaves the already-
-// visible banner alone (see the is-ready guard in renderTicker).
-// Fire the fetches, but reveal the banner right away so the first
-// visible frame is in sync with the confetti. The fetches
-// will enrich the ticker in place when they land.
+// Reveal right away; refreshes that change the ticker preserve its offset.
 loadLatestBlog();
 loadBannerConfig();
 revealBanner();

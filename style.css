@@ -716,38 +716,45 @@ img { display: block; max-width: 100%; }
 }
 .ticker-viewport {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   position: relative;
-  /* soft fade at both edges so items don't abruptly clip in and out */
+  /* Soft edge fades, except on touch-sized screens (sticky/mask compositing). */
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
           mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
 }
 .ticker-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 36px;
-  padding: 10px 36px;
+  --ticker-gap: 36px;
+  display: flex;
+  width: max-content;
+  padding-block: 10px;
   animation: ticker-scroll 55s linear infinite;
   white-space: nowrap;
-  /* NOTE: no will-change here. Promoting the ticker to its own GPU
-     composite layer causes it to cross-interact with the sticky-head
-     wrapper's own layer when sticky kicks in on scroll — Chrome
-     intermittently pauses the ticker ("frozen on top") and shows
-     sub-pixel shake when the parent re-rasterizes. Browsers animate
-     plain transform fine without the explicit hint. */
 }
-/* Isolate the banner so neither its own repaint nor its parent's
-   layout changes bleed into each other. Prevents the ticker from
-   visibly shaking when the sticky header shrinks or the sticky
-   anchor crosses the viewport. */
+.ticker-run, .ticker-cycle {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.ticker-cycle {
+  gap: var(--ticker-gap);
+  /* One matching trailing gap per cycle; no extra track padding at the seam. */
+  padding-inline-end: var(--ticker-gap);
+}
 .announcement-banner { contain: layout paint; }
-.announcement-banner.ticker:hover .ticker-track { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) {
+  .announcement-banner.ticker:hover .ticker-track { animation-play-state: paused; }
+}
+.announcement-banner.ticker:focus-within .ticker-track { animation-play-state: paused; }
 @keyframes ticker-scroll {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .announcement-banner.is-ready { animation: none; transform: none; }
+  .ticker-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .ticker-track { animation: none; }
+  .ticker-run[aria-hidden="true"], .ticker-cycle[aria-hidden="true"] { display: none; }
 }
 
 .ticker-item {
@@ -849,7 +856,16 @@ body.blog-fresh-bl .ticker-pill.blog {
 .announcement-banner .announcement-close:hover { opacity: 1; }
 
 @media (max-width: 540px) {
-  .ticker-track { gap: 24px; padding: 10px 24px; }
+  .ticker-track { --ticker-gap: 24px; }
+  .ticker-viewport { -webkit-mask-image: none; mask-image: none; }
+  .announcement-banner.ticker.is-ready { animation-fill-mode: backwards; transform: none; }
+  .announcement-banner.ticker { contain: none; }
+  .announcement-banner.ticker .announcement-close {
+    position: static;
+    flex: 0 0 36px;
+    align-self: stretch;
+    transform: none;
+  }
   .ticker-item img { width: 22px; height: 22px; }
   .ticker-pill { font-size: 0.62rem; padding: 2px 7px; }
   .ticker-item { font-size: 0.84rem; }
