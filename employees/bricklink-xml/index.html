@@ -1456,6 +1456,7 @@
     return tr;
   }
   const SET_IMPORT_TYPES = {PART:"P",MINIFIG:"M",SET:"S",INSTRUCTION:"I",BOOK:"B",GEAR:"G",CATALOG:"C",UNSORTED_LOT:"U"};
+  const partOutTypeRank=type=>type==="I"?0:type==="M"?1:type==="P"?2:3;
   function gridBit(tr,key){ return tr.querySelector('[data-k="'+key+'"]'); }
   function isSetImportRow(tr){ return Boolean(gridBit(tr,"IMPORTTYPE").value); }
   function importKey(tr){
@@ -1546,7 +1547,8 @@
       // The import ID survives grid autosave and undo. It stays out of BrickLink XML.
       const batchId=crypto.randomUUID();
       // Stage all rows before changing the user's existing sheet.
-      const staged=list.map(lot=>{
+      const orderedLots=[...list].sort((a,b)=>partOutTypeRank(SET_IMPORT_TYPES[a.type])-partOutTypeRank(SET_IMPORT_TYPES[b.type]));
+      const staged=orderedLots.map(lot=>{
         const tr=makeRow(0);
         for(const [k,v] of Object.entries({
           ITEMID:lot.id, IMPORTTYPE:SET_IMPORT_TYPES[lot.type], COLOR:String(lot.color),
@@ -2129,7 +2131,8 @@
         merged.push({ ...r });
       }
     });
-    const rowsOut = merged;
+    // Only set builds use the part-out order; standalone grids retain their existing order.
+    const rowsOut = rows.some(r=>r.provenance) ? merged.sort((a,b)=>partOutTypeRank(a.ITEMTYPE)-partOutTypeRank(b.ITEMTYPE)) : merged;
 
     // Emit XML in BrickLink's expected order, then feed into the existing
     // Paste pipeline so it goes through the same cleanup + validation.
