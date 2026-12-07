@@ -170,6 +170,105 @@
       }catch{costStatus.textContent="Couldn’t confirm the save. Try again.";}
       finally{costBusy=costSave.disabled=costCancel.disabled=false;}
     });
+    const quoteTypes={PART:"P",MINIFIG:"M",SET:"S",BOOK:"B",GEAR:"G",CATALOG:"C",INSTRUCTION:"I",UNSORTED_LOT:"U"};
+    const estimateRequests=new Map();
+    function updateXmlFee(card){
+      const fee=window.DATA?.default_fee_rate;
+      if(typeof fee!=="number"||!Number.isFinite(fee)||fee<0||fee>1)return;
+      const basis=Math.round(fee*10000), rate=String(basis/100)+"%";
+      const feeCell=card.querySelector('[data-xml-metric="fees"]');
+      feeCell.textContent=rate+" est.";
+      feeCell.title="Tracker fee allowance; not the actual BrickLink fees";
+      if(!card.hasAttribute("data-estimate")||!card.hasAttribute("data-cost"))return;
+      const cents=Number(card.dataset.estimate), cost=Number(card.dataset.cost);
+      const projected=Math.floor((cents*(10000-basis)+5000)/10000)-cost;
+      if(!Number.isSafeInteger(projected))return;
+      const projectedCell=card.querySelector('[data-xml-metric="projected-profit"]');
+      projectedCell.textContent=xmlCostFormat.format(projected/100);
+      projectedCell.classList.add(projected>=0?"pos":"neg");
+      projectedCell.title="Estimate on the priced batch lots, less the "+rate+" fee allowance and saved purchase cost; not realized sales.";
+    }
+    document.addEventListener("pp-tracker-fee-updated",()=>addedList.querySelectorAll(".xml-batch-card").forEach(updateXmlFee));
+
+    async function estimateXmlBatch(e){
+      const batchLots=[];
+      let offset=0;
+      do{
+        const page=await readPreparedLots(e.batchId,offset);
+        batchLots.push(...page.lots);
+        if(batchLots.length>e.lots)throw Error();
+        offset=page.next;
+      }while(offset!==null);
+      if(batchLots.length!==e.lots||batchLots.reduce((n,lot)=>n+lot.qty,0)!==e.pieces)throw Error();
+      const key=(t,id,c)=>t+"|"+id.toLowerCase()+"|"+c;
+      const quotes=new Map();
+      let quoteOffset=0,manifest="",total=0;
+      do{
+        const params=new URLSearchParams({no:e.setId,condition:e.condition,offset:String(quoteOffset),manifest});
+        const res=await fetch("/employees/api/colors/set-import?"+params,{credentials:"same-origin"});
+        if(!res.ok)throw Error();
+        const j=await res.json();
+        if(j.no!==e.setId||j.cond!==e.condition||j.currency!=="USD"||!Array.isArray(j.rows)||!j.rows.length||
+           !/^[a-f0-9]{24}$/.test(j.manifest)||!Number.isInteger(j.totalLots)||j.totalLots<1||j.totalLots>2200||
+           (manifest&&(manifest!==j.manifest||total!==j.totalLots))||
+           j.checked!==quoteOffset+j.rows.length||j.checked>j.totalLots||
+           j.next!==(j.checked===j.totalLots?null:j.checked))throw Error();
+        manifest=j.manifest;total=j.totalLots;
+        for(const r of j.rows){
+          if(!r||!Object.hasOwn(quoteTypes,r.type)||typeof r.id!=="string"||
+             !/^[a-z0-9_.+-]{1,80}$/i.test(r.id)||!Number.isSafeInteger(r.qty)||r.qty<1||
+             !Number.isInteger(r.color)||r.color<0||r.color>99999||
+             !["priced","noSales","failed"].includes(r.state))throw Error();
+          const k=key(quoteTypes[r.type],r.id,r.color);
+          if(quotes.has(k))throw Error();
+          quotes.set(k,r);
+        }
+        quoteOffset=j.next;
+      }while(quoteOffset!==null);
+      if(quotes.size!==total)throw Error();
+      const seen=new Set();
+      let cents=0,priced=0;
+      for(const row of batchLots){
+        const k=key(row.itemType,row.itemId,row.color), q=quotes.get(k);
+        if(seen.has(k)||row.condition!==e.condition)throw Error();
+        seen.add(k);
+        if(!q||row.qty>q.qty*e.copies||q.state!=="priced"||
+           !/^\d{1,10}(?:\.\d{1,4})?$/.test(String(q.unitPrice)))continue;
+        const [dollars,frac=""]=String(q.unitPrice).split(".");
+        const f=frac.padEnd(3,"0");
+        const unit=Number(dollars)*100+Number(f.slice(0,2))+(f[2]>="5"?1:0);
+        if(unit<=0||!Number.isSafeInteger(cents+unit*row.qty))continue;
+        cents+=unit*row.qty;priced++;
+      }
+      return {cents,priced};
+    }
+
+    function startXmlEstimate(card,e){
+      if(card.dataset.estimateStarted==="yes")return;
+      card.dataset.estimateStarted="yes";
+      let cached=estimateRequests.get(e.batchId);
+      if(!cached||Date.now()-cached.when>300000){
+        cached={when:Date.now(),promise:estimateXmlBatch(e)};
+        estimateRequests.set(e.batchId,cached);
+        cached.promise.catch(()=>{if(estimateRequests.get(e.batchId)===cached)estimateRequests.delete(e.batchId);});
+      }
+      const estCell=card.querySelector('[data-xml-metric="est-part-out-value"]');
+      const note=card.querySelector(".xml-estimate-note");
+      cached.promise.then(estimate=>{
+        if(!card.isConnected)return;
+        if(!estimate.priced){note.textContent="No verified sold prices for this batch.";return;}
+        card.dataset.estimate=String(estimate.cents);
+        estCell.textContent=xmlCostFormat.format(estimate.cents/100);
+        estCell.title="Rounded six-month BrickLink sold averages × saved batch quantities; excludes unpriced lots.";
+        note.textContent="Sold averages · "+estimate.priced+"/"+e.lots+" lots priced";
+        updateXmlFee(card);
+      }).catch(()=>{
+        if(!card.isConnected)return;
+        card.dataset.estimateStarted="";
+        note.textContent="Estimate unavailable. Reopen View pieces to retry.";
+      });
+    }
+
     function xmlBatchCard(e){
       const setNumber=e.setId.replace(/-1$/,"");
       const title=setNumber==="60487"?"Yellow Taxi":"Set "+setNumber;
@@ -192,7 +291,9 @@
       const costText=hasCost?xmlCostFormat.format(e.costCents/100):"—";
       for(const label of ["Est. part-out value","Our listed value","Collected","Remaining","Cost","Fees","Profit so far","Projected profit"]){
         const fact=element("div","r"), value=element("span","v",label==="Cost"?costText:"—");
+        value.dataset.xmlMetric=label.toLowerCase().replace(/\./g,"").replace(/ /g,"-");
         if(label==="Cost"){
+          if(hasCost)card.dataset.cost=String(e.costCents);
           if(e.costBasis==="calculated")value.title="Calculated from purchase";
           if(costEditing){
             const button=element("button","cost-edit",hasCost?costText:"Add cost");
@@ -213,8 +314,11 @@
       const foot=element("div","foot"), link=element("a","setlink","BrickLink catalog ↗");
       link.href="https://www.bricklink.com/v2/catalog/catalogitem.page?S="+encodeURIComponent(e.setId);
       link.target="_blank";link.rel="noopener noreferrer";
-      foot.append(link,detailsFor(e,"Batch"));
+      const pieces=detailsFor(e,"Batch");
+      pieces.addEventListener("toggle",()=>{if(pieces.open)startXmlEstimate(card,e);});
+      foot.append(link,pieces,element("div","xml-estimate-note",""));
       card.append(head,progress,sub,facts,foot);
+      updateXmlFee(card);
       return card;
     }
     let sequence=0;
@@ -312,7 +416,7 @@
              !Number.isSafeInteger(e.copies)||!Number.isSafeInteger(e.lots)||!Number.isSafeInteger(e.pieces)||
              !["N","U"].includes(e.condition))throw Error();
           const active=e.status==="tracking-requested";
-          if(active){activeRows.push(xmlBatchCard(e));return;}
+          if(active){activeRows.push({node:xmlBatchCard(e),entry:e});return;}
           const li=document.createElement("li");
           li.append(detailsFor(e,e.copies+" × "+e.setId+" ("+(e.condition==="N"?"New":"Used")+
             ") · "+e.lots+" lots, "+e.pieces+" pieces"+(active?" · Added by Staff":" · Not tracking")));
@@ -327,8 +431,10 @@
           pendingRows.push(li);
         });
         list.replaceChildren(...pendingRows);
-        addedList.replaceChildren(...activeRows);
+        addedList.replaceChildren(...activeRows.map(x=>x.node));
         filterXMLCards();
+        // Keep automatic lookups bounded; older cards can load their estimate from View pieces.
+        for(const {node,entry} of activeRows.slice(0,2))startXmlEstimate(node,entry);
         document.dispatchEvent(new Event("pp-xml-cards-updated"));
         status.textContent=result.more?"Showing the latest 100 XML batches.":
           pendingRows.length?"":"No prepared set batches yet.";
@@ -439,6 +545,7 @@
         .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
         .then(function(j){
           DATA = j;
+          document.dispatchEvent(new Event('pp-tracker-fee-updated'));
           var when = j.generated ? new Date(j.generated).toLocaleString() : '';
           document.getElementById('meta').textContent = when ? ('Updated ' + when) : '';
           render();
