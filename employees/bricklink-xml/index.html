@@ -669,6 +669,21 @@
     const dec = s.split(".")[1].length;
     return dec >= 2 ? s : n.toFixed(2);
   }
+  function listingCents(value){
+    const text=String(value??"").trim().replace(/^\$\s*/,"");
+    if(!/^(?:(?:[0-9]{1,14}|[0-9]{1,3}(?:,[0-9]{3}){1,4})(?:\.[0-9]{0,16})?|\.[0-9]{1,16})$/.test(text))return null;
+    const [whole,fraction=""]=text.replace(/,/g,"").split(".");
+    const [a,b,c]=fraction.padEnd(3,"0");
+    return BigInt(whole||"0")*100n+BigInt(a+b)+(c>="5"?1n:0n);
+  }
+  function displayListingCents(cents,group=false){
+    const dollars=cents/100n;
+    return (group?dollars.toLocaleString("en-US"):dollars.toString())+"."+String(cents%100n).padStart(2,"0");
+  }
+  function normalizedListingPrice(value){
+    const cents=listingCents(value);
+    return cents!==null&&cents>0n?displayListingCents(cents):"";
+  }
   function intOnly(v){
     if (v == null || v === "") return "";
     const n = parseInt(String(v).replace(/[^0-9-]/g,""), 10);
@@ -919,7 +934,7 @@
   }
   function hideMsg(el){ el.className = "msg hidden"; el.innerHTML = ""; }
 
-  function convert({fromGrid = false} = {}){
+  function convert({fromGrid = false, setListingPrices = false} = {}){
     const raw = inEl.value.trim();
     hideMsg(inMsg); clearXmlOutput();
 
@@ -973,16 +988,17 @@
     }
 
     // Stats
-    let totalQty = 0, totalVal = 0;
+    let totalQty = 0, totalVal = 0, totalCents=0n;
     cleaned.forEach(it => {
       const q = parseFloat(it.QTY) || 0;
       const p = parseFloat(it.PRICE)  || 0;
       totalQty += q;
       totalVal += q * p;
+      if(setListingPrices&&Number.isSafeInteger(q)&&q>0)totalCents+=(listingCents(it.PRICE)??0n)*BigInt(q);
     });
     $("#statItems").textContent = cleaned.length;
     $("#statQty").textContent = totalQty;
-    $("#statVal").textContent = "$" + totalVal.toFixed(2);
+    $("#statVal").textContent = "$" + (setListingPrices?displayListingCents(totalCents,true):totalVal.toFixed(2));
     $("#stats").style.display = "flex";
 
     // Feedback
@@ -1473,18 +1489,18 @@
     }
     tr.dataset.importKey=key;
   }
-  // Keep BrickLink's four-place sold price intact. Round only the displayed total.
+  // Total the prices actually used in the XML: each unit rounded before multiplying.
   function setImportQuoteSummary(lots,copies){
-    let soldTicks=0n, priced=0;
+    let cents=0n, priced=0, belowCent=0;
     for(const lot of lots){
       if(lot.state!=="priced") continue;
-      const [dollars, fraction=""]=String(lot.unitPrice).split(".");
-      const ticks=BigInt(dollars)*10000n+BigInt(fraction.padEnd(4,"0"));
-      soldTicks+=ticks*BigInt(lot.qty)*BigInt(copies);
+      const unit=listingCents(lot.unitPrice);
+      if(unit===0n){belowCent++;continue;}
+      if(unit===null)continue;
+      cents+=unit*BigInt(lot.qty)*BigInt(copies);
       priced++;
     }
-    const cents=(soldTicks+50n)/100n;
-    return {priced, known:"$"+(cents/100n).toLocaleString("en-US")+"."+String(cents%100n).padStart(2,"0")};
+    return {priced, belowCent, known:"$"+displayListingCents(cents,true)};
   }
   function setImportPartOutLink(no,condition){
     const cut=no.lastIndexOf("-");
@@ -1550,15 +1566,16 @@
       const orderedLots=[...list].sort((a,b)=>partOutTypeRank(SET_IMPORT_TYPES[a.type])-partOutTypeRank(SET_IMPORT_TYPES[b.type]));
       const staged=orderedLots.map(lot=>{
         const tr=makeRow(0);
+        const listingPrice=lot.state==="priced"?normalizedListingPrice(lot.unitPrice):"";
         for(const [k,v] of Object.entries({
           ITEMID:lot.id, IMPORTTYPE:SET_IMPORT_TYPES[lot.type], COLOR:String(lot.color),
-          QTY:String(lot.qty*copies), CONDITION:condition, PRICE:lot.state==="priced"?lot.unitPrice:"",
+          QTY:String(lot.qty*copies), CONDITION:condition, PRICE:listingPrice,
           REMARKS:binID, PARTOUT:JSON.stringify({batchId,set:no,condition,copies,manifest,
             original:{itemType:SET_IMPORT_TYPES[lot.type],itemId:lot.id,color:lot.color,condition,qty:lot.qty*copies}})
         })) gridBit(tr,k).value=v;
         const price=gridBit(tr,"PRICE");
-        price.placeholder=lot.state==="noSales"?"No sold data":lot.state==="failed"?"Check price":"0.00";
-        price.title=lot.state==="priced"?"BrickLink USD six-month average sold":"No verified BrickLink price. Enter one manually.";
+        price.placeholder=lot.state==="priced"&&!listingPrice?"Rounds to $0.00":lot.state==="noSales"?"No sold data":lot.state==="failed"?"Check price":"0.00";
+        price.title=listingPrice?"BrickLink USD six-month average sold "+lot.unitPrice+", rounded to cents":lot.state==="priced"?"Sold price rounds to $0.00. Enter a positive listing price manually.":"No verified BrickLink price. Enter one manually.";
         flagRow(tr);
         return tr;
       });
@@ -1571,9 +1588,11 @@
       renumberRows();wireGrid();recountGrid();saveGrid();clearXmlOutput();
       const missing=list.filter(l=>l.state==="noSales").length, failed=list.filter(l=>l.state==="failed").length;
       const quote=setImportQuoteSummary(list,copies);
-      const value=quote.priced ? (quote.priced===list.length ? "Set batch sold-price total: " : "Known set batch sold value (partial): ")+quote.known+". " : "No sold prices verified. ";
-      status.textContent="Added "+list.length+" lots for "+copies+" × "+no+". "+value+
-        (missing+failed ? (missing+failed)+" prices left blank ("+missing+" without sold data, "+failed+" not verified). Fill them before building XML." : "Review the rows, then use Build XML.");
+      const value=quote.priced ? (quote.priced===list.length ? "Rounded listing total: " : "Rounded listing subtotal (partial): ")+quote.known+". " : "No usable listing prices yet. ";
+      const blank=missing+failed+quote.belowCent;
+      const reasons=[missing?missing+" without sold data":"",failed?failed+" not verified":"",quote.belowCent?quote.belowCent+" rounded to $0.00":""].filter(Boolean);
+      status.textContent="Added "+list.length+" lots for "+copies+" × "+no+". "+quote.priced+" of "+list.length+" lots priced. "+value+
+        (blank ? blank+" prices left blank ("+reasons.join(", ")+"). Fill them before building XML." : "Review the rows, then use Build XML.");
       status.append(" ",setImportPartOutLink(no,condition));
     }catch(e){
       status.textContent=e.message||"Lookup failed. No rows added.";
@@ -1721,8 +1740,12 @@
     tr.classList.toggle("row-complete", ok);
     tr.classList.toggle("row-err", !ok);
   }
+  function gridUsesSetListingPrices(){
+    return Array.from(GRID_BODY.rows).some(tr=>gridBit(tr,"PARTOUT").value);
+  }
   function recountGrid(){
-    let rows = 0, qty = 0, value = 0;
+    const setListingPrices=gridUsesSetListingPrices();
+    let rows = 0, qty = 0, value = 0, cents=0n;
     GRID_BODY.querySelectorAll("tr").forEach((tr) => {
       const get = (k) => (tr.querySelector('[data-k="'+k+'"]').value || "").trim();
       const id = get("ITEMID");
@@ -1732,10 +1755,11 @@
       const p = parseFloat(get("PRICE")) || 0;
       qty += q;
       value += q * p;
+      if(setListingPrices&&Number.isSafeInteger(q)&&q>0){const unit=listingCents(get("PRICE"));if(unit!==null)cents+=unit*BigInt(q);}
     });
     T_ROWS.textContent = rows;
     T_QTY.textContent = qty.toLocaleString();
-    T_VALUE.textContent = "$" + value.toFixed(2);
+    T_VALUE.textContent = "$" + (setListingPrices?displayListingCents(cents,true):value.toFixed(2));
   }
   function clearGrid(){
     if (!confirm("Clear every row? This can't be undone.")) return;
@@ -2087,6 +2111,7 @@
     resetPartOutStatus();
     const rows = [];
     const problems = [];
+    const setListingPrices=gridUsesSetListingPrices();
     GRID_BODY.querySelectorAll("tr").forEach((tr, i) => {
       const n = i + 1;
       const get = (k) => (tr.querySelector('[data-k="'+k+'"]').value || "").trim();
@@ -2098,12 +2123,14 @@
       const colorRaw = get("COLOR");
       const color = colorNameToId(colorRaw);
       const qty = get("QTY");
-      const price = get("PRICE");
+      const rawPrice = get("PRICE");
+      const price = setListingPrices?normalizedListingPrice(rawPrice):rawPrice;
       const cond = get("CONDITION");
       const remarks = get("REMARKS");
       const desc = get("DESCRIPTION");
       if (!qty) problems.push("Row " + n + ": Qty missing");
-      if (!price) problems.push("Row " + n + ": Price missing");
+      else if(setListingPrices&&(!/^\d+$/.test(qty)||!Number.isSafeInteger(Number(qty))||Number(qty)<1))problems.push("Row "+n+": Qty must be a positive whole number");
+      if (!price) problems.push("Row " + n + (rawPrice&&setListingPrices ? ": Use a valid price of at least $0.01 after rounding" : ": Price missing"));
       if (!cond) problems.push("Row " + n + ": Condition missing");
       if (!colorRaw) problems.push("Row " + n + ": Color missing");
       if (colorRaw && !color) problems.push("Row " + n + ': Color "' + colorRaw + '" not recognized');
@@ -2148,7 +2175,17 @@
     });
     xmlParts.push("</INVENTORY>");
     inEl.value = xmlParts.join("\n");
-    convert({fromGrid:true});  // grid colors are explicit, not the separate Paste default
+    convert({fromGrid:true,setListingPrices});  // grid colors are explicit, not the separate Paste default
+    if(setListingPrices&&readyXml){
+      // Keep existing grids and the new export in sync, without re-importing the set.
+      GRID_BODY.querySelectorAll("tr").forEach(tr=>{
+        if(gridBit(tr,"ITEMID").value.trim()){
+          const field=gridBit(tr,"PRICE");
+          field.value=normalizedListingPrice(field.value);
+        }
+      });
+      recountGrid();saveGrid();
+    }
     if (!problems.length && readyXml){
       const msg = combinedCount
         ? "Built XML — " + rowsOut.length + " line" + (rowsOut.length===1?"":"s") + " after combining " + combinedCount + " duplicate" + (combinedCount===1?"":"s") + " (same ID+color+price+condition+remarks)."
