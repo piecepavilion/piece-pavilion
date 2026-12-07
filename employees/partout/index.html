@@ -41,7 +41,20 @@
     .kpi{background:#fff;border:1px solid #eef0f3;border-radius:14px;padding:14px 18px;box-shadow:0 4px 16px rgba(20,22,29,.06);min-width:150px;flex:1}
     .kpi .lab{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8a92a0}
     .kpi .val{font-size:1.4rem;font-weight:800;margin-top:4px}
-    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+    #xml-added-list,#cards{display:contents}
+    .cards:has(.xml-batch-card:not([hidden])) #cards .empty{display:none}
+    .card[hidden]{display:none}
+    .xml-batch-card{min-width:0}
+    .xml-batch-card .head{align-items:flex-start}
+    .xml-batch-card .badge{display:inline-block;border-radius:999px;background:#e8f5ec;color:#14532d;padding:4px 8px;font-size:.75rem;font-weight:800}
+    .xml-batch-card summary{min-height:35px;cursor:pointer;font-weight:800}
+    .xml-batch-card details{margin-top:10px}
+    .xml-batch-card .cost-edit{font:inherit;font-weight:800;color:#14532d;background:#ecfdf3;border:1px solid #b7dcc2;border-radius:8px;padding:5px 9px;min-height:34px;cursor:pointer}
+    #xml-cost-dialog{margin:auto;max-width:calc(100% - 24px);padding:18px;border:1px solid #cbd5e1;border-radius:12px}
+    #xml-cost-dialog::backdrop{background:#0007}
+    #xml-cost-dialog label{display:block;margin:12px 0}
+    #xml-cost-dialog input,#xml-cost-dialog select{font:inherit;padding:6px;max-width:100%}
     .card{background:#fff;border:1px solid #eef0f3;border-radius:16px;box-shadow:0 4px 16px rgba(20,22,29,.06);padding:18px;display:flex;flex-direction:column}
     .card .head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
     .card .head img{width:64px;height:52px;object-fit:contain;background:#f2f3f5;border-radius:8px;flex:none}
@@ -95,26 +108,103 @@
       <p style="margin:6px 0 12px">After you finish uploading the XML to BrickLink, use the green Add button beside that batch. Building XML alone doesn’t start tracking.</p>
       <p id="xml-handoffs-status" role="status">Checking for prepared batches…</p>
       <ul id="xml-handoffs-list" style="padding-left:22px"></ul>
-      <div id="xml-added" hidden>
-        <h3>Tracking from Build XML</h3>
-        <p id="xml-counted" aria-live="polite"></p>
-        <p>These counts use only the pieces in the XML batches you added. They don’t reserve stock or change BrickLink listings. Sales and profit aren’t included here.</p>
-        <ul id="xml-added-list" style="padding-left:22px"></ul>
-      </div>
     </section>
     <div class="totals" id="totals"></div>
-    <div class="cards" id="cards"></div>
+    <div class="cards" aria-label="Tracked sets">
+      <div id="xml-added-list"></div>
+      <div id="cards"></div>
+    </div>
+    <dialog id="xml-cost-dialog" aria-labelledby="xml-cost-title">
+      <form id="xml-cost-form">
+        <h2 id="xml-cost-title">Purchase cost</h2>
+        <p>Enter the total for this batch, not the price per set.</p>
+        <label>Total paid ($) <input id="xml-cost-input" type="text" inputmode="decimal" maxlength="12" required></label>
+        <label>Cost source <select id="xml-cost-basis" aria-label="Cost source"><option value="confirmed">Confirmed purchase cost</option><option value="calculated">Calculated from purchase</option></select></label>
+        <button type="submit" class="addbtn" id="xml-cost-save">Save cost</button>
+        <button type="button" class="addbtn" id="xml-cost-cancel">Cancel</button>
+        <p id="xml-cost-status" role="status"></p>
+      </form>
+    </dialog>
     <p class="note">🔒 Staff only · profit &amp; cost shown here are behind Cloudflare Access.
-       The manual estimate looks up matching store inventory. It does not use your XML batches.</p>
+       The set count includes XML batches. The dollar totals above include only the sales-tracking cards, not XML batches.</p>
   </div>
 
   <script type="module">
     import {API,readPreparedLots,validBatchId} from "/employees/partout/partout-handoff.mjs";
     const status=document.querySelector("#xml-handoffs-status");
     const list=document.querySelector("#xml-handoffs-list");
-    const added=document.querySelector("#xml-added");
-    const counted=document.querySelector("#xml-counted");
     const addedList=document.querySelector("#xml-added-list");
+    const filter=document.querySelector("#q");
+    const costDialog=document.querySelector("#xml-cost-dialog");
+    const costInput=document.querySelector("#xml-cost-input"), costBasis=document.querySelector("#xml-cost-basis");
+    const costSave=document.querySelector("#xml-cost-save"), costCancel=document.querySelector("#xml-cost-cancel");
+    const costStatus=document.querySelector("#xml-cost-status");
+    let currentCost=null, costBusy=false, costEditing=false;
+    const xmlCostFormat=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+    const element=(tag,cls,value)=>{
+      const el=document.createElement(tag);if(cls)el.className=cls;
+      if(value!==undefined)el.textContent=value;
+      return el;
+    };
+    function filterXMLCards(){
+      const q=filter.value.trim().toLowerCase();
+      for(const card of addedList.children)card.hidden=!!q&&!card.dataset.filter.includes(q);
+    }
+    filter.addEventListener("input",filterXMLCards);
+    costCancel.addEventListener("click",()=>costDialog.close());
+    costDialog.addEventListener("cancel",event=>{if(costBusy)event.preventDefault();});
+    document.querySelector("#xml-cost-form").addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(costBusy||!currentCost)return;
+      const m=costInput.value.trim().match(/^([0-9]{1,6})(?:\.([0-9]{1,2}))?$/);
+      if(!m){costStatus.textContent="Enter a dollar amount with no more than two decimal places.";return;}
+      const cents=Number(m[1])*100+Number((m[2]||"").padEnd(2,"0"));
+      const basis=costBasis.value, batchId=currentCost.batchId;
+      costBusy=costSave.disabled=costCancel.disabled=true;
+      costStatus.textContent="Saving…";
+      try{
+        const response=await fetch(API,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"save-batch-cost",batchId,cents,basis})});
+        const result=await response.json();
+        if(!response.ok||result.batchId!==batchId||result.costCents!==cents||result.costBasis!==basis)throw Error();
+        costDialog.close();await refreshPrepared();
+      }catch{costStatus.textContent="Couldn’t confirm the save. Try again.";}
+      finally{costBusy=costSave.disabled=costCancel.disabled=false;}
+    });
+    function xmlBatchCard(e){
+      const setNumber=e.setId.replace(/-1$/,"");
+      const title=setNumber==="60487"?"Yellow Taxi":"Set "+setNumber;
+      const card=element("article","card xml-batch-card");card.dataset.filter=(e.setId+" "+title).toLowerCase();card.dataset.set=e.setId;
+      const head=element("div","head"), image=element("img","",undefined);
+      image.alt="";image.loading="lazy";
+      image.src="/employees/api/inventory/img/S/0/"+encodeURIComponent(e.setId)+".png";
+      image.addEventListener("error",()=>{image.hidden=true;},{once:true});
+      const name=element("div");name.append(element("div","no","Set "+e.setId),element("h3","",title));
+      head.append(image,name);
+      const labels=element("div","subline");labels.append(element("span","badge","Added from Build XML"));
+      const facts=element("div","rows");
+      for(const [label,val] of [["Copies",e.copies],["Condition",e.condition==="N"?"New":"Used"],["Lots",e.lots.toLocaleString()],["Pieces",e.pieces.toLocaleString()]]){
+        const f=element("div","r");f.append(element("span","k",label),element("span","v",val));facts.append(f);
+      }
+      const cost=element("div","foot");
+      const hasCost=Number.isSafeInteger(e.costCents)&&e.costCents>=0&&e.costCents<=99999999;
+      const text=element("strong","",hasCost?"Paid for this batch: "+xmlCostFormat.format(e.costCents/100):"Purchase cost not set");
+      const costButton=element("button","cost-edit",hasCost?"Edit cost":"Add cost");
+      costButton.type="button";costButton.style.marginLeft="8px";
+      costButton.setAttribute("aria-label",(hasCost?"Edit":"Add")+" purchase cost for "+title);
+      costButton.addEventListener("click",()=>{
+        currentCost=e;
+        costInput.value=hasCost?(e.costCents/100).toFixed(2):"";
+        costBasis.value=e.costBasis==="calculated"?"calculated":"confirmed";
+        costStatus.textContent="";
+        document.querySelector("#xml-cost-title").textContent=title+" purchase cost";
+        costDialog.showModal();
+      });
+      cost.append(text);if(costEditing)cost.append(costButton);
+      if(hasCost&&e.costBasis==="calculated")cost.append(element("div","","Calculated from purchase"));
+      card.append(head,labels,facts,cost,detailsFor(e,"Batch"),element("div","foot","Sales and profit aren’t tracked for this XML batch."));
+      return card;
+    }
     let sequence=0;
     async function activate(entry,button,message){
       button.disabled=true;
@@ -134,7 +224,7 @@
       G:"Gear",C:"Catalog",U:"Unsorted lot"};
     function detailsFor(entry,summaryText){
       const detail=document.createElement("details"), summary=document.createElement("summary");
-      summary.textContent=summaryText+" · View pieces";
+      summary.textContent=summaryText==="Batch"?"View pieces":summaryText+" · View pieces";
       detail.append(summary);
 
       const message=document.createElement("p"), container=document.createElement("div");
@@ -180,7 +270,7 @@
           container.hidden=false;
           more.hidden=offset===null;
           more.textContent="Load more pieces";
-          message.textContent=total+" of "+entry.lots+" prepared lots shown.";
+          message.textContent=total+" of "+entry.lots+" lots shown.";
         }catch{
           if(!detail.isConnected)return;
           message.textContent="Couldn’t load these prepared pieces.";
@@ -203,13 +293,15 @@
         const totals=result.counted;
         if(!totals||!Number.isSafeInteger(totals.batches)||!Number.isSafeInteger(totals.pieces)||
           totals.batches<0||totals.pieces<0)throw Error();
+        costEditing=result.costEditing===true;
         const pendingRows=[], activeRows=[];
         result.entries.forEach(e=>{
           if(!["awaiting-bricklink-upload","tracking-requested"].includes(e.status)||!validBatchId(e.batchId)||!/^[a-z0-9_.+-]{1,80}$/i.test(e.setId)||
              !Number.isSafeInteger(e.copies)||!Number.isSafeInteger(e.lots)||!Number.isSafeInteger(e.pieces)||
              !["N","U"].includes(e.condition))throw Error();
-          const li=document.createElement("li");
           const active=e.status==="tracking-requested";
+          if(active){activeRows.push(xmlBatchCard(e));return;}
+          const li=document.createElement("li");
           li.append(detailsFor(e,e.copies+" × "+e.setId+" ("+(e.condition==="N"?"New":"Used")+
             ") · "+e.lots+" lots, "+e.pieces+" pieces"+(active?" · Added by Staff":" · Not tracking")));
           if(!active){
@@ -220,13 +312,12 @@
             button.addEventListener("click",()=>void activate(e,button,message));
             li.append(button,message);
           }
-          (active?activeRows:pendingRows).push(li);
+          pendingRows.push(li);
         });
         list.replaceChildren(...pendingRows);
         addedList.replaceChildren(...activeRows);
-        added.hidden=!totals.batches;
-        counted.textContent=totals.pieces.toLocaleString()+" pieces in "+totals.batches.toLocaleString()+
-          (totals.batches===1?" added batch":" added batches");
+        filterXMLCards();
+        document.dispatchEvent(new Event("pp-xml-cards-updated"));
         status.textContent=result.more?"Showing the latest 100 XML batches.":
           pendingRows.length?"":"No prepared set batches yet.";
       }catch{
@@ -295,11 +386,15 @@
       sets.forEach(function(s){ t.cost+=s.cost||0; t.collected+=s.collected||0;
         t.remaining+=s.remaining_value||0; t.prof+=s.profit_realized||0; });
       var kpi = function(l,v,cls){ return '<div class="kpi"><div class="lab">'+l+'</div><div class="val '+(cls||'')+'">'+v+'</div></div>'; };
-      return kpi('Sets tracked', sets.length) +
-             kpi('Collected', money(t.collected)) +
+      var tracked = new Set(sets.map(function(s){return String(s.set_no||"").toLowerCase().replace(/-1$/,"");}));
+      document.querySelectorAll("#xml-added-list .xml-batch-card:not([hidden])").forEach(function(el){
+        tracked.add(el.dataset.set.toLowerCase().replace(/-1$/,""));
+      });
+      return kpi('Sets tracked', tracked.size) +
+             (sets.length ? kpi('Collected', money(t.collected)) +
              kpi('Value remaining', money(t.remaining)) +
              kpi('Total cost', money(t.cost)) +
-             kpi('Profit so far', money(t.prof), t.prof>=0?'pos':'neg');
+             kpi('Profit so far', money(t.prof), t.prof>=0?'pos':'neg') : '');
     }
 
     function render(){
@@ -317,7 +412,7 @@
         if(sort==='set') return (a.set_no||'').localeCompare(b.set_no||'');
         return (b.pct_sold_value||0)-(a.pct_sold_value||0);
       });
-      document.getElementById('totals').innerHTML = sets.length ? totals(sets) : '';
+      document.getElementById('totals').innerHTML = sets.length || document.querySelector('#xml-added-list .xml-batch-card:not([hidden])') ? totals(sets) : '';
       document.getElementById('cards').innerHTML = sets.length
         ? sets.map(card).join('')
         : '<div class="empty">' + (DATA.sets.length
@@ -370,7 +465,8 @@
     }
 
     document.getElementById('addform').addEventListener('submit', addSet);
-    document.getElementById('q').addEventListener('input', render);
+    document.getElementById('q').addEventListener('input', function(){queueMicrotask(render);});
+    document.addEventListener('pp-xml-cards-updated', render);
     document.getElementById('sort').addEventListener('change', render);
     document.getElementById('cards').addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('.rm');
