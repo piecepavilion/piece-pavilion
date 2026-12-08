@@ -82,14 +82,15 @@
   </div>
 
   <div class="wrap">
-    <p class="lead">Type a set number — we'll pull its 6-month part-out value, match it to our stock, and track profit as it clears. Cost is optional (add it for profit).</p>
+    <p class="lead">Already uploaded a set to BrickLink? Enter the set number, total paid, and number of copies. The tracker adds only verified lots from today’s upload.</p>
     <p class="hint"><strong>Est. part-out value</strong> = the whole set valued at BrickLink 6-month sold averages (what it's worth parted out). <strong>Our listed value</strong> = only this set's pieces we currently have in stock, at our prices — that's what % sold &amp; profit track against, so it's normally a fraction of the full part-out value.</p>
 
     <form class="controls" id="addform" autocomplete="off">
-      <input id="set" type="text" inputmode="numeric" placeholder="Set number — e.g. 75192" required />
-      <input id="cost" type="text" inputmode="decimal" placeholder="Cost (optional)" style="max-width:150px" />
-      <button class="addbtn" id="addbtn" type="submit">Add manual estimate</button>
-      <span class="meta" id="addmsg"></span>
+      <label for="set">Set number <input id="set" type="text" inputmode="numeric" placeholder="e.g. 31377" maxlength="12" required /></label>
+      <label for="cost">Total cost ($) <input id="cost" type="text" inputmode="decimal" placeholder="e.g. 11.28" maxlength="10" required /></label>
+      <label for="quantity">Quantity <input id="quantity" type="number" inputmode="numeric" min="1" max="99" step="1" value="1" required /></label>
+      <button class="addbtn" id="addbtn" type="submit">Add manually</button>
+      <span class="meta" id="addmsg" role="status" aria-live="polite"></span>
     </form>
     <div class="controls">
       <select id="sort">
@@ -467,6 +468,7 @@
       }
     }
     refreshPrepared();
+    document.addEventListener("pp-same-day-added",()=>void refreshPrepared());
     window.addEventListener("pageshow",event=>{if(event.persisted) refreshPrepared();});
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshPrepared();});
   </script>
@@ -596,26 +598,47 @@
         });
     }
 
-    function addSet(e){
+    async function addSet(e){
       e.preventDefault();
-      var setEl = document.getElementById('set'), costEl = document.getElementById('cost');
-      var msg = document.getElementById('addmsg'), btn = document.getElementById('addbtn');
-      var set = setEl.value.trim();
-      if(!set) return;
-      var body = { set: set };
-      if(costEl.value.trim()) body.cost = parseFloat(costEl.value.replace(/[$,]/g,''));
-      btn.disabled = true; msg.className = 'meta'; msg.textContent = 'Pulling ' + set + ' from BrickLink…';
-      fetch(API + '/add', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) })
-        .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
-        .then(function(res){
-          btn.disabled = false;
-          if(!res.ok || res.j.error){ msg.className='meta err'; msg.textContent = res.j.error || 'Add failed.'; return; }
-          msg.className='meta ok';
-          msg.textContent = 'Added ' + (res.j.set.set_name || set) + '.';
-          setEl.value=''; costEl.value='';
-          loadList();
-        })
-        .catch(function(){ btn.disabled=false; msg.className='meta err'; msg.textContent='Network error.'; });
+      const setEl=document.getElementById('set'),costEl=document.getElementById('cost'),
+        qtyEl=document.getElementById('quantity'),msg=document.getElementById('addmsg'),button=document.getElementById('addbtn');
+      if(button.disabled)return;
+      const setNo=setEl.value.trim(),totalCost=costEl.value.trim(),copies=Number(qtyEl.value);
+      msg.className='meta err';
+      if(!/^\d{4,8}(?:-[1-9]\d{0,2})?$/.test(setNo)){msg.textContent='Enter the set number by itself.';setEl.focus();return;}
+      if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(totalCost)){msg.textContent='Enter the total paid for all copies, in dollars and cents.';costEl.focus();return;}
+      if(!Number.isSafeInteger(copies)||copies<1||copies>99){msg.textContent='Enter the number of copies, from 1 to 99.';qtyEl.focus();return;}
+      const target=setNo.includes('-')?setNo:setNo+'-1', costCents=Math.round(Number(totalCost)*100);
+      const fields=[setEl,costEl,qtyEl,button], controller=new AbortController();
+      fields.forEach(x=>x.disabled=true);
+      msg.className='meta';msg.textContent='Checking today’s BrickLink upload…';
+      const timeout=setTimeout(()=>controller.abort(),30000);
+      try{
+        const response=await fetch('/employees/api/partout-handoff/v1/same-day-upload',{
+          method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+          headers:{'Content-Type':'application/json'},signal:controller.signal,
+          body:JSON.stringify({setNo,totalCost,copies})});
+        if([404,405,501,503].includes(response.status)){
+          msg.className='meta err';msg.textContent='Today’s BrickLink upload can’t be verified yet. Nothing was added.';return;
+        }
+        const result=await response.json();
+        if(!response.ok){
+          msg.className='meta err';
+          msg.textContent=result?.code==='already_tracked'?'This batch is already tracked. No duplicate was added.':
+            [401,403].includes(response.status)?'Reopen the tracker from Staff and try again. Nothing was added.':
+            'The exact lots from today’s upload couldn’t be confirmed. Nothing was added.';
+          return;
+        }
+        if(response.status!==201||result?.status!=='tracking-requested'||result.setNo!==target||result.copies!==copies||
+           result.costCents!==costCents||!Number.isSafeInteger(result.pieces)||result.pieces<1||
+           !Number.isSafeInteger(result.lots)||result.lots<1||result.lots>result.pieces)
+          throw Error('unconfirmed');
+        msg.className='meta ok';msg.textContent='Added '+result.pieces+' pieces from '+result.lots+' verified lots.';
+        setEl.value='';costEl.value='';qtyEl.value='1';
+        void loadList();document.dispatchEvent(new Event('pp-same-day-added'));
+      }catch{
+        msg.className='meta err';msg.textContent='Couldn’t confirm the tracker update. Check the tracked cards before retrying. Do not re-upload to BrickLink.';
+      }finally{clearTimeout(timeout);fields.forEach(x=>x.disabled=false);}
     }
 
     function removeSet(setNo){
