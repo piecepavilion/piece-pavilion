@@ -101,6 +101,7 @@
 .wish .wish-list .wish-group{padding:9px 0 3px;border-bottom:0}
 .wish-group h3{color:#63222b;font-size:.9rem;margin:0}
 .wish .wish-total{padding:8px 10px;background:#f8f1e9;border-radius:8px;color:#362a23;font-weight:750}
+.feature-caption{margin:0;max-width:44ch;color:#4e3a33;font-size:.8rem;line-height:1.35;overflow-wrap:anywhere}
 .card .release-calendar{margin:5px 0 0 5px}.feature-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 </style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
@@ -819,28 +820,29 @@ function icsFold(line){
   }
   return out;
 }
-function releaseCalendar(item,stamp=new Date()){
+function releaseCalendar(item,stamp=new Date(),allowGift=false){
+  const gift=item.kind==="gwp";
   const date=isoReleaseDate(item.date), id=tidyId(item.number);
-  if(item.kind==="gwp"||!date||!id)return null;
+  if(!date||!id||(gift&&(!allowGift||!isoReleaseDate(item.end)||giftEnded(item))))return null;
   const day=date.replace(/-/g,"");
   const nextDate=new Date(Date.parse(date)+86400000).toISOString().slice(0,10).replace(/-/g,"");
   const official=wishLink(item.official);
   const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Piece Pavilion//LEGO Release Calendar//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
     "UID:lego-us-"+id+"@piecepavilion.com","DTSTAMP:"+stamp.toISOString().replace(/[-:]|\.\d+/g,""),
     "DTSTART;VALUE=DATE:"+day,"DTEND;VALUE=DATE:"+nextDate,
-    "SUMMARY:"+icsText("LEGO release: "+item.title+" (#"+id+")"),
-    "DESCRIPTION:"+icsText("U.S. release date from Piece Pavilion's New Releases calendar. Dates can change."),
+    "SUMMARY:"+icsText((gift?"LEGO gift offer starts: ":"LEGO release: ")+item.title+" (#"+id+")"),
+    "DESCRIPTION:"+icsText(gift?"U.S. gift offer start date. Check LEGO for eligibility and availability.":"U.S. release date from Piece Pavilion's New Releases calendar. Dates can change."),
     ...(official?["URL:"+official]:[]),"TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR"];
   return {filename:"lego-"+id+"-release.ics",contents:lines.map(icsFold).join("\r\n")+"\r\n"};
 }
-function addCalendarButton(item){
-  if(item.kind==="gwp"||!isoReleaseDate(item.date)||!tidyId(item.number))return null;
+function addCalendarButton(item,allowGift=false){
+  if(!isoReleaseDate(item.date)||!tidyId(item.number)||(item.kind==="gwp"&&(!allowGift||!isoReleaseDate(item.end)||giftEnded(item))))return null;
   const button=el("button","Add to calendar","wish-btn release-calendar");
   button.type="button";
   button.setAttribute("aria-label","Add "+item.title+" release to calendar");
   button.title="Download a calendar event (.ics)";
   button.addEventListener("click",()=>{
-    const event=releaseCalendar(item);
+    const event=releaseCalendar(item,new Date(),allowGift);
     if(!event)return;
     const link=el("a"), url=URL.createObjectURL(new Blob([event.contents],{type:"text/calendar;charset=utf-8"}));
     link.href=url;
@@ -853,7 +855,7 @@ function addCalendarButton(item){
   });
   return button;
 }
-let items=null,stock=new Map(),stockState="loading",quickFilter="all",featuredIds=[],featureIndex=0,featurePaused=false,featureTimer;
+let items=null,stock=new Map(),stockState="loading",quickFilter="all",featuredIds=[],featureCaptions={},featureIndex=0,featurePaused=false,featureTimer;
 const frameStore=document.getElementById("picture-frame-store");
 const quickButtons=[...document.querySelectorAll("#quick-filters button")];
 const features=document.getElementById("features");
@@ -999,20 +1001,29 @@ function card(item,{flat=false}={}) {
 }
 function featureCard(item){
   const box=el("article",null,"feature-banner");
-  box.append(releasePhoto(item,false));
-  box.append(el("span",item.theme,"feature-tag"));
+  const caption=typeof featureCaptions[item.number]==="string"?featureCaptions[item.number].trim():"";
+  const photo=releasePhoto(item,false);
+  const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item,true);
+  const actions=el("div",null,"feature-actions");
+  if(save)actions.append(save);
+  if(calendar)actions.append(calendar);
+  if(caption&&actions.childElementCount)box.append(actions);
+  box.append(photo,el("span",item.kind==="gwp"?"Gift with purchase":item.theme,"feature-tag"));
   const title=el("h3",null,"feature-name"), url=el("a",item.title);url.href=item.official;title.append(url);box.append(title);
   if(item.price!==null)box.append(el("strong",priceFmt.format(item.price/100),"feature-price"));
-  if(item.date)box.append(el("span",showDate(item.date),"feature-mini-date"));
-  if(isReleased(item))box.append(el("strong","Already Released","release-status"));
-  const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
-  if(save||calendar){const actions=el("div",null,"feature-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);box.append(actions);}
+  if(item.date)box.append(el("span",(item.kind==="gwp"&&!item.end?"Expected start: ":"")+showDate(item.date),"feature-mini-date"));
+  if(item.kind==="gwp"){
+    if(giftEnded(item))box.append(el("strong","Ended","gift-ended"));
+    else if(!item.date||!item.end)box.append(el("span","U.S. offer details not yet confirmed.","feature-mini-date"));
+  }else if(isReleased(item))box.append(el("strong","Already Released","release-status"));
+  if(caption)box.append(el("p",caption,"feature-caption"));
+  else if(actions.childElementCount)box.append(actions);
   return box;
 }
 function renderFeatures(){
   clearInterval(featureTimer);
   features.replaceChildren();
-  const chosen=featuredIds.map(id=>items.find(i=>i.number===id&&i.kind!=="gwp")).filter(Boolean);
+  const chosen=featuredIds.map(id=>items.find(i=>i.number===id)).filter(Boolean);
   features.hidden=!chosen.length;
   if(!chosen.length)return;
   featureIndex%=chosen.length;
@@ -1155,7 +1166,10 @@ for(const button of quickButtons)button.addEventListener("click",()=>{
   renderResults();
 });
 showSharedWish();
-fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(s=>{
+const featureConfig=fetch("/api/featured-release-slides",{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(2500)})
+  .then(r=>r.ok?r.json():null).catch(()=>null);
+const releaseFeed=fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();});
+Promise.all([releaseFeed,featureConfig]).then(([s,config])=>{
   if(!Array.isArray(s.items))throw Error();
   quizReleaseItems=s.items;quizFeedState="loaded";
   for(const item of s.items){
@@ -1166,7 +1180,9 @@ fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=
     }
   }
   renderWish();
-  featuredIds=Array.isArray(s.picks)?s.picks:[];
+  const source=config?.configured===true&&Array.isArray(config.picks)?config:s;
+  featuredIds=Array.isArray(source.picks)?source.picks:[];
+  featureCaptions=source.pickCaptions && typeof source.pickCaptions==="object" && !Array.isArray(source.pickCaptions)?source.pickCaptions:{};
   catalogPosition=new Map(s.items.map((item,index)=>[item.number,index]));
   items=s.items.filter(i=>i.kind==="gwp"?(!i.end||i.end>=giftCutoff):(!i.date||i.date>=cutoff)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.theme.localeCompare(b.theme)||a.title.localeCompare(b.title));
   renderTrackerPreview(s.message,items);
