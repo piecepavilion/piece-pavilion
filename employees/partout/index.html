@@ -101,12 +101,6 @@
       <span class="meta" id="meta"></span>
     </div>
 
-    <section class="card" aria-labelledby="xml-handoffs-title" style="margin-bottom:22px">
-      <h2 id="xml-handoffs-title">Prepared in Build XML</h2>
-      <p style="margin:6px 0 12px">After you finish uploading the XML to BrickLink, use the green Add button beside that batch. Building XML alone doesn’t start tracking.</p>
-      <p id="xml-handoffs-status" role="status">Checking for prepared batches…</p>
-      <ul id="xml-handoffs-list" style="padding-left:22px"></ul>
-    </section>
     <div class="totals" id="totals"></div>
     <p class="meta" id="totals-status" role="status"></p>
     <div class="cards" aria-label="Tracked sets">
@@ -131,8 +125,6 @@
   <script type="module">
     import {API,readPreparedLots,validBatchId} from "/employees/partout/partout-handoff.mjs";
     import {observeLinkedBatch} from "/employees/partout/exact-lot-sales.mjs";
-    const status=document.querySelector("#xml-handoffs-status");
-    const list=document.querySelector("#xml-handoffs-list");
     const addedList=document.querySelector("#xml-added-list");
     const costDialog=document.querySelector("#xml-cost-dialog");
     const costInput=document.querySelector("#xml-cost-input"), costBasis=document.querySelector("#xml-cost-basis");
@@ -376,22 +368,6 @@
       return card;
     }
     let sequence=0;
-    async function activate(entry,button,message){
-      button.disabled=true;
-      message.textContent="Adding this batch…";
-      try{
-        const response=await fetch(API,{method:"POST",credentials:"same-origin",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({action:"start-tracking",batchId:entry.batchId})});
-        const result=await response.json();
-        if(!response.ok||result.batchId!==entry.batchId||result.status!=="tracking-requested")throw Error();
-        await refreshPrepared();
-      }catch{
-        if(message.isConnected)message.textContent="Couldn’t confirm Add. Reload Staff or retry; the same batch can only be added once.";
-      }finally{button.disabled=false;}
-    }
-    const itemTypes={P:"Part",M:"Minifigure",S:"Set",I:"Instructions",B:"Book",
-      G:"Gear",C:"Catalog",U:"Unsorted lot"};
     function detailsFor(entry,summaryText){
       const detail=document.createElement("details"), summary=document.createElement("summary");
       summary.textContent=summaryText==="Batch"?"View pieces":summaryText+" · View pieces";
@@ -465,42 +441,26 @@
           totals.batches<0||totals.pieces<0)throw Error();
         costEditing=result.costEditing===true;
         salesTracking=result.salesTracking===true;
-        const pendingRows=[], activeRows=[];
+        const activeRows=[];
         result.entries.forEach(e=>{
           if(!["awaiting-bricklink-upload","tracking-requested"].includes(e.status)||!validBatchId(e.batchId)||!/^[a-z0-9_.+-]{1,80}$/i.test(e.setId)||
              !Number.isSafeInteger(e.copies)||!Number.isSafeInteger(e.lots)||!Number.isSafeInteger(e.pieces)||
              !["N","U"].includes(e.condition))throw Error();
           const active=e.status==="tracking-requested";
           if(active){activeRows.push({node:xmlBatchCard(e),entry:e});return;}
-          const li=document.createElement("li");
-          li.append(detailsFor(e,e.copies+" × "+e.setId+" ("+(e.condition==="N"?"New":"Used")+
-            ") · "+e.lots+" lots, "+e.pieces+" pieces"+(active?" · Added by Staff":" · Not tracking")));
-          if(!active){
-            const button=document.createElement("button"), message=document.createElement("span");
-            button.className="addbtn xml-add"; button.type="button"; button.textContent="Add & track";
-            button.setAttribute("aria-label","Add and track batch for set "+e.setId+" after BrickLink upload");
-            message.setAttribute("role","status");
-            button.addEventListener("click",()=>void activate(e,button,message));
-            li.append(button,message);
-          }
-          pendingRows.push(li);
         });
         window.trackedBatchSummary={ready:true,stale:false,incomplete:result.more===true||totals.batches!==activeRows.length,
           entries:activeRows.map(({node,entry})=>({setId:entry.setId,
             collected:node.hasAttribute("data-collected")?entry.sales.collectedCents:null,
             remaining:node.hasAttribute("data-collected")?entry.sales.remainingCents:null,
             cost:node.hasAttribute("data-cost")?entry.costCents:null}))};
-        list.replaceChildren(...pendingRows);
         addedList.replaceChildren(...activeRows.map(x=>x.node));
         // Keep automatic lookups bounded; older cards can load their estimate from View pieces.
         for(const {node,entry} of activeRows.slice(0,2))startXmlEstimate(node,entry);
         for(const {entry} of activeRows.filter(x=>Number.isInteger(x.entry.listedCents)).slice(0,2))workSales(entry);
         document.dispatchEvent(new Event("pp-xml-cards-updated"));
-        status.textContent=result.more?"Showing the latest 100 XML batches.":
-          pendingRows.length?"":"No prepared set batches yet.";
       }catch{
         if(call===sequence){
-          status.textContent="Couldn’t verify prepared batches. Reload Staff to try again.";
           window.trackedBatchSummary={...(window.trackedBatchSummary||{ready:false,entries:[]}),stale:true};
           document.dispatchEvent(new Event("pp-xml-cards-updated"));
         }
