@@ -91,6 +91,7 @@
       <label for="quantity">Quantity <input id="quantity" type="number" inputmode="numeric" min="1" max="99" step="1" value="1" required /></label>
       <button class="addbtn" id="addbtn" type="submit">Add manually</button>
       <span class="meta" id="addmsg" role="status" aria-live="polite"></span>
+      <span class="meta" id="manual-verification" aria-live="polite"></span>
     </form>
     <div class="controls">
       <select id="sort">
@@ -120,7 +121,7 @@
       </form>
     </dialog>
     <p class="note">🔒 Staff only · profit &amp; cost shown here are behind Cloudflare Access.
-       Totals cover all tracked sets, even when you filter the cards.</p>
+       Totals cover all tracked sets.</p>
   </div>
 
   <script type="module">
@@ -614,9 +615,9 @@
       msg.className='meta';msg.textContent='Checking today’s BrickLink upload…';
       const timeout=setTimeout(()=>controller.abort(),30000);
       try{
-        const response=await fetch('/employees/api/partout-handoff/v1/same-day-upload',{
+        const response=await fetch('/employees/api/partout-handoff/v1/queue',{
           method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-          headers:{'Content-Type':'application/json'},signal:controller.signal,
+          headers:{'Content-Type':'application/json','X-PP-Part-Out-Action':'same-day-add'},signal:controller.signal,
           body:JSON.stringify({setNo,totalCost,copies})});
         if([404,405,501,503].includes(response.status)){
           msg.className='meta err';msg.textContent='Today’s BrickLink upload can’t be verified yet. Nothing was added.';return;
@@ -646,7 +647,27 @@
         .then(function(){ loadList(); });
     }
 
-    document.getElementById('addform').addEventListener('submit', addSet);
+    const manualForm=document.getElementById('addform'), manualStatus=document.getElementById('manual-verification');
+    let manualCheck, manualRun=0;
+    manualForm.addEventListener('input',()=>{
+      clearTimeout(manualCheck);const run=++manualRun;manualStatus.textContent='';
+      const setNo=document.getElementById('set').value.trim(),totalCost=document.getElementById('cost').value.trim(),
+        copies=Number(document.getElementById('quantity').value);
+      if(!/^\d{4,8}(?:-[1-9]\d{0,2})?$/.test(setNo)||!/^\d{1,6}(?:\.\d{1,2})?$/.test(totalCost)||
+         !Number.isInteger(copies)||copies<1||copies>99)return;
+      manualCheck=setTimeout(async()=>{
+        try{
+          const r=await fetch('/employees/api/partout-handoff/v1/queue',{method:'POST',credentials:'same-origin',
+            cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','X-PP-Part-Out-Action':'same-day-preview'},
+            body:JSON.stringify({setNo,totalCost,copies})});
+          if(!r.ok)return;const v=await r.json();
+          if(run!==manualRun||document.getElementById('addbtn').disabled||!Number.isSafeInteger(v.lots)||!Number.isSafeInteger(v.pieces))return;
+          if(v.status==='verified')manualStatus.textContent=v.lots+' lots and '+v.pieces+' pieces verified. Ready to add.';
+          if(v.status==='already-tracked')manualStatus.textContent='This batch is already tracked.';
+        }catch{}
+      },250);
+    });
+    manualForm.addEventListener('submit',e=>{clearTimeout(manualCheck);manualRun++;manualStatus.textContent='';void addSet(e);});
     document.addEventListener('pp-xml-cards-updated', render);
     document.getElementById('sort').addEventListener('change', render);
     document.getElementById('cards').addEventListener('click', function(e){
