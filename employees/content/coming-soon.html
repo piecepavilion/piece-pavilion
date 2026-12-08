@@ -146,13 +146,17 @@ function collectPicks(){
 picksForm.addEventListener("submit",async evt=>{
   evt.preventDefault();
   if(!state||controls.disabled)return;
-  const picks=collectPicks();
-  if(!picks)return;
   const originalPicks=state.picks||[], values=pickSlots.map(input=>input.value), selection=picker.value;
   const restoreInputs=()=>pickSlots.forEach((input,i)=>{input.value=values[i];showPick(input);});
   controls.disabled=true;pickStatus.textContent="Saving…";
   try{
     let current=await request();
+    // Validate against current releases, even when this editor opened before a set was added.
+    state={...state,items:current.items};
+    controls.disabled=false;
+    const picks=collectPicks();
+    if(!picks)return;
+    controls.disabled=true;
     if(samePicks(current.picks,picks)){
       display(current,selection);
       pickStatus.textContent="Featured sets saved.";
