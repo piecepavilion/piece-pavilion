@@ -92,7 +92,6 @@
       <span class="meta" id="addmsg"></span>
     </form>
     <div class="controls">
-      <input id="q" type="search" placeholder="Filter tracked sets — set number or name" autocomplete="off" />
       <select id="sort">
         <option value="pct">Sort: % sold</option>
         <option value="profit">Sort: profit</option>
@@ -135,7 +134,6 @@
     const status=document.querySelector("#xml-handoffs-status");
     const list=document.querySelector("#xml-handoffs-list");
     const addedList=document.querySelector("#xml-added-list");
-    const filter=document.querySelector("#q");
     const costDialog=document.querySelector("#xml-cost-dialog");
     const costInput=document.querySelector("#xml-cost-input"), costBasis=document.querySelector("#xml-cost-basis");
     const costSave=document.querySelector("#xml-cost-save"), costCancel=document.querySelector("#xml-cost-cancel");
@@ -178,11 +176,6 @@
       if(value!==undefined)el.textContent=value;
       return el;
     };
-    function filterXMLCards(){
-      const q=filter.value.trim().toLowerCase();
-      for(const card of addedList.children)card.hidden=!!q&&!card.dataset.filter.includes(q);
-    }
-    filter.addEventListener("input",filterXMLCards);
     costCancel.addEventListener("click",()=>costDialog.close());
     costDialog.addEventListener("cancel",event=>{if(costBusy)event.preventDefault();});
     document.querySelector("#xml-cost-form").addEventListener("submit",async event=>{
@@ -315,7 +308,7 @@
     function xmlBatchCard(e){
       const setNumber=e.setId.replace(/-1$/,"");
       const title=setNumber==="60487"?"Yellow Taxi":"Set "+setNumber;
-      const card=element("div","card xml-batch-card");card.dataset.filter=(e.setId+" "+title).toLowerCase();card.dataset.set=e.setId;card.dataset.batch=e.batchId;
+      const card=element("div","card xml-batch-card");card.dataset.set=e.setId;card.dataset.batch=e.batchId;
       const listed=Number.isSafeInteger(e.listedCents)&&e.listedCents>=0;
       if(listed)card.dataset.listed=String(e.listedCents);
       const s=e.sales;
@@ -499,7 +492,6 @@
             cost:node.hasAttribute("data-cost")?entry.costCents:null}))};
         list.replaceChildren(...pendingRows);
         addedList.replaceChildren(...activeRows.map(x=>x.node));
-        filterXMLCards();
         // Keep automatic lookups bounded; older cards can load their estimate from View pieces.
         for(const {node,entry} of activeRows.slice(0,2))startXmlEstimate(node,entry);
         for(const {entry} of activeRows.filter(x=>Number.isInteger(x.entry.listedCents)).slice(0,2))workSales(entry);
@@ -609,14 +601,8 @@
     }
 
     function render(){
-      var q = (document.getElementById('q').value||'').toLowerCase().trim();
       var sort = document.getElementById('sort').value;
-      var sets = DATA.sets.filter(function(s){
-        if(!q) return true;
-        return (s.set_no||'').toLowerCase().indexOf(q)>=0 ||
-               (s.set_name||'').toLowerCase().indexOf(q)>=0 ||
-               (s.label||'').toLowerCase().indexOf(q)>=0;
-      });
+      var sets = DATA.sets.slice();
       sets.sort(function(a,b){
         if(sort==='profit') return (b.profit_realized||0)-(a.profit_realized||0);
         if(sort==='remaining') return (b.remaining_value||0)-(a.remaining_value||0);
@@ -626,9 +612,7 @@
       document.getElementById('totals').innerHTML = totals(DATA.sets);
       document.getElementById('cards').innerHTML = sets.length
         ? sets.map(card).join('')
-        : '<div class="empty">' + (DATA.sets.length
-            ? 'No sets match “' + escHtml(q) + '”.'
-            : 'No sets tracked yet. Add rows to the <strong>Part-Out</strong> Google Sheet (Sets + Lots tabs); they appear here after the next hourly refresh.') + '</div>';
+        : '<div class="empty">No sets tracked yet.</div>';
     }
 
     var API = '/employees/api/partout';
@@ -680,7 +664,6 @@
     }
 
     document.getElementById('addform').addEventListener('submit', addSet);
-    document.getElementById('q').addEventListener('input', function(){queueMicrotask(render);});
     document.addEventListener('pp-xml-cards-updated', render);
     document.getElementById('sort').addEventListener('change', render);
     document.getElementById('cards').addEventListener('click', function(e){
