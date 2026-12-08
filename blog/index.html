@@ -123,6 +123,20 @@
 
   <link rel="stylesheet" href="/blog/hearts.css?v=20261109a" />
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
+  <style id="pp-blog-nav-spacing">
+    @media (min-width:1081px) {
+      body.pp-compact-public-menu .site-header .header-inner {
+        max-width:1440px;
+        padding-inline:clamp(16px,1.7vw,26px);
+      }
+      body.pp-compact-public-menu .site-header .header-nav {
+        gap:clamp(15px,calc(4.3vw - 32px),26px);
+        margin-inline:auto;
+        max-width:690px;
+        flex-wrap:nowrap;
+      }
+    }
+  </style>
 </head>
 <body class="pp-compact-public-menu">
 
