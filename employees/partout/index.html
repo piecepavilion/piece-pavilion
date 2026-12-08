@@ -109,6 +109,7 @@
       <ul id="xml-handoffs-list" style="padding-left:22px"></ul>
     </section>
     <div class="totals" id="totals"></div>
+    <p class="meta" id="totals-status" role="status"></p>
     <div class="cards" aria-label="Tracked sets">
       <div id="xml-added-list"></div>
       <div id="cards"></div>
@@ -125,7 +126,7 @@
       </form>
     </dialog>
     <p class="note">🔒 Staff only · profit &amp; cost shown here are behind Cloudflare Access.
-       The set count includes XML batches. The dollar totals above include only the sales-tracking cards, not XML batches.</p>
+       Totals cover all tracked sets, even when you filter the cards.</p>
   </div>
 
   <script type="module">
@@ -491,6 +492,11 @@
           }
           pendingRows.push(li);
         });
+        window.trackedBatchSummary={ready:true,stale:false,incomplete:result.more===true||totals.batches!==activeRows.length,
+          entries:activeRows.map(({node,entry})=>({setId:entry.setId,
+            collected:node.hasAttribute("data-collected")?entry.sales.collectedCents:null,
+            remaining:node.hasAttribute("data-collected")?entry.sales.remainingCents:null,
+            cost:node.hasAttribute("data-cost")?entry.costCents:null}))};
         list.replaceChildren(...pendingRows);
         addedList.replaceChildren(...activeRows.map(x=>x.node));
         filterXMLCards();
@@ -501,7 +507,11 @@
         status.textContent=result.more?"Showing the latest 100 XML batches.":
           pendingRows.length?"":"No prepared set batches yet.";
       }catch{
-        if(call===sequence)status.textContent="Couldn’t verify prepared batches. Reload Staff to try again.";
+        if(call===sequence){
+          status.textContent="Couldn’t verify prepared batches. Reload Staff to try again.";
+          window.trackedBatchSummary={...(window.trackedBatchSummary||{ready:false,entries:[]}),stale:true};
+          document.dispatchEvent(new Event("pp-xml-cards-updated"));
+        }
       }
     }
     refreshPrepared();
@@ -561,20 +571,41 @@
     }
     function row(k,v){ return '<div class="r"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
 
+    var legacyReady=false, legacyStale=false, listSequence=0;
     function totals(sets){
-      var t = {cost:0, collected:0, remaining:0, prof:0};
-      sets.forEach(function(s){ t.cost+=s.cost||0; t.collected+=s.collected||0;
-        t.remaining+=s.remaining_value||0; t.prof+=s.profit_realized||0; });
-      var kpi = function(l,v,cls){ return '<div class="kpi"><div class="lab">'+l+'</div><div class="val '+(cls||'')+'">'+v+'</div></div>'; };
-      var tracked = new Set(sets.map(function(s){return String(s.set_no||"").toLowerCase().replace(/-1$/,"");}));
-      document.querySelectorAll("#xml-added-list .xml-batch-card:not([hidden])").forEach(function(el){
-        tracked.add(el.dataset.set.toLowerCase().replace(/-1$/,""));
-      });
-      return kpi('Sets tracked', tracked.size) +
-             (sets.length ? kpi('Collected', money(t.collected)) +
-             kpi('Value remaining', money(t.remaining)) +
-             kpi('Total cost', money(t.cost)) +
-             kpi('Profit so far', money(t.prof), t.prof>=0?'pos':'neg') : '');
+      var batch=window.trackedBatchSummary || {ready:false,entries:[]};
+      var fee=DATA.default_fee_rate;
+      var feeBp=typeof fee==="number"&&fee>=0&&fee<=1?Math.round(fee*10000):null;
+      var known={cost:true,collected:true,remaining:true,profit:true};
+      var t={cost:0,collected:0,remaining:0,profit:0};
+      var toCents=function(value){return typeof value==="number"&&Number.isFinite(value)?Math.round(value*100):null;};
+      function add(name,value){
+        if(!Number.isSafeInteger(value)){known[name]=false;return;}
+        t[name]+=value;
+      }
+      var tracked=new Set();
+      function track(set){tracked.add(set.toLowerCase().replace(/-1$/,""));}
+      for(var s of sets){
+        track(String(s.set_no));
+        add("cost",toCents(s.cost));add("collected",toCents(s.collected));
+        add("remaining",toCents(s.remaining_value));add("profit",toCents(s.profit_realized));
+      }
+      for(var e of batch.entries){
+        track(e.setId);
+        add("cost",e.cost);add("collected",e.collected);add("remaining",e.remaining);
+        add("profit",e.cost===null||e.collected===null||feeBp===null?null:
+          Math.floor((e.collected*(10000-feeBp)+5000)/10000)-e.cost);
+      }
+      var ready=legacyReady&&batch.ready, partial=batch.incomplete||Object.values(known).some(v=>!v);
+      var status=document.getElementById("totals-status");
+      status.textContent=legacyStale||batch.stale?"Couldn’t refresh every source. Showing the last verified figures.":
+        !ready?"Checking tracker totals…":partial?"Totals are incomplete. Some costs or sales figures haven’t been verified.":"";
+      function kpi(label,value,cls){return '<div class="kpi"><div class="lab">'+label+'</div><div class="val '+(cls||'')+'">'+value+'</div></div>';}
+      function amount(k){return ready&&!batch.incomplete&&known[k]?money(t[k]/100):"—";}
+      return kpi('Sets tracked',ready&&!batch.incomplete?tracked.size:"—")+
+        kpi('Collected',amount('collected'))+kpi('Value remaining',amount('remaining'))+
+        kpi('Total cost',amount('cost'))+kpi('Profit so far',amount('profit'),
+          amount('profit')==="—"?"":t.profit<0?'neg':'pos');
     }
 
     function render(){
@@ -592,7 +623,7 @@
         if(sort==='set') return (a.set_no||'').localeCompare(b.set_no||'');
         return (b.pct_sold_value||0)-(a.pct_sold_value||0);
       });
-      document.getElementById('totals').innerHTML = sets.length || document.querySelector('#xml-added-list .xml-batch-card:not([hidden])') ? totals(sets) : '';
+      document.getElementById('totals').innerHTML = totals(DATA.sets);
       document.getElementById('cards').innerHTML = sets.length
         ? sets.map(card).join('')
         : '<div class="empty">' + (DATA.sets.length
@@ -603,18 +634,21 @@
     var API = '/employees/api/partout';
 
     function loadList(){
-      return fetch(API + '/list?_=' + Date.now())
+      var request=++listSequence;
+      return fetch(API + '/list?_=' + Date.now(),{credentials:'same-origin',cache:'no-store'})
         .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
         .then(function(j){
-          DATA = j;
+          if(request!==listSequence)return;
+          if(!Array.isArray(j.sets))throw new Error('Invalid tracker list');
+          DATA = j;legacyReady=true;legacyStale=false;
           document.dispatchEvent(new Event('pp-tracker-fee-updated'));
           var when = j.generated ? new Date(j.generated).toLocaleString() : '';
           document.getElementById('meta').textContent = when ? ('Updated ' + when) : '';
           render();
         })
         .catch(function(){
-          document.getElementById('cards').innerHTML =
-            '<div class="empty">Couldn\'t reach the tracker service. If this is the first run, make sure the Worker is deployed (see partout-worker/README).</div>';
+          if(request!==listSequence)return;
+          legacyStale=true;render();
         });
     }
 
@@ -653,7 +687,10 @@
       var b = e.target.closest && e.target.closest('.rm');
       if(b && confirm('Stop tracking set ' + b.dataset.set + '?')) removeSet(b.dataset.set);
     });
+    render();
     loadList();
+    setInterval(function(){if(!document.hidden)loadList();},300000);
+    document.addEventListener("visibilitychange",function(){if(!document.hidden)loadList();});
   </script>
 </body>
 </html>
