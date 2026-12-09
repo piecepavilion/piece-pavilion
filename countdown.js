@@ -55,7 +55,17 @@
     }
     updateMotion();
     if (active.confettiEnabled === false || motion.matches) { confetti.replaceChildren(); return; }
+    // Winter 2026–27 only (Eastern Time). "Original confetti" is the unchanged default below.
+    var snowflakes = Date.now() < Date.parse('2027-03-20T04:00:00Z');
+    var effect = snowflakes ? 'winter-snowflakes' : 'original-confetti';
+    if (confetti.dataset.effect !== effect) {
+      confetti.replaceChildren();
+      confetti.dataset.effect = effect;
+    }
     if (confetti.childElementCount) return;
+    var snowflakeImage = 'url("data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3285bf" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><defs><path id="arm" d="M12 12V2m-3 3 3 3 3-3"/></defs><use href="#arm"/><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(120 12 12)"/><use href="#arm" transform="rotate(180 12 12)"/><use href="#arm" transform="rotate(240 12 12)"/><use href="#arm" transform="rotate(300 12 12)"/></svg>'
+    ) + '")';
     var colors = ['#f3c22d','#5db6ef','#f2779d','#9cddac','#be9cf0'];
     for (var i=0;i<64;i++) {
       var piece=document.createElement('i');
@@ -63,6 +73,10 @@
       piece.style.setProperty('--delay', (-((i % 19) * 0.19)) + 's');
       piece.style.setProperty('--duration', (2.2 + (i % 7) * 0.23) + 's');
       piece.style.setProperty('--color', colors[i % colors.length]);
+      if (snowflakes) {
+        piece.style.width = '12px';
+        piece.style.background = 'transparent ' + snowflakeImage + ' center / contain no-repeat';
+      }
       confetti.appendChild(piece);
     }
   }
