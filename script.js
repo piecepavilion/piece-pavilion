@@ -1009,7 +1009,7 @@ if (usMap) {
       });
     }
     const t0 = performance.now();
-    const DURATION = 5000;
+    const DURATION = winterSnowflakes ? 5500 : 5000;
     (function frame(t) {
       const now = t || performance.now();
       const elapsed = now - t0;
