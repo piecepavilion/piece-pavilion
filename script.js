@@ -945,7 +945,7 @@ if (usMap) {
 // Switches to flying bats during Halloween week — rules:
 //   - 2026 only:  Oct 29 through Nov 1 at 00:00 local
 //   - 2027+:      Oct 20 through Nov 1 at 06:00 local
-// Any other date → confetti.
+// Winter 2026–27 → mini snowflakes. Otherwise → original confetti.
 (function () {
   if (!document.getElementById('hero')) return;                 // homepage only
   const forced     = /[?&](confetti|bats)/.test(location.search);
@@ -969,6 +969,8 @@ if (usMap) {
   }
 
   const halloween = forceBats || (!forceConfetti && isHalloweenWindow(new Date()));
+  // Midnight Eastern on March 20 restores the original confetti automatically.
+  const winterSnowflakes = !halloween && !forceConfetti && Date.now() < Date.parse('2027-03-20T04:00:00Z');
 
   const cv = document.createElement('canvas');
   cv.className = 'confetti-canvas';
@@ -1026,7 +1028,24 @@ if (usMap) {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        if (winterSnowflakes) {
+          const r = p.w * 0.69;
+          ctx.strokeStyle = '#3984c1';
+          ctx.lineWidth = 1.2 * dpr;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let arm = 0; arm < 6; arm++) {
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -r);
+            ctx.moveTo(-r * 0.27, -r * 0.76);
+            ctx.lineTo(0, -r * 0.50);
+            ctx.lineTo(r * 0.27, -r * 0.76);
+            ctx.rotate(Math.PI / 3);
+          }
+          ctx.stroke();
+        } else {
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        }
         ctx.restore();
       }
       if (elapsed < DURATION) requestAnimationFrame(frame);
