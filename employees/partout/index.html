@@ -126,7 +126,7 @@
 
   <script type="module">
     import {API,readPreparedLots,validBatchId} from "/employees/partout/partout-handoff.mjs";
-    import {observeLinkedBatch} from "/employees/partout/exact-lot-sales.mjs";
+    import {observeLinkedBatch} from "/employees/partout/exact-lot-sales.mjs?v=receipt-refresh-20261211";
     const addedList=document.querySelector("#xml-added-list");
     const costDialog=document.querySelector("#xml-cost-dialog");
     const costInput=document.querySelector("#xml-cost-input"), costBasis=document.querySelector("#xml-cost-basis");
@@ -140,7 +140,7 @@
       if(existing&&(existing.busy||Date.now()-existing.started<300000))return;
       const state={busy:true,started:Date.now()};
       saleTasks.set(e.batchId,state);
-      const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),45000);
+      const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),95000);
       void (async()=>{
         try{
           const params=new URLSearchParams({batch:e.batchId});
