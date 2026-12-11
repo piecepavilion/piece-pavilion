@@ -38,14 +38,16 @@ jobs:
         run: pip install Pillow==11.0.0
       - name: Rebuild cards + banner + auto-thumbs
         run: python scripts/rebuild_blog_listing.py
+      - name: Fill missing social preview images
+        run: python scripts/ensure_blog_share_images.py
       - name: Commit if changed
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard thumb/)" ]; then
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard thumb/ og/)" ]; then
             echo "No changes."
             exit 0
           fi
-          git add blog/index.html blog/latest.json index.html thumb/
+          git add blog/index.html blog/latest.json index.html thumb/ og/
           git commit -m "blog listing: auto-refresh cards + banner + thumbs [skip ci]"
           git push
