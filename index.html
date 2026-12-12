@@ -135,32 +135,6 @@
     .newsletter-form button:disabled { opacity:.62; }
   </style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
-  <!-- PP100-SALES STYLE START -->
-  <style>
-    #pp100-sales[hidden] { display:none!important }
-    #pp100-sales {
-      position:relative; isolation:isolate; z-index:2; box-sizing:border-box;
-      width:min(100%,590px); margin:0 auto; padding:16px clamp(25px,4.2vw,53px) 17px;
-      align-self:center; flex:0 0 auto; text-align:center; color:#123e72;
-    }
-    #pp100-sales .pp100-cloud {position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 4px 8px #28609c16)}
-    #pp100-sales h2 {margin:0;color:#123e72;font-family:Fredoka,Nunito,sans-serif;font-size:clamp(28px,2.9vw,44px);font-weight:700;line-height:1.04;letter-spacing:.018em}
-    #pp100-sales p {margin:5px 0 0;color:#164675;font:800 clamp(13px,1.2vw,18px)/1.3 Nunito,system-ui,sans-serif;text-wrap:balance}
-    @media(min-width:1241px){
-      #pp100-sales {position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(44vw,590px)}
-      #hero:has(> #pp100-sales:not([hidden])) .hero-visual {margin-top:86px}
-    }
-    @media(max-width:1240px){
-      #pp100-sales {order:-1;margin:0 auto -17px}
-    }
-    @media(max-width:768px){
-      #pp100-sales {margin:0 auto -10px;padding:15px 24px 18px}
-    }
-    @media(max-width:360px){
-      #pp100-sales {align-self:flex-start;margin-inline:0;width:calc(100vw - 36px)}
-    }
-  </style>
-  <!-- PP100-SALES STYLE END -->
 </head>
 <body class="pp-even-public-menu">
 
@@ -314,46 +288,6 @@
 
   <!-- ===== HERO ===== -->
   <section class="hero" id="hero">
-    <!-- PP100-SALES BANNER START -->
-    <aside id="pp100-sales" data-expires-at="2026-12-12T01:37:00Z" aria-labelledby="pp100-title" hidden>
-      <svg class="pp100-cloud" viewBox="0 0 660 110" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-        <defs>
-          <linearGradient id="pp100-blue" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
-            <stop offset="0" stop-color="#d0efff" stop-opacity=".88"/>
-            <stop offset="1" stop-color="#9fd8fa" stop-opacity=".67"/>
-          </linearGradient>
-        </defs>
-        <path d="M80 100C40 100 16 85 16 61C16 41 37 27 62 27C77 13 102 12 125 20C145 10 171 8 193 16C217 6 249 7 270 13C289 4 312 4 330 8C348 4 371 4 390 13C411 7 443 6 467 16C489 8 515 10 535 20C558 12 583 13 598 27C623 27 644 41 644 61C644 85 620 100 580 100Z"
-         fill="url(#pp100-blue)" stroke="#76b6dd" stroke-opacity=".72" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-      </svg>
-      <h2 id="pp100-title">OVER 100 SALES!</h2>
-      <p>Thank you so much to all our amazing customers.</p>
-    </aside>
-    <script>
-      (() => {
-        const banner = document.getElementById('pp100-sales');
-        if (!banner) return;
-        const deadline = Date.parse(banner.dataset.expiresAt);
-        let timer;
-        function update() {
-          clearTimeout(timer);
-          const remaining = deadline - Date.now();
-          if (!Number.isFinite(remaining) || remaining <= 0) {
-            banner.hidden = true;
-            banner.remove();
-            document.removeEventListener('visibilitychange', update);
-            window.removeEventListener('pageshow', update);
-            return;
-          }
-          banner.hidden = false;
-          timer = setTimeout(update, Math.min(remaining, 2147483647));
-        }
-        document.addEventListener('visibilitychange', update);
-        window.addEventListener('pageshow', update);
-        update();
-      })();
-    </script>
-    <!-- PP100-SALES BANNER END -->
     <div class="hero-content">
       <span class="hero-badge">Now on BrickLink</span>
       <!-- Welcome pill. Text swapped by script.js: "Welcome to Piece Pavilion"
