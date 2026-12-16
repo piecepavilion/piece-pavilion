@@ -35,7 +35,22 @@ function render(now=new Date()){
     link.target='_blank';
     link.rel='noopener noreferrer';
     link.setAttribute('aria-label',title+' in the Piece Pavilion BrickLink store (opens in a new tab)');
-    current.replaceChildren(link);
+    const image=el('img');
+    image.src='./shrek-checklist-71053.jpg';
+    image.width=455;
+    image.height=603;
+    image.alt='Printed Shrek Series checklist showing all 12 characters';
+    image.decoding='async';
+    image.className='current-series-photo';
+    link.append(image);
+    const credit=el('small','Checklist artwork: ');
+    credit.className='current-series-credit';
+    const source=el('a','LEGO.com');
+    source.href='https://www.lego.com/en-us/product/shrek-series-71053';
+    source.target='_blank';
+    source.rel='noopener noreferrer';
+    credit.append(source);
+    current.replaceChildren(link,credit);
   }else current.textContent=title;
   if(!last||rollover){
     const root=by('figure-groups');
