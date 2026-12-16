@@ -27,7 +27,16 @@ function render(now=new Date()){
   const today=scannerDay(now);
   if(last===today.day)return;
   const rollover=last!==undefined&&today.current.id==='71054';
-  by('current-name').textContent=today.current.name+' · #'+today.current.id;
+  const current=by('current-name');
+  const title=today.current.name+' · #'+today.current.id;
+  if(today.current.id==='71053'){
+    const link=el('a',title);
+    link.href='https://store.bricklink.com/PiecePavilion#/shop?o=%7B%22sort%22:9,%22desc%22:1,%22itemType%22:%22S%22,%22catID%22:%22746.1384%22,%22showHomeItems%22:0%7D';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.setAttribute('aria-label',title+' in the Piece Pavilion BrickLink store (opens in a new tab)');
+    current.replaceChildren(link);
+  }else current.textContent=title;
   if(!last||rollover){
     const root=by('figure-groups');
     const expanded=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.key));
