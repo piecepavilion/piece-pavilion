@@ -8,6 +8,26 @@ function catalogURL(id){
     ? 'https://www.bricklink.com/catalogList.asp?catType=S&catString='+catalogPaths[id]
     : 'https://www.bricklink.com/v2/search.page?q='+encodeURIComponent(id)+'#T=S';
 }
+const specialCollections=[
+  ['cartoons','Cartoon Favorites',['71030','71053']],
+  ['fantasy-heroes','Fantasy & Heroes',['71031','71039','71050','71022','71028','71047']],
+];
+function waveList(waves){
+  const list=el('ul');
+  list.className='series-catalog-list';
+  for(const w of waves){
+    const item=el('li');
+    const link=el('a',w.name);
+    link.href=catalogURL(w.id);
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.dataset.seriesId=w.id;
+    link.setAttribute('aria-label',w.name+' on BrickLink (opens in a new tab)');
+    item.append(link);
+    list.append(item);
+  }
+  return list;
+}
 let last;
 function render(now=new Date()){
   const today=scannerDay(now);
@@ -38,20 +58,20 @@ function render(now=new Date()){
     const groups=categoryOrder.map(category=>{
       const group=el('details');group.dataset.key=category;group.open=expanded.has(category);
       group.append(el('summary',category));
-      const list=el('ul');
-      list.className='series-catalog-list';
-      for(const w of today.available.filter(w=>w.groups.includes(category))){
-        const item=el('li');
-        const link=el('a',w.name);
-        link.href=catalogURL(w.id);
-        link.target='_blank';
-        link.rel='noopener noreferrer';
-        link.dataset.seriesId=w.id;
-        link.setAttribute('aria-label',w.name+' on BrickLink (opens in a new tab)');
-        item.append(link);
-        list.append(item);
-      }
-      group.append(list);
+      const visible=today.available.filter(w=>w.groups.includes(category));
+      if(category==='Special Series'){
+        const byId=new Map(visible.map(w=>[w.id,w]));
+        for(const [key,label,ids] of specialCollections){
+          const subgroup=el('details');
+          subgroup.dataset.key=category+'#'+key;
+          subgroup.open=expanded.has(subgroup.dataset.key);
+          const waves=ids.map(id=>byId.get(id)).filter(Boolean);
+          for(const wave of waves)byId.delete(wave.id);
+          subgroup.append(el('summary',label),waveList(waves));
+          group.append(subgroup);
+        }
+        group.append(waveList([...byId.values()]));
+      }else group.append(waveList(visible));
       return group;
     });
     root.replaceChildren(...groups);
