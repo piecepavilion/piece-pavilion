@@ -451,30 +451,6 @@
     </div>
   </section>
 
-  <!-- Item of the Day: separate from Just Added and Minifigure Scan. -->
-  <section class="section" id="item-of-the-day" aria-labelledby="item-of-the-day-heading" hidden>
-    <style>
-      #item-of-the-day[hidden]{display:none}
-      #item-of-the-day .daily-pick-card{display:flex;align-items:center;gap:1.25rem;justify-content:space-between;border:1px solid #d6dafa;border-radius:1.15rem;background:#f4f5ff;color:#191f44;padding:clamp(1rem,4vw,2rem)}
-      #item-of-the-day .daily-pick-card h2{margin:0 0 .35rem;font-size:clamp(1.25rem,3vw,1.9rem)}
-      #item-of-the-day .daily-pick-card p{margin:.25rem 0 0;overflow-wrap:anywhere}
-      #item-of-the-day .daily-pick-type{display:inline-block;font-size:.8rem;font-weight:700;color:#3c478e}
-      #item-of-the-day .daily-pick-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:.65rem;background:#293989;color:#fff;text-decoration:none;padding:.5rem .95rem;font-weight:700;flex-shrink:0}
-      #item-of-the-day .daily-pick-link:focus-visible{outline:3px solid #3c478e;outline-offset:3px}
-      @media(max-width:600px){#item-of-the-day .daily-pick-card{flex-direction:column;align-items:stretch;gap:.75rem}}
-    </style>
-    <div class="container">
-      <div class="daily-pick-card">
-        <div>
-          <h2 id="item-of-the-day-heading">Item of the Day</h2>
-          <span class="daily-pick-type" data-daily-type></span>
-          <p><strong data-daily-name></strong></p>
-        </div>
-        <a class="daily-pick-link" data-daily-link>See it on BrickLink <span aria-hidden="true">&nbsp;&nearr;</span></a>
-      </div>
-    </div>
-  </section>
-
   <!-- ===== JUST ADDED ===== -->
   <section class="featured section" id="newest" style="background:#fff8ec;">
     <div class="container">
@@ -1479,58 +1455,6 @@
     document.querySelectorAll('.announcement-banner').forEach(el =>
       mo.observe(el, { childList: true, subtree: true }));
   })();
-  </script>
-  <script type="module">
-const ET = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
-});
-const types = {SET:'Set', MINIFIG:'Minifigure', PART:'Part', GEAR:'Gear'};
-
-function validateDailyCard(data, now = new Date()) {
-  if (!data || data.day !== ET.format(now) || !Object.hasOwn(types, data.type) ||
-      typeof data.lot !== 'string' || !/^[1-9][0-9]{0,15}$/.test(data.lot) ||
-      typeof data.name !== 'string' || !data.name.trim() || data.name.length > 300) return null;
-  return {name: data.name.trim(), label: types[data.type],
-          url: 'https://store.bricklink.com/PiecePavilion?itemID=' + data.lot};
-}
-
-function renderDailyCard(root, data, now = new Date()) {
-  const card = validateDailyCard(data, now);
-  root.hidden = true;
-  if (!card) return false;
-  root.querySelector('[data-daily-name]').textContent = card.name;
-  root.querySelector('[data-daily-type]').textContent = card.label;
-  root.querySelector('[data-daily-link]').href = card.url;
-  root.hidden = false;
-  return true;
-}
-
-const root = document.getElementById('item-of-the-day');
-let loadedDay = '';
-let loading = false;
-async function refreshDailyPick() {
-  const day = ET.format(new Date());
-  if (!root || loadedDay === day || loading) return;
-  root.hidden = true;
-  loading = true;
-  try {
-    const res = await fetch('/item-of-the-day.json', { cache:'no-store', signal:AbortSignal.timeout(12000) });
-    if (res.ok) {
-      const json = await res.json();
-      const time = new Date();
-      const activeDay = ET.format(time);
-      const pick = json?.days && Object.hasOwn(json.days, activeDay) ? json.days[activeDay] : null;
-      if (renderDailyCard(root, pick, time)) loadedDay = activeDay;
-    }
-  } catch (error) {
-    // If stock cannot be verified, don't show a broken or stale link.
-  } finally { loading = false; }
-}
-if (root) {
-  void refreshDailyPick();
-  setInterval(refreshDailyPick, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshDailyPick(); });
-}
   </script>
 </body>
 </html>
