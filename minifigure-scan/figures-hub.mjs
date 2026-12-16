@@ -27,14 +27,7 @@ function render(now=new Date()){
   const today=scannerDay(now);
   if(last===today.day)return;
   const rollover=last!==undefined&&today.current.id==='71054';
-  const currentName=by('current-name');
-  currentName.textContent=today.current.name+' · #'+today.current.id;
-  const links=referencesFor(today.current);
-  by('current-series-references')?.remove();
-  if(links){
-    links.id='current-series-references';
-    currentName.after(links);
-  }
+  by('current-name').textContent=today.current.name+' · #'+today.current.id;
   if(!last||rollover){
     const root=by('figure-groups');
     const expanded=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.key));
