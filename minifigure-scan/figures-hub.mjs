@@ -31,6 +31,7 @@ function render(now=new Date()){
   const title=today.current.name+' · #'+today.current.id;
   if(today.current.id==='71053'){
     const link=el('a',title);
+    link.className='current-series-shop';
     link.href='https://store.bricklink.com/PiecePavilion#/shop?o=%7B%22sort%22:9,%22desc%22:1,%22itemType%22:%22S%22,%22catID%22:%22746.1384%22,%22showHomeItems%22:0%7D';
     link.target='_blank';
     link.rel='noopener noreferrer';
@@ -43,13 +44,8 @@ function render(now=new Date()){
     image.decoding='async';
     image.className='current-series-photo';
     link.append(image);
-    const credit=el('small','Checklist artwork: ');
+    const credit=el('small','Checklist artwork: LEGO');
     credit.className='current-series-credit';
-    const source=el('a','LEGO.com');
-    source.href='https://www.lego.com/en-us/product/shrek-series-71053';
-    source.target='_blank';
-    source.rel='noopener noreferrer';
-    credit.append(source);
     current.replaceChildren(link,credit);
   }else current.textContent=title;
   if(!last||rollover){

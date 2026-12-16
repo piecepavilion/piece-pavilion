@@ -122,6 +122,7 @@ main{overflow-wrap:anywhere}
 .hub-left .spotlight-link:focus-visible { outline:3px solid #174a96; outline-offset:4px }
 .spotlight-credit { font-size:.75rem; margin-bottom:0; overflow-wrap:anywhere }
 
-.current-series-photo{display:block;width:100%;height:auto;margin-top:.55rem;border-radius:.4rem}
-.current-series-credit{display:block;margin-top:.4rem;font-size:.72rem;font-weight:400;color:#171922}
-.current-series-credit a{color:inherit}
+
+.hub-grid .current-series-shop{display:block}
+.current-series-photo{display:block;width:min(100%,14rem);height:auto;margin:.65rem auto 0;border:1px solid var(--line);border-radius:.6rem}
+.current-series-credit{display:block;margin-top:.38rem;text-align:center;font-size:.75rem;font-weight:400;color:#454e5a}
