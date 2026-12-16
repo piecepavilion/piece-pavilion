@@ -94,6 +94,12 @@ button:hover:not([disabled]),summary:hover{background:var(--tint)}
       <div class="actions"><button class="primary" type="submit">Post update</button><span class="hint">Staff only. Posts appear here, not on the public site.</span></div>
     </form>
   </details>
+  <details class="card edit" id="scanFeedbackNotes">
+    <summary>Minifigure Scan feedback</summary>
+    <p class="hint">Private totals for completed 30-minute windows. Votes are self-reported, not a measured accuracy rate.</p>
+    <p class="hint" id="scanFeedbackStatus" role="status"></p>
+    <ul id="scanFeedbackWindows"></ul>
+  </details>
   <details class="card edit" id="privateNotes">
     <summary>My notes</summary>
     <form id="privateNotesForm" autocomplete="off">
@@ -282,5 +288,6 @@ button:hover:not([disabled]),summary:hover{background:var(--tint)}
   load();
 })();
 </script>
+<script src="./scanner-feedback-notes.js" defer></script>
 </body>
 </html>
