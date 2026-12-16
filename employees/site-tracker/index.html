@@ -66,6 +66,7 @@
   <button class="tab" role="tab" data-pane="countdown" aria-selected="false">
     <span class="ico">&#9201;</span> Countdown
   </button>
+  <button class="tab" role="tab" id="tab-minifig-scan" data-pane="minifig-scan" aria-selected="false" aria-controls="pane-minifig-scan">Minifig Scan</button>
 </div>
 <div class="panes">
   <section class="pane active" id="pane-site" role="tabpanel">
@@ -265,6 +266,7 @@
   <section class="pane" id="pane-countdown" role="tabpanel">
     <iframe src="/employees/countdown-editor/?embed=1&v=20261110confetti1" title="Homepage countdown editor"></iframe>
   </section>
+  <section class="pane" id="pane-minifig-scan" role="tabpanel" aria-labelledby="tab-minifig-scan"><iframe src="/employees/site-tracker/minifig-scan.html" title="Site Tracker Minifig Scan" loading="lazy"></iframe></section>
 </div>
 <script>
   function mountBlogEdition(name) {
@@ -273,7 +275,7 @@
     if (tmpl) tmpl.replaceWith(tmpl.content.cloneNode(true));
   }
   const want = (location.hash || '').replace('#', '');
-  if (want === 'site' || want === 'banner' || want === 'countdown' || want === 'blog-edition' || want === 'coming-soon') {
+  if (want === 'site' || want === 'banner' || want === 'countdown' || want === 'blog-edition' || want === 'coming-soon' || want === 'minifig-scan') {
     document.querySelectorAll('.tab').forEach(t => {
       const on = t.dataset.pane === want;
       t.classList.toggle('active', on); t.setAttribute('aria-selected', on);
