@@ -1,0 +1,18 @@
+This prototype bundles two local, client-side ECC200 Data Matrix readers.
+
+@zxing/library 0.21.3
+https://github.com/zxing-js/library
+Files: zxing.min.js, LICENSE.txt
+The ZXing authors distribute their code under Apache License 2.0.
+The npm distribution's complete upstream LICENSE file is preserved as LICENSE.txt.
+
+zxing-wasm 2.2.2 (reader-only)
+https://github.com/Sec-ant/zxing-wasm
+Files: zxing-wasm.js, zxing-wasm-local.js, LICENSE-zxing-wasm.txt
+The wrapper/JavaScript is Copyright (c) 2023 Ze-Zheng Wu, MIT.
+The embedded ZXing-C++ decoder is under Apache License 2.0 (text in LICENSE.txt).
+The upstream decoder's WebAssembly binding is also under Apache License 2.0:
+https://github.com/Sec-ant/zxing-wasm/blob/main/src/cpp/LICENSE
+Upstream npm's unchanged zxing_reader.wasm bytes are represented as a Base64
+JavaScript string in zxing-wasm-local.js to avoid a network request. This is
+the reader-only build; no writer functionality is bundled by this prototype.
