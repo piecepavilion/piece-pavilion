@@ -121,3 +121,7 @@ main{overflow-wrap:anywhere}
 .hub-left .spotlight-link span { color:#174a96; font-size:.9rem; text-decoration:underline }
 .hub-left .spotlight-link:focus-visible { outline:3px solid #174a96; outline-offset:4px }
 .spotlight-credit { font-size:.75rem; margin-bottom:0; overflow-wrap:anywhere }
+
+.current-series-photo{display:block;width:100%;height:auto;margin-top:.55rem;border-radius:.4rem}
+.current-series-credit{display:block;margin-top:.4rem;font-size:.72rem;font-weight:400;color:#171922}
+.current-series-credit a{color:inherit}
