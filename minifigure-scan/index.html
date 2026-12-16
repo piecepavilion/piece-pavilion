@@ -7,12 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
-<link rel="stylesheet" href="./scanner.css?v=20261216-5">
+<link rel="stylesheet" href="./scanner.css?v=20261216-6">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
 <script type="module" src="./scanner.mjs"></script>
-<script type="module" src="./figures-hub.mjs?v=20261216-5"></script>
+<script type="module" src="./figures-hub.mjs?v=20261216-6"></script>
 <script type="module" src="./item-spotlight.mjs"></script>
 <script type="module" src="./scanner-note.mjs"></script>
 <script type="module" src="./feedback-local.mjs"></script>
@@ -118,12 +118,14 @@
   </section>
   <section aria-labelledby="all-figs-heading">
     <h2 id="all-figs-heading">All Figures</h2>
-    <p class="hint">Browse any wave, including older figures you can’t scan.</p>
     <div id="figure-groups"></div>
   </section>
 </aside>
 </div>
-<footer><p>Some older boxes and bags only identify the series. They cannot identify the figure inside.</p><a href="https://www.lego.com/en-us/product/series-30-71054">Official Series 30 lineup</a><p>Independent tool. Not affiliated with the LEGO Group. Barcode decoding: <a href="./vendor/LICENSE.txt">ZXing (Apache 2.0)</a> and <a href="./vendor/LICENSE-zxing-wasm.txt">ZXing-WASM (MIT)</a>. Published code data: <a href="./vendor/LICENSE-lscan.txt">L-Scan (MIT)</a>.</p></footer>
+<footer class="scanner-fine-print" aria-label="About this scanner">
+<p>Some older packages identify the series, not the figure. Piece Pavilion is independent and is not affiliated with or endorsed by the LEGO Group. Shrek checklist artwork: LEGO and DreamWorks.</p>
+<p>Open-source credits: <a href="./vendor/LICENSE.txt">ZXing</a>, <a href="./vendor/LICENSE-zxing-wasm.txt">ZXing-WASM</a>, <a href="./vendor/LICENSE-lscan.txt">L-Scan data</a>.</p>
+</footer>
 <canvas id="frame" hidden></canvas>
 </main>
 </body>
