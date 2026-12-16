@@ -1,26 +1,12 @@
 import {scannerDay,categoryOrder} from './figures-model.mjs';
 const by=id=>document.getElementById(id);
 const el=(t,s)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;return n;};
-const seriesReferences={
-  '8683':[['Browse Series 1 on BrickLink','https://www.bricklink.com/CatalogItemInv.asp?S=8683-1']],
-  '71053':[
-    ['Browse Shrek on BrickLink','https://www.bricklink.com/catalogList.asp?catID=1384&catType=S'],
-    ['See the Shrek lineup on LEGO.com','https://www.lego.com/en-us/product/shrek-series-71053'],
-  ],
-};
-function referencesFor(wave){
-  const entries=seriesReferences[wave.id];
-  if(!entries)return null;
-  const list=el('ul');
-  for(const [label,href] of entries){
-    const item=el('li'), link=el('a',label);
-    link.href=href;
-    link.target='_blank';
-    link.rel='noopener noreferrer';
-    item.append(link);
-    list.append(item);
-  }
-  return list;
+// Categories matched to BrickLink's public Collectible Minifigures catalog tree.
+const catalogPaths=Object.freeze({"71000":"746.792","71001":"746.796","71002":"746.799","71004":"746.804","71005":"746.807.1174","71007":"746.823","71008":"746.833","71009":"746.807.849","71010":"746.857","71011":"746.871","71012":"746.878.1170","71013":"746.883","71014":"746.879","71017":"746.768.892.1175","71018":"746.907","71019":"746.920","71020":"746.768.892.1173","71021":"746.959","71022":"746.227.1194","71023":"746.971","71024":"746.878.1035","71025":"746.1058","71026":"746.768.1075","71027":"746.1089","71028":"746.227.1195","71029":"746.1129","71030":"746.1144","71031":"746.768.1159","71032":"746.1199","71033":"746.1226","71034":"746.1241","71037":"746.1248","71038":"746.878.1263","71039":"746.768.1274","71045":"746.1288","71046":"746.1299","71047":"746.1296","71048":"746.1318","71050":"746.768.1322","71051":"746.1357","71052":"746.1380","71053":"746.1384","8683":"746.753","8684":"746.754","8803":"746.758","8804":"746.760","8805":"746.765","8827":"746.770","8831":"746.774","8833":"746.784","8909":"746.785"});
+function catalogURL(id){
+  return Object.hasOwn(catalogPaths,id)
+    ? 'https://www.bricklink.com/catalogList.asp?catType=S&catString='+catalogPaths[id]
+    : 'https://www.bricklink.com/v2/search.page?q='+encodeURIComponent(id)+'#T=S';
 }
 let last;
 function render(now=new Date()){
@@ -44,9 +30,7 @@ function render(now=new Date()){
     image.decoding='async';
     image.className='current-series-photo';
     link.append(image);
-    const credit=el('small','Checklist artwork: LEGO');
-    credit.className='current-series-credit';
-    current.replaceChildren(link,credit);
+    current.replaceChildren(link);
   }else current.textContent=title;
   if(!last||rollover){
     const root=by('figure-groups');
@@ -54,16 +38,20 @@ function render(now=new Date()){
     const groups=categoryOrder.map(category=>{
       const group=el('details');group.dataset.key=category;group.open=expanded.has(category);
       group.append(el('summary',category));
+      const list=el('ul');
+      list.className='series-catalog-list';
       for(const w of today.available.filter(w=>w.groups.includes(category))){
-        const details=el('details');details.dataset.key=category+'#'+w.id;details.open=expanded.has(details.dataset.key);
-        details.append(el('summary',w.name));
-        const names=w.id==='8827'?['Classic Alien','Highland Battler','Sleepyhead','Lady Liberty','Bandit','Flamenco Dancer','Clockwork Robot','Minotaur','Leprechaun','Roman Soldier','Surgeon','Skateboarder Girl','Intergalactic Girl','Butcher','Mechanic','Genie']:w.figures;
-        if(names.length){const list=el('ul');list.append(...names.map(name=>el('li',name)));details.append(list);}
-        else details.append(el('p',w.pick?'Featured figure: '+w.pick+'. Full photo gallery not available here yet.':'Full photo gallery not available here yet.'));
-        const links=referencesFor(w);
-        if(links)details.append(links);
-        group.append(details);
+        const item=el('li');
+        const link=el('a',w.name);
+        link.href=catalogURL(w.id);
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.dataset.seriesId=w.id;
+        link.setAttribute('aria-label',w.name+' on BrickLink (opens in a new tab)');
+        item.append(link);
+        list.append(item);
       }
+      group.append(list);
       return group;
     });
     root.replaceChildren(...groups);

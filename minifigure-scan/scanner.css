@@ -125,4 +125,10 @@ main{overflow-wrap:anywhere}
 
 .hub-grid .current-series-shop{display:block}
 .current-series-photo{display:block;width:min(100%,14rem);height:auto;margin:.65rem auto 0;border:1px solid var(--line);border-radius:.6rem}
-.current-series-credit{display:block;margin-top:.38rem;text-align:center;font-size:.75rem;font-weight:400;color:#454e5a}
+
+.scanner-hub{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+.scanner-hub .scanner-fine-print{margin-top:auto;padding:2.5rem .25rem .2rem;font-size:.8rem;line-height:1.5}
+.scanner-fine-print p{margin:.25rem 0}
+.hub-grid .series-catalog-list{list-style:none;margin:0 0 .5rem;padding:0 0 0 .7rem}
+.hub-grid .series-catalog-list li{padding:0}
+.hub-grid .series-catalog-list a{display:block;min-height:44px;padding:.65rem 0}
