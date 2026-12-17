@@ -1,8 +1,23 @@
+const cleanName=(value)=>String(value??'').replace(/&#(x[0-9a-f]+|[0-9]+);|&(amp|quot|apos|lt|gt|nbsp);/gi,(raw,n,k)=>{
+  if(k)return ({amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' '})[k.toLowerCase()]??raw;
+  const c=/^x/i.test(n)?parseInt(n.slice(1),16):Number(n);
+  return Number.isInteger(c)&&c>31&&c<=0x10ffff&&!(c>=0xd800&&c<=0xdfff)?String.fromCodePoint(c):raw;
+});
 const lotRE=/^[1-9]\d{0,15}$/;
 const store='https://store.bricklink.com/PiecePavilion?itemID=';
 const feed='/featured/overrides.json?surface=minifig-scan';
+const catalogTypes={MINIFIG:'M',PART:'P',SET:'S'};
+const noRE=/^[A-Za-z0-9][A-Za-z0-9.*/+-]{0,63}$/;
 function valid(card){
-  return typeof card?.lot==='string'&&lotRE.test(card.lot)&&typeof card.name==='string'&&!!card.name.trim()&&card.name.length<=240;
+  const listed=typeof card?.lot==='string'&&lotRE.test(card.lot);
+  const catalog=card?.catalog&&Object.hasOwn(catalogTypes,card.catalog.type)&&typeof card.catalog.no==='string'&&noRE.test(card.catalog.no);
+  return (listed||catalog)&&typeof card.name==='string'&&!!card.name.trim()&&card.name.length<=240;
+}
+function destination(row){
+  if(lotRE.test(row.lot??''))return store+row.lot;
+  const base=new URL('https://www.bricklink.com/v2/catalog/catalogitem.page');
+  base.searchParams.set(catalogTypes[row.catalog.type],row.catalog.no);
+  return base.href;
 }
 const photo=row=>{
   try{
@@ -10,7 +25,7 @@ const photo=row=>{
     if(u.origin==='https://img.bricklink.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&
        /^\/ItemImage\/[A-Z]+\/\d+\/[A-Za-z0-9._%*+\-]+\.(?:png|jpe?g|gif|webp)$/i.test(u.pathname))return u.href;
   }catch{}
-  return feed+'&photo='+row.lot;
+  return feed+'&photo='+encodeURIComponent(row.lot||'catalog-'+row.catalog.type+'-'+row.catalog.no);
 };
 export async function mountScanCarousel(root){
   const card=root.querySelector('a');
@@ -24,9 +39,9 @@ export async function mountScanCarousel(root){
   function show(i){
     position=(i+slides.length)%slides.length;
     const row=slides[position];
-    card.href=store+row.lot;
+    card.href=destination(row);
     image.src=photo(row);
-    title.textContent=row.name;
+    title.textContent=cleanName(row.name);
     [...dots.children].forEach((node,j)=>node.setAttribute('aria-pressed',String(j===position)));
   }
   function autoplay(){
