@@ -1,4 +1,4 @@
-import {dailyFigures} from './daily-figures.mjs?v=1';
+import {dailyFigures} from './daily-figures.mjs?v=2';
 const cleanName=(value)=>String(value??'').replace(/&#(x[0-9a-f]+|[0-9]+);|&(amp|quot|apos|lt|gt|nbsp);/gi,(raw,n,k)=>{
   if(k)return ({amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' '})[k.toLowerCase()]??raw;
   const c=/^x/i.test(n)?parseInt(n.slice(1),16):Number(n);
@@ -51,7 +51,7 @@ export async function mountScanCarousel(root){
     const day=Math.floor(Date.UTC(+parts.year,+parts.month-1,+parts.day)/86400000);
     const date=new Date(day*86400000).toISOString().slice(0,10);
     const pick=dailyFigures[date];
-    const row=pick?{name:pick[0],catalog:{type:'MINIFIG',no:pick[1]}}:slides[day%slides.length];
+    const row=pick?{name:pick[0],catalog:{type:pick[2]?'SET':'MINIFIG',no:pick[2]||pick[1]}}:slides[day%slides.length];
     if(!row){hide();return;}
     const href=destination(row);
     if(shown?.href!==href || shown?.photoSrc!==row.photoSrc || shown?.name!==row.name){
