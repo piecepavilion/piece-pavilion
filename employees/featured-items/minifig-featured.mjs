@@ -1,3 +1,8 @@
+const cleanName=(value)=>String(value??'').replace(/&#(x[0-9a-f]+|[0-9]+);|&(amp|quot|apos|lt|gt|nbsp);/gi,(raw,n,k)=>{
+  if(k)return ({amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' '})[k.toLowerCase()]??raw;
+  const c=/^x/i.test(n)?parseInt(n.slice(1),16):Number(n);
+  return Number.isInteger(c)&&c>31&&c<=0x10ffff&&!(c>=0xd800&&c<=0xdfff)?String.fromCodePoint(c):raw;
+});
 const panel=document.getElementById('minifig-featured-editor');
 const q=s=>panel.querySelector(s);
 const status=q('[role=status]'),rows=q('[data-rows]'),add=q('[data-add]'),save=q('[data-save]');
@@ -19,6 +24,8 @@ function parse(raw,type=''){
   return {};
 }
 let entries=[],revision=null,ready=false,busy=false,inventory=[];
+const catalogPreviews=new Map();
+const encoded=p=>p.type?p.type+':'+p.id:p.id;
 const endpoint=mode=>'/employees/api/featured/'+mode+'?surface=minifig-scan';
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 function unpack(ids){return ids.map(v=>{const [a,b]=v.split(':');return b?{raw:b,type:a}:{raw:a,type:''};});}
@@ -31,20 +38,22 @@ function lookup(pair){
 function updatePreview(e,thumb,card){
   const raw=e.raw.trim();
   const pair=parse(raw,e.type);const hit=pair.id?lookup(pair):null;
+  const verified=pair.id?catalogPreviews.get(key(encoded(pair))):null;
+  const remote=verified?.items?.[0];
   const type=hit?.type||pair.type;
   const no=String(hit?.no??pair.id??'');
   const code=types[type]?.[1];
   const col=type==='PART'&&/^\d+$/.test(String(hit?.color_id??''))?hit.color_id:'0';
-  if(code&&valid.test(no)){
-    const image='https://img.bricklink.com/ItemImage/'+code+'N/'+col+'/'+encodeURIComponent(no)+'.png';
+  if(remote||(code&&valid.test(no))){
+    const image=remote?.image||'https://img.bricklink.com/ItemImage/'+code+'N/'+col+'/'+encodeURIComponent(no)+'.png';
     thumb.src=image;thumb.style.visibility='';
     const preview=el('img');preview.alt='';preview.src=image;preview.addEventListener('error',()=>{preview.hidden=true;});
-    const title=el('strong','pv-name',hit?.name||no);
-    const note=el('div','pv-price',hit?'Lot #'+hit.lot:'Catalog preview · stock checked when you save');
+    const title=el('strong','pv-name',cleanName(remote?.name||hit?.name||no));
+    const note=el('div','pv-price',remote?.catalog?'BrickLink catalog':remote?.lot?'Lot #'+remote.lot:hit?'Lot #'+hit.lot:'Catalog photo and listing checked when you save');
     card.className='preview-card';card.replaceChildren(preview,title,note);
   }else{
     thumb.removeAttribute('src');thumb.style.visibility='hidden';card.className='preview-card empty';
-    card.textContent=!raw?'Fill in # to preview':pair.id?'Checking stock when you save':'Enter a BrickLink item number, lot ID, or link';
+    card.textContent=!raw?'Fill in # to preview':pair.id?(verified?.errors?.[0]?.message||'Looking up BrickLink when you save'):'Enter a BrickLink item number, lot ID, or link';
   }
 }
 function render(){
@@ -59,8 +68,27 @@ function render(){
     select.value=e.type;
     const make=(cls,label,fn)=>{const b=el('button',cls,label);b.type='button';b.title=({ '↑':'Move up','↓':'Move down','×':'Remove' })[label];b.addEventListener('click',fn);return b;};
     const preview=el('div','preview-card');
-    field.addEventListener('input',()=>{e.raw=field.value;updatePreview(e,thumb,preview);});
-    select.addEventListener('change',()=>{e.type=select.value;updatePreview(e,thumb,preview);});
+    function show(){updatePreview(e,thumb,preview);}
+    async function lookUpCatalog(){
+      const pair=parse(e.raw,e.type);
+      if(!pair.id||lookup(pair))return;
+      const id=encoded(pair),cacheKey=key(id);
+      if(catalogPreviews.has(cacheKey))return;
+      try{
+        const v=await json(await fetch(endpoint('get')+'&check='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(8500)}));
+        const item=v.items?.[0];
+        if(item){
+          const photo=new URL(item.image);
+          if(photo.protocol!=='https:'||!['img.bricklink.com','www.bricklink.com'].includes(photo.hostname)||photo.username||photo.password||photo.port)return;
+        }
+        if(catalogPreviews.size>=30)catalogPreviews.clear();
+        catalogPreviews.set(cacheKey,v);
+        if(row.isConnected&&key(encoded(parse(e.raw,e.type)))===cacheKey)show();
+      }catch{}
+    }
+    field.addEventListener('input',()=>{e.raw=field.value;show();});
+    field.addEventListener('change',lookUpCatalog);
+    select.addEventListener('change',()=>{e.type=select.value;show();void lookUpCatalog();});
     row.append(thumb,field,select,
       make('fe-up','↑',()=>{if(i>0){[entries[i-1],entries[i]]=[entries[i],entries[i-1]];render();}}),
       make('fe-down','↓',()=>{if(i<entries.length-1){[entries[i+1],entries[i]]=[entries[i],entries[i+1]];render();}}),
@@ -83,9 +111,9 @@ save.addEventListener('click',async()=>{
     if(!e.raw.trim())continue;
     const p=parse(e.raw,e.type);
     if(!p.id){status.textContent='Check this BrickLink ID or link: '+e.raw;return;}
-    ids.push(p.type?p.type+':'+p.id:p.id);
+    ids.push(encoded(p));
   }
-  busy=true;add.disabled=true;save.disabled=true;status.textContent='Checking BrickLink stock and photos…';
+  busy=true;add.disabled=true;save.disabled=true;status.textContent='Checking BrickLink items and photos…';
   try{
     const r=await fetch(endpoint('save'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({revision,ids})});
     const v=await json(r);
