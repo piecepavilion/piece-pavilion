@@ -22,14 +22,24 @@
   </style>
   <script src="/blog/coming-soon/releases-nav.js?v=20261203-10min" defer></script>
   <style id="pp-home-nav-fit">
+    .site-header .header-staff-lock { display:inline-grid; place-items:center; width:44px; height:44px; flex:0 0 44px; border-radius:10px; color:var(--ink); }
+    .site-header .header-staff-lock:hover { background:#f2f4fa; }
+    .site-header .header-staff-lock:focus-visible { outline:2px solid var(--red); outline-offset:2px; }
+    @media (max-width:540px) {
+      .site-header .header-actions { gap:clamp(4px,1.65vw,9px); }
+    }
     @media (min-width:1281px) {
       .site-header .header-inner { max-width:1440px; padding-inline:clamp(12px,1.5vw,24px); gap:clamp(9px,1vw,16px); }
-      .site-header .header-nav { gap:clamp(8px,.83vw,13px); margin-left:0; flex:1 1 auto; justify-content:center; }
+      .pp-even-public-menu .site-header .header-nav { gap:clamp(8px,.83vw,13px); margin-left:0; flex:1 1 auto; justify-content:space-evenly; }
       .site-header .header-actions { gap:clamp(6px,.65vw,11px); }
       .site-header .viewer-badge { padding-inline:10px; }
     }
     @media (min-width:1081px) and (max-width:1280px) {
-      .site-header .header-nav,.site-header .header-rating { display:none; }
+      .site-header .header-rating { display:none; }
+      .pp-even-public-menu .site-header .header-inner { gap:10px; }
+      .pp-even-public-menu .site-header .header-nav { gap:8px; }
+      .site-header .header-actions { gap:6px; }
+      .site-header .header-shop { padding-inline:11px; }
       .site-header .header-burger { display:inline-grid; place-items:center; min-width:44px; min-height:44px; }
     }
   </style>
@@ -163,7 +173,6 @@
       <li><a href="#sell">Sell</a></li>
       <li><a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a></li>
       <li><a href="/spotlight/">Newsroom</a></li>
-      <li class="sidebar-staff"><a href="/employees/">Staff</a></li>
       <li><a href="/minifigure-scan/">Minifigure Scan</a></li>
     </ul>
   </nav>
@@ -210,7 +219,6 @@
         <a href="#sell">Sell</a>
         <a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a>
         <a href="/spotlight/">Newsroom</a>
-        <a href="/employees/" class="nav-staff">Staff</a>
         <a href="/minifigure-scan/" class="nav-minifigure-scan">Minifigure Scan</a>
       </nav>
       <div class="header-actions">
@@ -229,6 +237,9 @@
           <span class="viewer-count" id="viewer-count">&mdash;</span>
           <span class="viewer-label">Viewer count.</span>
         </div>
+        <a href="/employees/" class="header-staff-lock" aria-label="Staff" title="Staff">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/></svg>
+        </a>
         <button class="header-burger" id="header-burger" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
       </div>
     </div>
@@ -1181,7 +1192,6 @@
         <a href="#contact">Contact</a>
         <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
            target="_blank" rel="noopener">BrickLink Store</a>
-        <a href="/employees/" rel="noopener">Staff</a>
       </nav>
       <div class="footer-social">
         <a href="https://www.instagram.com/piecepavilion" target="_blank" rel="noopener" aria-label="Instagram">
