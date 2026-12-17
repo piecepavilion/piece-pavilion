@@ -25,10 +25,12 @@ for(const [,id,,name] of Object.values(publishedCodes)){
  nameGroups.get(id).add(name);
 }
 nameGroups.set('71054',new Set(series30));
-export const categoryOrder=['Series 1–15','Series 16–30','Disney','Special Series','Ninjago & The LEGO Movies','Other & Sports'];
+const numberedRanges=['Series 1–10','Series 11–20','Series 21–30'];
+const disney='Disney',special='Special Series',movies='Ninjago & The LEGO Movies',sports='Other & Sports';
+export const categoryOrder=[...numberedRanges,disney,special,movies,sports];
 export const archive = [...waves].map(w=>{
  const num=w.group==='Numbered series'?Number(w.name.slice(7)):0;
- const cat=num?(num<=15?categoryOrder[0]:categoryOrder[1]):disneyIds.has(w.id)?'Disney':filmIds.has(w.id)?categoryOrder[4]:sportIds.has(w.id)?categoryOrder[5]:'Special Series';
+ const cat=num?numberedRanges[Math.floor((num-1)/10)]:disneyIds.has(w.id)?disney:filmIds.has(w.id)?movies:sportIds.has(w.id)?sports:special;
  const figures=Array.from(nameGroups.get(w.id)??[]).sort((a,b)=>a.localeCompare(b));
  return {...w,number:num,name:w.id==='71010'?'Series 14: Monsters (Halloween)':w.name,groups:w.id==='71010'?[cat,'Special Series']:[cat],figures,pick:(num?featuredNames[num-1]:picks[w.id])??figures[0]??null};
 }).sort((a,b)=>a.number&&b.number?a.number-b.number:a.number?-1:b.number?1:a.name.localeCompare(b.name));
