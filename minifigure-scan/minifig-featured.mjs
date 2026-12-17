@@ -4,7 +4,14 @@ const feed='/featured/overrides.json?surface=minifig-scan';
 function valid(card){
   return typeof card?.lot==='string'&&lotRE.test(card.lot)&&typeof card.name==='string'&&!!card.name.trim()&&card.name.length<=240;
 }
-const photo=lot=>feed+'&photo='+lot;
+const photo=row=>{
+  try{
+    const u=new URL(row.image);
+    if(u.origin==='https://img.bricklink.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&
+       /^\/ItemImage\/[A-Z]+\/\d+\/[A-Za-z0-9._%*+\-]+\.(?:png|jpe?g|gif|webp)$/i.test(u.pathname))return u.href;
+  }catch{}
+  return feed+'&photo='+row.lot;
+};
 export async function mountScanCarousel(root){
   const card=root.querySelector('a');
   const image=root.querySelector('img');
@@ -18,7 +25,7 @@ export async function mountScanCarousel(root){
     position=(i+slides.length)%slides.length;
     const row=slides[position];
     card.href=store+row.lot;
-    image.src=photo(row.lot);
+    image.src=photo(row);
     title.textContent=row.name;
     [...dots.children].forEach((node,j)=>node.setAttribute('aria-pressed',String(j===position)));
   }
@@ -37,7 +44,7 @@ export async function mountScanCarousel(root){
       const data=await r.json();
       const candidates=Array.isArray(data.items)?data.items.slice(0,5).filter(valid):[];
       const checked=await Promise.all(candidates.map(async row=>{
-        try{const img=new Image();img.src=photo(row.lot);await img.decode();return img.naturalWidth>=24&&img.naturalHeight>=24?row:null;}catch{return null;}
+        try{const img=new Image();img.src=photo(row);await img.decode();return img.naturalWidth>=24&&img.naturalHeight>=24?row:null;}catch{return null;}
       }));
       slides=checked.filter(Boolean);
       if(!slides.length){hide();autoplay();return;}
