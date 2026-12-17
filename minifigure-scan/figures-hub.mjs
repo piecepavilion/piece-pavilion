@@ -43,6 +43,7 @@ function render(now=new Date()){
   if(last===today.day)return;
   const rollover=last!==undefined&&today.current.id==='71054';
   const current=by('current-name');
+  const media=by('current-series-media');
   const title=today.current.name+' · #'+today.current.id;
   if(today.current.id==='71053'){
     const link=el('a',title);
@@ -58,9 +59,12 @@ function render(now=new Date()){
     image.alt='Printed Shrek Series checklist showing all 12 characters';
     image.decoding='async';
     image.className='current-series-photo';
-    link.append(image);
+    media?.replaceChildren(image);
     current.replaceChildren(link);
-  }else current.textContent=title;
+  }else{
+    media?.replaceChildren();
+    current.textContent=title;
+  }
   if(!last||rollover){
     const root=by('figure-groups');
     const expanded=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.key));
