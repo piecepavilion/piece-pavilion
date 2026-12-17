@@ -10,8 +10,8 @@ function catalogURL(id){
 }
 const cartoonIds=['71030','71053','71005','71009','71033'];
 const fantasyGroups=[
-  ['Marvel & Spider-Man',['71031','71039','71050']],
-  ['Harry Potter & Dungeons & Dragons',['71022','71028','71047']],
+  ['Marvel & Superman',['71031','71039','71050','71026']],
+  ['Harry Potter and D&D',['71022','71028','71047']],
 ];
 const halloweenId='71010';
 function archiveGroup(label,expanded,key=label){
@@ -83,10 +83,11 @@ function render(now=new Date()){
         return extras.length?[cartoons,fantasy,random]:[cartoons,fantasy];
       }
       const group=archiveGroup(category,expanded);
-      group.append(waveList(today.available.filter(w=>w.groups.includes(category)&&w.id!==halloweenId)));
+      const visible=today.available.filter(w=>w.groups.includes(category)&&w.id!==halloweenId);
+      if(category==='Other & Sports')visible.push(...pick([halloweenId]));
+      group.append(waveList(visible));
       return [group];
     });
-    groups.push(waveList(pick([halloweenId])));
     root.replaceChildren(...groups);
   }
   last=today.day;
