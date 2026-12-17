@@ -6,7 +6,7 @@ const by = id => document.getElementById(id);
 const view = by('camera-view'), video = by('camera'), status = by('status');
 const start = by('start'), stop = by('stop'), next = by('next'), keep = by('keep');
 const guide = by('guide'), photo = by('result-photo'), noPhoto = by('photo-unavailable');
-const zoomRow=by('zoom-row'), zoom=by('zoom'), photoInput=by('box-photo');
+const zoomRow=by('zoom-row'), zoom=by('zoom'), zoomValue=by('zoom-value'), photoInput=by('box-photo');
 const canvas = by('frame'), ctx = canvas.getContext('2d', {willReadFrequently:true});
 let generation = 0, stream = null, timer = null, result = null, boxes = [];
 
@@ -28,19 +28,35 @@ function clearResult(keepPhoto=false) {
   emitResult({kind:'cleared'});
 }
 
-function positionGuide() {
-  const screen = video.getBoundingClientRect(), outer = view.getBoundingClientRect();
-  const rect = guideRect(video.videoWidth, video.videoHeight, screen.width, screen.height);
-  if (!rect || view.hidden) {
-    guide.hidden = true;
-    return;
-  }
-  guide.style.left = (screen.left - outer.left + rect.left) + 'px';
-  guide.style.top = (screen.top - outer.top + rect.top) + 'px';
-  guide.style.width = rect.side + 'px';
-  guide.style.height = rect.side + 'px';
-  guide.hidden = false;
+function previewCrop(){
+  const w=video.videoWidth,h=video.videoHeight;
+  const vw=view.clientWidth,vh=view.clientHeight;
+  if(!w||!h||!vw||!vh)return null;
+  const factor=Math.min(2.5,Math.max(1,Number(zoom.value)||1));
+  const scale=Math.min(vw/w,vh/h)*factor;
+  const cw=Math.min(w,Math.max(1,Math.floor(vw/scale)));
+  const ch=Math.min(h,Math.max(1,Math.floor(vh/scale)));
+  return {x:Math.floor((w-cw)/2),y:Math.floor((h-ch)/2),w:cw,h:ch,
+    vw:Math.min(vw,cw*scale),vh:Math.min(vh,ch*scale)};
 }
+function positionGuide(){
+  const crop=view.hidden?null:previewCrop();
+  const rect=crop&&guideRect(crop.w,crop.h,crop.vw,crop.vh);
+  if(!rect){guide.hidden=true;return;}
+  guide.style.left=((view.clientWidth-crop.vw)/2+rect.left)+'px';
+  guide.style.top=((view.clientHeight-crop.vh)/2+rect.top)+'px';
+  guide.style.width=rect.side+'px';
+  guide.style.height=rect.side+'px';
+  guide.hidden=false;
+}
+function setPreviewZoom(){
+  const factor=Math.min(2.5,Math.max(1,Number(zoom.value)||1));
+  video.style.transform=factor===1?'':'scale('+factor+')';
+  if(zoomValue)zoomValue.textContent=factor+'×';
+  zoom.setAttribute('aria-valuetext',factor+' times');
+  positionGuide();
+}
+zoom.addEventListener('input',setPreviewZoom);
 
 function shutCamera() {
   generation++;
@@ -52,6 +68,8 @@ function shutCamera() {
   video.srcObject = null;
   view.hidden = true;
   zoomRow.hidden = true;
+  zoom.value='1';
+  setPreviewZoom();
   guide.hidden = true;
   stop.hidden = true;
   start.hidden = false;
@@ -137,25 +155,8 @@ function tuneCamera(track) {
       // A hint only. Not every iPhone lens or Safari version exposes this.
       track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
     }
-    if (Number.isFinite(caps?.zoom?.min) && Number.isFinite(caps?.zoom?.max) &&
-        caps.zoom.max>caps.zoom.min) {
-      zoom.min=String(caps.zoom.min);
-      zoom.max=String(caps.zoom.max);
-      zoom.step=String(caps.zoom.step>0?caps.zoom.step:.1);
-      zoom.value=String(track.getSettings?.().zoom ?? caps.zoom.min);
-      zoomRow.hidden=false;
-    }
   } catch {}
 }
-
-zoom.addEventListener('change',async()=>{
-  const track=stream?.getVideoTracks()[0];
-  if(!track)return;
-  try {
-    await track.applyConstraints({advanced:[{zoom:Number(zoom.value)}]});
-    if(track===stream?.getVideoTracks()[0])zoom.value=String(track.getSettings?.().zoom ?? zoom.value);
-  } catch { zoomRow.hidden=true; }
-});
 
 // Hold the original photo only while the user can retry it. The crop is
 // decoded at original pixels and never uploaded or saved.
@@ -397,6 +398,10 @@ async function openCamera() {
     await video.play();
     if (token !== generation) return;
     start.hidden = true;
+    zoomRow.hidden = false;
+    setPreviewZoom();
+    if(window.matchMedia('(max-width:600px)').matches && view.getBoundingClientRect().bottom>window.innerHeight-48)
+      view.scrollIntoView({block:'start'});
     status.textContent = 'Center one small square code. Hold still, tilt away from glare, and back up slightly if it looks blurry.';
     positionGuide();
     let pass=0, notice=false;
@@ -406,12 +411,15 @@ async function openCamera() {
       const t=performance.now();
       try {
         if(video.readyState>=2 && video.videoWidth && video.videoHeight) {
-          const attempts=liveAttempts(video.videoWidth,video.videoHeight);
-          const selected=attempts[pass++%attempts.length];
-          const decoded=await decoder(video,...selected);
-          if(token!==generation)return;
-          if(decoded?.multiple){status.textContent='Show just one box, then hold its small square in the guide.';}
-          if(decoded?.raw && present(decoded.raw)) return;
+          const crop=previewCrop();
+          if(crop){
+            const attempts=liveAttempts(crop.w,crop.h);
+            const [region,...options]=attempts[pass++%attempts.length];
+            const decoded=await decoder(video,{...region,x:region.x+crop.x,y:region.y+crop.y},...options);
+            if(token!==generation)return;
+            if(decoded?.multiple){status.textContent='Show just one box, then hold its small square in the guide.';}
+            if(decoded?.raw && present(decoded.raw)) return;
+          }
         }
         if(!notice && performance.now()-began>8500){
           notice=true;

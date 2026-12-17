@@ -7,14 +7,14 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://img.bricklink.com/ItemImage/ https://img.bricklink.com/S/ https://img.bricklink.com/SL/ https://img.bricklink.com/M/ https://img.bricklink.com/ML/ https://img.bricklink.com/P/ https://img.bricklink.com/PL/ https://img.bricklink.com/I/ https://img.bricklink.com/IL/ https://img.bricklink.com/G/ https://img.bricklink.com/GL/ https://img.bricklink.com/B/ https://img.bricklink.com/BL/ https://img.bricklink.com/C/ https://img.bricklink.com/CL/ https://img.bricklink.com/O/ https://img.bricklink.com/OL/ https://img.bricklink.com/U/ https://img.bricklink.com/UL/; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
-<link rel="stylesheet" href="./scanner.css?v=20261216-12">
+<link rel="stylesheet" href="./scanner.css?v=20261216-18">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
-<script type="module" src="./scanner.mjs"></script>
+<script type="module" src="./scanner.mjs?v=20261216-18"></script>
 <script type="module" src="./figures-hub.mjs?v=20261216-17"></script>
 <script type="module" src="./minifig-featured.mjs?v=5"></script>
-<script type="module" src="./scanner-note.mjs"></script>
+<script type="module" src="./scanner-note.mjs?v=20261216-18"></script>
 <script type="module" src="./feedback-local.mjs"></script>
 </head>
 <body>
@@ -25,6 +25,7 @@
   <span class="test-badge">Public beta</span>
   <h1>Minifigure Scan</h1>
 </header>
+<div id="phone-scanner-note"></div>
 <div class="hub-grid">
 <div class="hub-scan">
 <section aria-labelledby="scan-title" class="scan-panel">
@@ -43,7 +44,7 @@
 <button id="stop" type="button" hidden>Stop camera</button>
 <label class="photo-picker secondary" for="box-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="m5 16 4-4 3 3 2-2 5 5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="15.7" cy="8.4" r="1.2" fill="currentColor"/></svg><span>Use a box photo</span><input id="box-photo" type="file" accept="image/*" aria-describedby="photo-tip"></label>
 </div>
-<div id="zoom-row" class="zoom-row" hidden><label for="zoom">Camera zoom</label><input id="zoom" type="range" min="1" max="1" step="0.1" value="1"></div>
+<div id="zoom-row" class="zoom-row" hidden><label for="zoom">Preview zoom</label><input id="zoom" type="range" min="1" max="2.5" step="0.1" value="1"><output id="zoom-value" for="zoom">1×</output></div>
 <p class="hint" id="photo-tip">Use a close-up of one box, away from glare.</p>
 <button id="photo-focus-open" type="button" class="secondary" hidden>Zoom in on the code</button>
 <div id="photo-focus" class="photo-focus" hidden>
