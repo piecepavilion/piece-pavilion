@@ -19,14 +19,23 @@ function destination(row){
   base.searchParams.set(catalogTypes[row.catalog.type],row.catalog.no);
   return base.href;
 }
-const photo=row=>{
+function photoCandidates(row){
+  const proxy=feed+'&photo='+encodeURIComponent(row.lot||'catalog-'+row.catalog.type+'-'+row.catalog.no);
   try{
     const u=new URL(row.image);
-    if(u.origin==='https://img.bricklink.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&
-       /^\/ItemImage\/[A-Z]+\/\d+\/[A-Za-z0-9._%*+\-]+\.(?:png|jpe?g|gif|webp)$/i.test(u.pathname))return u.href;
+    if(u.origin!=='https://img.bricklink.com'||u.username||u.password||u.search||u.hash)return [proxy];
+    const knownName='[A-Za-z0-9._%*+\\-]+';
+    const ext='(?:png|jpe?g|gif|webp)';
+    if(new RegExp('^/ItemImage/[A-Z]+/\\d+/'+knownName+'\\.'+ext+'$','i').test(u.pathname))return [u.href,proxy];
+    const legacy=new RegExp('^/([SMIPGBCOU])(?:L)?/('+knownName+')\\.'+ext+'$','i').exec(u.pathname);
+    if(legacy){
+      const [,type,item]=legacy;
+      const direct=type.toUpperCase()==='P'?[]:['https://img.bricklink.com/ItemImage/'+type.toUpperCase()+'N/0/'+item+'.png'];
+      return [...direct,u.href,proxy];
+    }
   }catch{}
-  return feed+'&photo='+encodeURIComponent(row.lot||'catalog-'+row.catalog.type+'-'+row.catalog.no);
-};
+  return [proxy];
+}
 export async function mountScanCarousel(root){
   const card=root.querySelector('a');
   const image=root.querySelector('img');
@@ -40,7 +49,7 @@ export async function mountScanCarousel(root){
     position=(i+slides.length)%slides.length;
     const row=slides[position];
     card.href=destination(row);
-    image.src=photo(row);
+    image.src=row.photoSrc;
     title.textContent=cleanName(row.name);
     [...dots.children].forEach((node,j)=>node.setAttribute('aria-pressed',String(j===position)));
   }
@@ -59,7 +68,13 @@ export async function mountScanCarousel(root){
       const data=await r.json();
       const candidates=Array.isArray(data.items)?data.items.slice(0,5).filter(valid):[];
       const checked=await Promise.all(candidates.map(async row=>{
-        try{const img=new Image();img.src=photo(row);await img.decode();return img.naturalWidth>=24&&img.naturalHeight>=24?row:null;}catch{return null;}
+        for(const src of photoCandidates(row)){
+          try{
+            const img=new Image();img.src=src;await img.decode();
+            if(img.naturalWidth>=24&&img.naturalHeight>=24)return {...row,photoSrc:src};
+          }catch{}
+        }
+        return null;
       }));
       slides=checked.filter(Boolean);
       if(!slides.length){hide();autoplay();return;}
