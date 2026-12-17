@@ -7,13 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://img.bricklink.com/ItemImage/ https://img.bricklink.com/S/ https://img.bricklink.com/SL/ https://img.bricklink.com/M/ https://img.bricklink.com/ML/ https://img.bricklink.com/P/ https://img.bricklink.com/PL/ https://img.bricklink.com/I/ https://img.bricklink.com/IL/ https://img.bricklink.com/G/ https://img.bricklink.com/GL/ https://img.bricklink.com/B/ https://img.bricklink.com/BL/ https://img.bricklink.com/C/ https://img.bricklink.com/CL/ https://img.bricklink.com/O/ https://img.bricklink.com/OL/ https://img.bricklink.com/U/ https://img.bricklink.com/UL/; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
-<link rel="stylesheet" href="./scanner.css?v=20261216-19">
+<link rel="stylesheet" href="./scanner.css?v=20261216-20">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
 <script type="module" src="./scanner.mjs?v=20261216-19"></script>
 <script type="module" src="./figures-hub.mjs?v=20261216-17"></script>
-<script type="module" src="./minifig-featured.mjs?v=5"></script>
+<script type="module" src="./minifig-featured.mjs?v=6"></script>
 <script type="module" src="./scanner-note.mjs?v=20261216-18"></script>
 <script type="module" src="./feedback-local.mjs"></script>
 </head>
@@ -102,7 +102,7 @@
   <section id="scan-featured" aria-labelledby="scan-featured-heading" hidden>
     <h2 id="scan-featured-heading">Minifigure of the Day</h2>
     <a class="scan-featured-link" target="_blank" rel="noopener noreferrer">
-      <figure><img alt="" width="300" height="200"><figcaption></figcaption></figure>
+      <figure><img alt="" width="300" height="200" hidden><figcaption></figcaption><span class="featured-catalog-link" hidden>View on BrickLink</span></figure>
     </a>
   </section>
   <section aria-labelledby="current-series-heading">

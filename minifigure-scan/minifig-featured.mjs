@@ -1,3 +1,4 @@
+import {dailyFigures} from './daily-figures.mjs?v=1';
 const cleanName=(value)=>String(value??'').replace(/&#(x[0-9a-f]+|[0-9]+);|&(amp|quot|apos|lt|gt|nbsp);/gi,(raw,n,k)=>{
   if(k)return ({amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' '})[k.toLowerCase()]??raw;
   const c=/^x/i.test(n)?parseInt(n.slice(1),16):Number(n);
@@ -40,19 +41,25 @@ export async function mountScanCarousel(root){
   const card=root.querySelector('a');
   const image=root.querySelector('img');
   const title=root.querySelector('figcaption');
+  const catalogLink=root.querySelector('.featured-catalog-link');
   const credit=document.getElementById('scan-featured-credit');
   const easternDay=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric'});
   let slides=[], shown=null;
   function hide(){root.hidden=true;if(credit)credit.hidden=true;}
   function showToday(){
-    if(!slides.length){hide();return;}
     const parts=Object.fromEntries(easternDay.formatToParts(new Date()).map(({type,value})=>[type,value]));
     const day=Math.floor(Date.UTC(+parts.year,+parts.month-1,+parts.day)/86400000);
-    const row=slides[day%slides.length];
+    const date=new Date(day*86400000).toISOString().slice(0,10);
+    const pick=dailyFigures[date];
+    const row=pick?{name:pick[0],catalog:{type:'MINIFIG',no:pick[1]}}:slides[day%slides.length];
+    if(!row){hide();return;}
     const href=destination(row);
     if(shown?.href!==href || shown?.photoSrc!==row.photoSrc || shown?.name!==row.name){
       card.href=href;
-      image.src=row.photoSrc;
+      image.hidden=!row.photoSrc;
+      if(row.photoSrc)image.src=row.photoSrc;
+      else image.removeAttribute('src');
+      if(catalogLink)catalogLink.hidden=!pick;
       title.textContent=cleanName(row.name);
       shown={href,photoSrc:row.photoSrc,name:row.name};
     }
@@ -78,13 +85,14 @@ export async function mountScanCarousel(root){
       }));
       slides=checked.filter(Boolean);
       showToday();
-    }catch{slides=[];hide();}
+    }catch{slides=[];showToday();}
     finally{refreshing=false;}
   }
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){showToday();void update();}
   });
-  await update();
+  showToday();
+  void update();
   setInterval(()=>{if(!document.hidden)showToday();},1000);
   setInterval(()=>{if(!document.hidden)void update();},15*60*1000);
 }
