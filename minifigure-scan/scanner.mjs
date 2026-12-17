@@ -1,5 +1,5 @@
-import { publishedCandidate, codeCatalogURL, isDisputedBoxCode } from './box-code-preview.mjs';
-import { lookUp, appendBox, scanRegions, guideRect } from './scanner-core.mjs';
+import { publishedCandidate, publishedModel, codeCatalogURL, isDisputedBoxCode } from './box-code-preview.mjs?v=20261216-19';
+import { lookUp, collectionEntry, appendBox, scanRegions, guideRect } from './scanner-core.mjs?v=20261216-19';
 import {makeDecoder} from './decode.mjs';
 
 const by = id => document.getElementById(id);
@@ -88,7 +88,7 @@ function present(raw) {
   by('result-title').textContent = candidate.label;
   by('result-detail').textContent = candidate.kind === 'identified'
     ? 'Matched to a verified U.S. Series 30 box code.'
-    : 'The code was read, but there is no verified U.S. Series 30 match. This isn’t a figure identification.';
+    : 'The code was read, but we don’t have a verified figure or model for this box.';
   photo.hidden = true;
   photo.removeAttribute('src');
   photo.alt = '';
@@ -112,21 +112,22 @@ function present(raw) {
     status.textContent='Code read, but the figure can’t be verified. Camera off.';
     return true;
   }
-  const report=candidate.kind==='unknown' ? publishedCandidate(raw) : null;
+  const report=candidate.kind==='unknown' ? (publishedCandidate(raw)||publishedModel(raw)) : null;
   if (report) {
-    by('result-title').textContent=report.sample?'Opened-box reference':'Possible figure';
+    by('result-title').textContent=report.sample?'Opened-box reference':report.model?'Possible Technic model':'Possible figure';
     by('result-detail').textContent=report.sample?'The scanned data matches one photographed press sample.':'The code was read. This match still needs a real-box check.';
     by('reported-figure').textContent=report.figure;
     by('reported-series').textContent=report.series+' · #'+report.set;
-    by('reported-note').textContent=report.sample?'This exact box was opened in a review. Other batches can differ.':'The box code and factory marker match a published entry. Check the figure when you open the box.';
-    by('reported-source').href=report.sample??codeCatalogURL;
+    by('reported-note').textContent=report.sample?'This exact box was opened in a review. Other batches can differ.':report.model?'This code matches a published model listing. Check the model when you open the box.':'The box code and factory marker match a published entry. Check the figure when you open the box.';
+    by('reported-source').href=report.sample??report.source??codeCatalogURL;
   }
   by('reported-result').hidden=!report;
   emitResult(candidate.kind === 'identified' || report ? {kind:'rateable'} : {kind:'not-rateable'});
   status.textContent = candidate.kind === 'identified' ? 'Figure identified. Camera off.' : (report ? 'Code read. Published lookup shown below. Camera off.' : 'Unknown figure. Camera off.');
-  keep.hidden = false;
-  keep.disabled = false;
-  keep.textContent = 'Add to my list';
+  result=collectionEntry(candidate,report);
+  keep.hidden = !result;
+  keep.disabled = !result;
+  keep.textContent = 'Add to my collection';
   return true;
 }
 
@@ -450,6 +451,10 @@ function drawList() {
     const li = document.createElement('li'), label = document.createElement('strong');
     const remove = document.createElement('button');
     label.textContent = item.label;
+    const id=document.createElement('span');
+    id.className='collection-id';
+    id.textContent=item.figureId?' | ID '+item.figureId:' | Box ID '+item.code;
+    label.append(id);
     remove.textContent = 'Remove';
     remove.type = 'button';
     remove.setAttribute('aria-label','Remove box ' + (i+1));
@@ -469,7 +474,7 @@ keep.addEventListener('click',()=>{
   boxes = appendBox(boxes,result);
   keep.disabled=true;
   keep.textContent='Added';
-  status.textContent='Box added to your list.';
+  status.textContent='Added to your collection.';
   drawList();
 });
 by('clear').addEventListener('click',()=>{boxes=[];drawList();status.textContent='List cleared.';start.focus();});

@@ -1,3 +1,18 @@
+import {normalizeCode} from './scanner-core.mjs?v=20261216-19';
+const mightyMachinesURL='https://minifigurescanner.com/mighty-machines';
+const mightyMachineNames=['Road Roller','Wheel Loader','Dump Truck','Cement Truck','Wrecking Ball Crane','Excavator','Mobile Crane','Bulldozer'];
+// Published Series 1 box identifiers only. Never apply them to Series 2 or
+// describe a region or an opened-box verification based on them.
+export function publishedModel(raw){
+ const code=normalizeCode(raw);
+ if(!code||+code<6590734||+code>6590749)return null;
+ const fields=raw.trim().split(/[\x1d \t\r\n]+/);
+ const factory=+code<6590742?'S6':'R6';
+ if(fields.length>1&&!new RegExp('^\\d{2,4}'+factory+'$').test(fields[1]))return null;
+ const index=(+code-6590734)%8;
+ return {code,set:'42233',series:'Technic Mighty Machines Series 1',
+  figure:mightyMachineNames[index],figureId:'mmach01-'+(index+1),model:true,source:mightyMachinesURL};
+}
 import { publishedCodes } from './box-code-data.mjs';
 export const codeCatalogURL = 'https://github.com/le0pard/lego-scanner/tree/b932628b71db622b133de50eb93c580ab0393dd3/src/lib/data';
 // Sold-market data is not inferred from a factory marker. These are reference
@@ -34,5 +49,6 @@ export function publishedCandidate(raw){
  if(batch!==marker)return null;
  const sample=pressSampleCodes[fields.join(' ')];
  return {code,batch,set,series,figure,
+  figureId:set==='71053'&&figure==='Puss in Boots'?'colshr02':null,
   sample:sample?'https://ramblingbrick.com/wp-content/uploads/2026/12/'+sample:null};
 }
