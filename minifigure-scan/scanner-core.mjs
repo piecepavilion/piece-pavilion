@@ -39,8 +39,14 @@ export function lookUp(raw, records = VERIFIED) {
   return { kind: 'identified', code, label: entry.figure, figureId, photo };
 }
 
+export function collectionEntry(candidate, report) {
+  if(candidate?.kind==='identified')return candidate;
+  if(candidate?.kind!=='unknown'||!report?.figure||report.code!==candidate.code)return null;
+  return {kind:'reported',label:report.figure,code:report.code,figureId:report.figureId??null};
+}
+
 export function appendBox(list, result) {
-  if (!result || !['unknown', 'identified'].includes(result.kind)) return list;
+  if (!result || !['reported', 'identified'].includes(result.kind)) return list;
   return [...list, {...result}];
 }
 

@@ -162,3 +162,11 @@ main{overflow-wrap:anywhere}
   #phone-scanner-note p{margin:.1rem 0}
   .zoom-row label,.zoom-row output{font-size:.87rem}
 }
+
+/* Text feedback stays in the result flow and wraps on narrow phones. */
+#scan-vote:not([hidden]){position:static;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:.45rem;margin:.65rem 0}
+#scan-vote-question{flex-basis:100%;margin:0;font-weight:700}
+#scan-vote button{padding:.45rem .65rem;min-height:44px;white-space:normal}
+.result:has(#scan-vote:not([hidden])){padding-right:clamp(.8rem,3.4vw,1.05rem)}
+.scanner-fine-print .scanner-testing{font-size:1.06rem;color:var(--ink);margin-bottom:.4rem}
+.collection-id{white-space:nowrap}
