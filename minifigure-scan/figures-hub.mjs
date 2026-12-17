@@ -9,7 +9,7 @@ function catalogURL(id){
     : 'https://www.bricklink.com/v2/search.page?q='+encodeURIComponent(id)+'#T=S';
 }
 const specialCollections=[
-  ['cartoons','Cartoon Favorites',['71030','71053']],
+  ['cartoons','Cartoon Favorites',['71030','71053','71005','71009']],
   ['fantasy-heroes','Fantasy & Heroes',['71031','71039','71050','71022','71028','71047']],
 ];
 function waveList(waves){
