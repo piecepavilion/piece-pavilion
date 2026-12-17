@@ -12,8 +12,8 @@
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
 <script type="module" src="./scanner.mjs"></script>
-<script type="module" src="./figures-hub.mjs?v=20261216-12"></script>
-<script type="module" src="./minifig-featured.mjs?v=4"></script>
+<script type="module" src="./figures-hub.mjs?v=20261216-17"></script>
+<script type="module" src="./minifig-featured.mjs?v=5"></script>
 <script type="module" src="./scanner-note.mjs"></script>
 <script type="module" src="./feedback-local.mjs"></script>
 </head>
@@ -97,15 +97,16 @@
 </section>
 </div>
 <aside class="hub-left" aria-label="Featured items and current series">
-  <section aria-labelledby="current-series-heading">
-    <h2 id="current-series-heading">Current Series</h2>
-    <p class="hub-name" id="current-name"></p>
-  </section>
-  <section id="scan-featured" aria-label="Featured items" hidden>
+  <section id="scan-featured" aria-labelledby="scan-featured-heading" hidden>
+    <h2 id="scan-featured-heading">Minifigure of the Day</h2>
     <a class="scan-featured-link" target="_blank" rel="noopener noreferrer">
       <figure><img alt="" width="300" height="200"><figcaption></figcaption></figure>
     </a>
-    <div class="scan-featured-pages" data-pages aria-label="Choose an item"></div>
+  </section>
+  <section aria-labelledby="current-series-heading">
+    <h2 id="current-series-heading">Current Series</h2>
+    <div id="current-series-media"></div>
+    <p class="hub-name" id="current-name"></p>
   </section>
 </aside>
 <aside class="hub-right" aria-label="Scanner note and minifigure archive">
