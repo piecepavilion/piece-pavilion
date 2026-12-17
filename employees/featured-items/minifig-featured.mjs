@@ -14,7 +14,16 @@ function parse(raw,type=''){
   if(valid.test(raw))return {id:raw,type};
   try{
     const u=new URL(raw);
-    if(u.protocol!=='https:'||!['www.bricklink.com','bricklink.com','store.bricklink.com'].includes(u.hostname)||u.port||u.username||u.password)return {};
+    if(u.protocol!=='https:'||!['www.bricklink.com','bricklink.com','store.bricklink.com','v2.bricklink.com'].includes(u.hostname)||u.port||u.username||u.password)return {};
+    if(u.hostname==='v2.bricklink.com'){
+      const path=u.pathname.split('/').filter(Boolean);
+      if(/^[a-z]{2}(?:-[a-z]{2})?$/i.test(path[0]??''))path.shift();
+      if(path[0]!=='catalog'||!path[2])return {};
+      const modernTypes={minifigure:'MINIFIG',part:'PART',set:'SET',instruction:'INSTRUCTION',instructions:'INSTRUCTION',gear:'GEAR',book:'BOOK',catalog:'CATALOG','original-box':'ORIGINAL_BOX','unsorted-lot':'UNSORTED_LOT'};
+      if(!Object.hasOwn(modernTypes,path[1]))return {};
+      const id=decodeURIComponent(path[2]);
+      return valid.test(id)?{id,type:modernTypes[path[1]]}:{};
+    }
     const lot=u.searchParams.get('itemID')||new URLSearchParams(u.hash.split('?')[1]||'').get('itemID');
     if(/^\d+$/.test(lot??''))return {id:lot,type:''};
     for(const [t,[,l]] of Object.entries(types)){
