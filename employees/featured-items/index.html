@@ -182,6 +182,22 @@
   </div>
 
   <div id="fe-sections"></div>
+  <section class="fe-block" id="minifig-featured-editor" aria-labelledby="minifig-featured-title">
+    <div class="fe-head"><strong id="minifig-featured-title">Minifig Scan</strong><a href="/minifigure-scan/" target="_blank" rel="noopener">View scanner</a></div>
+    <p class="fe-hint">Paste up to five BrickLink catalog or lot IDs for parts, minifigures or keychains. Blank slots are skipped. A lot ID lets you choose an exact color when more than one is in stock.</p>
+    <form>
+      <div class="fe-rows">
+        <p><label for="minifig-slot-1">Slot 1</label> <input id="minifig-slot-1" class="fe-no" type="text" maxlength="64" autocapitalize="off" spellcheck="false" placeholder="BrickLink ID"></p>
+        <p><label for="minifig-slot-2">Slot 2</label> <input id="minifig-slot-2" class="fe-no" type="text" maxlength="64" autocapitalize="off" spellcheck="false" placeholder="BrickLink ID"></p>
+        <p><label for="minifig-slot-3">Slot 3</label> <input id="minifig-slot-3" class="fe-no" type="text" maxlength="64" autocapitalize="off" spellcheck="false" placeholder="BrickLink ID"></p>
+        <p><label for="minifig-slot-4">Slot 4</label> <input id="minifig-slot-4" class="fe-no" type="text" maxlength="64" autocapitalize="off" spellcheck="false" placeholder="BrickLink ID"></p>
+        <p><label for="minifig-slot-5">Slot 5</label> <input id="minifig-slot-5" class="fe-no" type="text" maxlength="64" autocapitalize="off" spellcheck="false" placeholder="BrickLink ID"></p>
+      </div>
+      <button type="submit" class="btn-save" disabled>Save Minifig Scan</button>
+      <p role="status" aria-live="polite">Loading Minifig Scan picks…</p>
+    </form>
+  </section>
+  <script type="module" src="/employees/featured-items/minifig-featured.mjs?v=1"></script>
 </main>
 
 <div class="savebar">

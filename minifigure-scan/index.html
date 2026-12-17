@@ -7,13 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
-<link rel="stylesheet" href="./scanner.css?v=20261216-7">
+<link rel="stylesheet" href="./scanner.css?v=20261216-12">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
 <script type="module" src="./scanner.mjs"></script>
 <script type="module" src="./figures-hub.mjs?v=20261216-12"></script>
-<script type="module" src="./item-spotlight.mjs"></script>
+<script type="module" src="./minifig-featured.mjs?v=1"></script>
 <script type="module" src="./scanner-note.mjs"></script>
 <script type="module" src="./feedback-local.mjs"></script>
 </head>
@@ -96,15 +96,12 @@
 <button id="clear" class="secondary" type="button" hidden>Clear list</button>
 </section>
 </div>
-<aside class="hub-left" aria-label="Item of the Day and current series">
-  <section aria-labelledby="item-day-heading" id="item-spotlight" hidden>
-    <h2 id="item-day-heading">Item of the Day</h2>
-    <a data-spotlight-link rel="noreferrer" class="spotlight-link">
-      <img data-spotlight-photo width="360" height="280" alt="">
-      <strong data-spotlight-name></strong>
-      <span>View on BrickLink</span>
+<aside class="hub-left" aria-label="Featured items and current series">
+  <section id="scan-featured" aria-label="Featured items" hidden>
+    <a class="scan-featured-link" target="_blank" rel="noopener noreferrer">
+      <figure><img alt="" width="300" height="200"><figcaption></figcaption></figure>
     </a>
-    <p class="hint spotlight-credit" data-spotlight-credit hidden>Photo: <a data-spotlight-source></a> · <a data-spotlight-license>CC BY-SA 2.0</a><span data-spotlight-edit></span></p>
+    <div class="scan-featured-pages" data-pages aria-label="Choose an item"></div>
   </section>
   <section aria-labelledby="current-series-heading">
     <h2 id="current-series-heading">Current Series</h2>
@@ -123,6 +120,7 @@
 </aside>
 </div>
 <footer class="scanner-fine-print" aria-label="About this scanner">
+  <p id="scan-featured-credit" class="scan-featured-credit" hidden>The term ‘BrickLink’ is a trademark of BrickLink, Inc. This application uses the BrickLink API but is not endorsed or certified by BrickLink, Inc.</p>
 <p>Some older packages identify the series, not the figure. Piece Pavilion is independent and is not affiliated with or endorsed by the LEGO Group. Shrek checklist artwork: LEGO and DreamWorks.</p>
 <p>Open-source credits: <a href="./vendor/LICENSE.txt">ZXing</a>, <a href="./vendor/LICENSE-zxing-wasm.txt">ZXing-WASM</a>, <a href="./vendor/LICENSE-lscan.txt">L-Scan data</a>.</p>
 </footer>
