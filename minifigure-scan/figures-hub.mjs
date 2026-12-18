@@ -8,6 +8,53 @@ function catalogURL(id){
     ? 'https://www.bricklink.com/catalogList.asp?catType=S&catString='+catalogPaths[id]
     : 'https://www.bricklink.com/v2/search.page?q='+encodeURIComponent(id)+'#T=S';
 }
+// Use the same public store inventory snapshot as the storefront. BrickLink
+// handles current availability at the destination; never expose private lot data.
+const stockCategories = new Set(['Collectible Minifigures']);
+let inStock=new Set();
+function collectStock(items){
+  const available=new Set();
+  for(const p of items){
+    if(!p||!['SET','MINIFIG'].includes(p.type)||!stockCategories.has(p.cat)||!(Number(p.qty)>0))continue;
+    const no=String(p.no??'');
+    const name=String(p.name??'');
+    const waveBox=/^(\d{4,5})-\d+$/.exec(no)?.[1];
+    if(waveBox&&Object.hasOwn(catalogPaths,waveBox)){available.add(waveBox);continue;}
+    const series=/\bSeries\s+(\d{1,2})\b/i.exec(name)?.[1];
+    if(series){const w=Object.entries(seriesBoxes).find(([,n])=>n===Number(series))?.[0];if(w)available.add(w);}
+    if(/^(colshr|colshrek)/i.test(no))available.add('71053');
+    if(/^coltm/i.test(no))available.add('71033');
+  }
+  return available;
+}
+const seriesBoxes={"8683":1,"8684":2,"8803":3,"8804":4,"8805":5,"8827":6,"8831":7,"8833":8,"71000":9,"71001":10,"71002":11,"71007":12,"71008":13,"71010":14,"71011":15,"71013":16,"71018":17,"71021":18,"71025":19,"71027":20,"71029":21,"71032":22,"71034":23,"71037":24,"71045":25,"71046":26,"71048":27,"71051":28,"71052":29,"71054":30};
+function shopURL(id) {
+  const leaf=catalogPaths[id]?.split('.').at(-1);
+  return leaf?'https://store.bricklink.com/PiecePavilion#/shop?o='+encodeURIComponent(JSON.stringify({catID:leaf,showHomeItems:0})):null;
+}
+function setWaveLink(link) {
+  const id=link.dataset.seriesId;
+  const label=link.dataset.seriesName;
+  const local=inStock.has(id)?shopURL(id):null;
+  link.href=local||catalogURL(id);
+  link.setAttribute('aria-label',local?label+' in stock at Piece Pavilion on BrickLink (opens in a new tab)':label+' on BrickLink (opens in a new tab)');
+  const badge=link.querySelector('.cmf-in-stock');
+  if(local&&!badge){const chip=el('span','★ In stock');chip.className='cmf-in-stock';chip.setAttribute('aria-hidden','true');link.append(chip);}
+  if(!local&&badge)badge.remove();
+}
+let loadingStock=false;
+async function refreshStock(){
+  if(loadingStock)return;
+  loadingStock=true;
+  try{
+    const res=await fetch('/finder-data.json',{cache:'no-cache',signal:AbortSignal.timeout(6500)});
+    const data=res.ok?await res.json():null;
+    inStock=collectStock(Array.isArray(data?.items)?data.items:[]);
+  }catch{inStock=new Set();}
+  finally{loadingStock=false;}
+  for(const link of document.querySelectorAll('#figure-groups a[data-series-id]'))setWaveLink(link);
+}
+
 const cartoonIds=['71030','71053','71005','71009','71033'];
 const fantasyGroups=[
   ['Marvel & Superman',['71031','71039','71050','71026']],
@@ -31,7 +78,8 @@ function waveList(waves){
     link.target='_blank';
     link.rel='noopener noreferrer';
     link.dataset.seriesId=w.id;
-    link.setAttribute('aria-label',w.name+' on BrickLink (opens in a new tab)');
+    link.dataset.seriesName=w.name;
+    setWaveLink(link);
     item.append(link);
     list.append(item);
   }
@@ -97,5 +145,7 @@ function render(now=new Date()){
   last=today.day;
 }
 render();
+void refreshStock();
+window.setInterval(()=>{if(!document.hidden)void refreshStock();},600000);
 window.setInterval(render,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});

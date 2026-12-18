@@ -204,3 +204,9 @@ main{overflow-wrap:anywhere}
   text-wrap:balance;
   overflow-wrap:anywhere;
 }
+
+/* Collectible minifigure shop links and free scanner note. */
+.scan-free-line{grid-column:1/-1;margin:.05rem 0 .2rem;font-size:.88rem;font-weight:700;line-height:1.45;color:var(--ink)}
+.cmf-shop-line{margin:0 0 .55rem;font-weight:700}
+.hub-grid .series-catalog-list a{display:flex;align-items:center;flex-wrap:wrap;gap:.28rem .5rem}
+.cmf-in-stock{display:inline-block;white-space:nowrap;padding:.14rem .42rem;border-radius:999px;background:#fff1b8;color:#624000;font-size:.72rem;font-weight:750;text-decoration:none}
