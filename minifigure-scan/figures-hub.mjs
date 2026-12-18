@@ -30,7 +30,7 @@ function collectStock(items){
 const seriesBoxes={"8683":1,"8684":2,"8803":3,"8804":4,"8805":5,"8827":6,"8831":7,"8833":8,"71000":9,"71001":10,"71002":11,"71007":12,"71008":13,"71010":14,"71011":15,"71013":16,"71018":17,"71021":18,"71025":19,"71027":20,"71029":21,"71032":22,"71034":23,"71037":24,"71045":25,"71046":26,"71048":27,"71051":28,"71052":29,"71054":30};
 function shopURL(id) {
   const leaf=catalogPaths[id]?.split('.').at(-1);
-  return leaf?'https://store.bricklink.com/PiecePavilion#/shop?o='+encodeURIComponent(JSON.stringify({catID:leaf,showHomeItems:0})):null;
+  return leaf?'https://store.bricklink.com/PiecePavilion?catID='+encodeURIComponent(leaf)+'#/shop':null;
 }
 function setWaveLink(link) {
   const id=link.dataset.seriesId;
