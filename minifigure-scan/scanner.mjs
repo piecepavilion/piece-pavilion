@@ -9,6 +9,77 @@ const guide = by('guide'), photo = by('result-photo'), noPhoto = by('photo-unava
 const zoomRow=by('zoom-row'), zoom=by('zoom'), zoomValue=by('zoom-value'), photoInput=by('box-photo');
 const canvas = by('frame'), ctx = canvas.getContext('2d', {willReadFrequently:true});
 let generation = 0, stream = null, timer = null, result = null, boxes = [];
+const torch = by('torch'), torchNote = by('torch-note');
+const recentKey = 'piecepavilion:scanner:recent:v1', recentLimit = 10;
+let recent = readRecent();
+
+function readRecent(){
+  try {
+    const rows = JSON.parse(localStorage.getItem(recentKey) || '[]');
+    return Array.isArray(rows) ? rows.filter(row => row && typeof row.name === 'string' && row.name.trim() && row.name.length <= 160)
+      .slice(0,recentLimit).map(({name,possible})=>({name,possible:possible===true})) : [];
+  } catch { return []; }
+}
+function drawRecent(){
+  const list = by('recent-items');
+  list.replaceChildren();
+  for(const item of recent){
+    const li=document.createElement('li');
+    li.textContent = item.name + (item.possible ? ' (possible match)' : '');
+    list.append(li);
+  }
+  by('recent-count').textContent = String(recent.length);
+  by('recent-empty').hidden = recent.length > 0;
+  by('recent-clear').hidden = recent.length === 0;
+}
+function rememberScan(name,possible){
+  if(typeof name !== 'string' || !name.trim()) return;
+  recent = [{name:name.trim().slice(0,160),possible},...recent].slice(0,recentLimit);
+  try{localStorage.setItem(recentKey,JSON.stringify(recent));}catch{}
+  drawRecent();
+}
+by('recent-clear').addEventListener('click',()=>{
+  recent=[];
+  try{localStorage.removeItem(recentKey);}catch{}
+  drawRecent();
+  by('recent-scans').querySelector('summary')?.focus();
+});
+drawRecent();
+
+function resetTorch(){
+  torch.hidden=true;
+  torch.disabled=false;
+  torch.setAttribute('aria-pressed','false');
+  torchNote.hidden=true;
+  torchNote.textContent='';
+}
+function showTorch(track){
+  try {
+    const available = track?.getCapabilities?.().torch;
+    torch.hidden = available!==true && !(Array.isArray(available) && available.includes(true) && available.includes(false));
+  } catch { resetTorch(); }
+}
+torch.addEventListener('click',async()=>{
+  const track=stream?.getVideoTracks()[0], token=generation;
+  if(!track || torch.hidden || torch.disabled)return;
+  torch.disabled=true;
+  torchNote.hidden=true;
+  torchNote.textContent='';
+  const on=torch.getAttribute('aria-pressed')!=='true';
+  try{
+    await track.applyConstraints({advanced:[{torch:on}]});
+    if(token!==generation)return;
+    const actual=track.getSettings?.().torch;
+    if(typeof actual==='boolean' && actual!==on)throw new Error('Flashlight did not switch');
+    torch.setAttribute('aria-pressed',String(on));
+  }catch{
+    if(token!==generation)return;
+    torchNote.hidden=false;
+    torchNote.textContent='Couldn’t switch the flashlight. Try brighter light.';
+  }finally{
+    if(token===generation)torch.disabled=false;
+  }
+});
 
 function emitResult(detail) {
   document.dispatchEvent(new CustomEvent('piecepavilion:scanner-result', {detail: Object.freeze({...detail})}));
@@ -60,6 +131,7 @@ zoom.addEventListener('input',setPreviewZoom);
 
 function shutCamera() {
   generation++;
+  resetTorch();
   clearTimeout(timer);
   timer = null;
   stream?.getTracks().forEach(track => track.stop());
@@ -76,7 +148,7 @@ function shutCamera() {
   start.disabled = false;
 }
 
-function present(raw) {
+function present(raw, saveRecent = true) {
   const candidate = lookUp(raw);
   if (candidate.kind === 'invalid') {
     status.textContent = 'That is not a recognized box-code format. Use the small square code, or enter exactly 7 digits.';
@@ -125,6 +197,9 @@ function present(raw) {
   emitResult(candidate.kind === 'identified' || report ? {kind:'rateable'} : {kind:'not-rateable'});
   status.textContent = candidate.kind === 'identified' ? 'Figure identified. Camera off.' : (report ? 'Code read. Published lookup shown below. Camera off.' : 'Unknown figure. Camera off.');
   result=collectionEntry(candidate,report);
+  if(saveRecent && (candidate.kind==='identified' || report)) {
+    rememberScan(candidate.kind==='identified' ? candidate.label : report.figure, candidate.kind!=='identified');
+  }
   keep.hidden = !result;
   keep.disabled = !result;
   keep.textContent = 'Add to my collection';
@@ -367,21 +442,25 @@ photoInput.addEventListener('change',()=>{
   if(file)scanPhoto(file);
 });
 
-async function openCamera() {
+async function openCamera(event) {
+  const fromNext = event?.currentTarget===next;
   if (start.disabled || stream) return;
   clearResult();
   const decoder = makeDecoder(window.ZXing,canvas,ctx);
   if (!ctx || !decoder) {
-    status.textContent = 'The camera decoder could not load. You can still enter a code below.';
+    status.textContent = 'The camera decoder could not load. Try a box photo.';
+    if(fromNext)start.focus();
     return;
   }
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    status.textContent = 'The camera needs an HTTPS page in Safari or another supported browser. You can still enter a code below.';
+    status.textContent = 'The camera needs an HTTPS page in Safari or another supported browser. Try a box photo.';
+    if(fromNext)start.focus();
     return;
   }
   const token = ++generation;
   start.disabled = true;
   stop.hidden = false;
+  if(fromNext)stop.focus({preventScroll:true});
   status.textContent = 'Allow camera access to scan a box.';
   try {
     const media = await navigator.mediaDevices.getUserMedia({
@@ -392,16 +471,18 @@ async function openCamera() {
       return;
     }
     stream = media;
-    tuneCamera(media.getVideoTracks()[0]);
+    const track=media.getVideoTracks()[0];
+    tuneCamera(track);
     video.srcObject = media;
     view.hidden = false;
     video.muted = true;
     await video.play();
     if (token !== generation) return;
     start.hidden = true;
+    showTorch(track);
     zoomRow.hidden = false;
     setPreviewZoom();
-    if(window.matchMedia('(max-width:600px)').matches && view.getBoundingClientRect().bottom>window.innerHeight-48)
+    if(fromNext || (window.matchMedia('(max-width:600px)').matches && view.getBoundingClientRect().bottom>window.innerHeight-48))
       view.scrollIntoView({block:'start'});
     status.textContent = 'Center one small square code. Hold still, tilt away from glare, and back up slightly if it looks blurry.';
     positionGuide();
@@ -438,6 +519,7 @@ async function openCamera() {
   } catch (err) {
     if (token !== generation) return;
     shutCamera();
+    if(fromNext)start.focus();
     status.textContent = ['NotAllowedError','PermissionDeniedError','SecurityError'].includes(err?.name)
       ? 'Camera permission was not granted. Try a box photo, or allow camera access in your browser and try again.'
       : 'There is no usable camera right now. Try a box photo instead.';
@@ -482,7 +564,7 @@ by('manual').addEventListener('submit',event=>{
   event.preventDefault();
   const field=by('code');
   clearResult();
-  if (present(field.value)) field.value='';
+  if (present(field.value, false)) field.value='';
   else field.focus();
 });
 window.addEventListener('pagehide',shutCamera);

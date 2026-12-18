@@ -11,7 +11,7 @@
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
-<script type="module" src="./scanner.mjs?v=20261216-19"></script>
+<script type="module" src="./scanner.mjs?v=20261218-scan-tools"></script>
 <script type="module" src="./figures-hub.mjs?v=20261217-cmf-both-types"></script>
 <script type="module" src="./scanner-note.mjs?v=20261216-18"></script>
 <script type="module" src="./feedback-local.mjs"></script>
@@ -43,6 +43,8 @@
 <div class="actions" id="primary-actions">
 <button id="start" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h3l2-2h4l2 2h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.7"/></svg>Scan box</button>
 <button id="stop" type="button" hidden>Stop camera</button>
+<button id="torch" class="secondary" type="button" aria-pressed="false" hidden>Flashlight</button>
+<span id="torch-note" class="hint" role="status" hidden></span>
 <label class="photo-picker secondary" for="box-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="m5 16 4-4 3 3 2-2 5 5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="15.7" cy="8.4" r="1.2" fill="currentColor"/></svg><span>Use a box photo</span><input id="box-photo" type="file" accept="image/*" aria-describedby="photo-tip"></label>
 </div>
 <div id="zoom-row" class="zoom-row" hidden><label for="zoom">Preview zoom</label><input id="zoom" type="range" min="1" max="2.5" step="0.1" value="1"><output id="zoom-value" for="zoom">1×</output></div>
@@ -74,7 +76,7 @@
 <button type="button" class="secondary" data-vote="correct" aria-pressed="false">Yes, correct</button>
 <button type="button" class="secondary" data-vote="wrong" aria-pressed="false">No, not correct</button>
 </div>
-<div class="actions"><button id="keep" type="button">Add to my collection</button><button id="next" type="button">Scan next box</button></div>
+<div class="actions"><button id="next" type="button">Scan next box</button><button id="keep" type="button" class="secondary">Add to my collection</button></div>
 </div>
 <details class="scan-help">
 <summary>How to scan a box</summary>
@@ -90,6 +92,13 @@
 <p class="hint" id="code-help">Paste the full decoded square code to check for a match. Seven digits alone won’t name a figure.</p>
 <div class="manual-row"><input id="code" name="code" aria-describedby="code-help" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="96" inputmode="numeric"><button type="submit">Check code</button></div>
 </form>
+<details class="scan-help" id="recent-scans">
+<summary>Recent scans <span id="recent-count" class="count">0</span></summary>
+<p class="hint">Your last 10 figure or model matches stay in this browser. Photos and box codes aren’t saved here.</p>
+<p id="recent-empty">No matches yet.</p>
+<ol id="recent-items"></ol>
+<button id="recent-clear" class="secondary" type="button" hidden>Clear recent scans</button>
+</details>
 </section>
 <section aria-labelledby="list-title" class="history-panel">
 <h2 id="list-title">My collection <span id="count" class="count">0</span></h2>
