@@ -1,4 +1,4 @@
-import {scannerDay,categoryOrder} from './figures-model.mjs?v=20261216-12';
+import {scannerDay,categoryOrder,archive} from './figures-model.mjs?v=20261216-12';
 const by=id=>document.getElementById(id);
 const el=(t,s)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;return n;};
 // Categories matched to BrickLink's public Collectible Minifigures catalog tree.
@@ -20,7 +20,11 @@ function collectStock(items){
     const name=String(p.name??'');
     const waveBox=/^(\d{4,5})-\d+$/.exec(no)?.[1];
     if(waveBox&&Object.hasOwn(catalogPaths,waveBox)){available.add(waveBox);continue;}
-    const series=/\bSeries\s+(\d{1,2})\b/i.exec(name)?.[1];
+    // Loose figures sometimes use a theme-specific ID (e.g. tlm148).
+    const seriesLabel=name.replace(/\s+\((?:Minifigure Only|Complete)[^)]*\)\s*$/i,'').split(',').at(-1).trim().toLowerCase();
+    const namedWave=archive.find(w=>!w.number&&Object.hasOwn(catalogPaths,w.id)&&w.name.toLowerCase()===seriesLabel);
+    if(namedWave){available.add(namedWave.id);continue;}
+    const series=/^series\s+(\d{1,2})$/i.exec(seriesLabel)?.[1];
     if(series){const w=Object.entries(seriesBoxes).find(([,n])=>n===Number(series))?.[0];if(w)available.add(w);}
     if(/^(colshr|colshrek)/i.test(no))available.add('71053');
     if(/^coltm/i.test(no))available.add('71033');
@@ -29,8 +33,9 @@ function collectStock(items){
 }
 const seriesBoxes={"8683":1,"8684":2,"8803":3,"8804":4,"8805":5,"8827":6,"8831":7,"8833":8,"71000":9,"71001":10,"71002":11,"71007":12,"71008":13,"71010":14,"71011":15,"71013":16,"71018":17,"71021":18,"71025":19,"71027":20,"71029":21,"71032":22,"71034":23,"71037":24,"71045":25,"71046":26,"71048":27,"71051":28,"71052":29,"71054":30};
 function shopURL(id) {
-  const leaf=catalogPaths[id]?.split('.').at(-1);
-  return leaf?'https://store.bricklink.com/PiecePavilion?catID='+encodeURIComponent(leaf)+'#/shop':null;
+  const path=Object.hasOwn(catalogPaths,id)?catalogPaths[id]:null;
+  // Include both Sets and Minifigures by leaving itemType unspecified.
+  return path?`https://store.bricklink.com/PiecePavilion#/shop?o={%22catID%22:%22${path}%22,%22showHomeItems%22:0}`:null;
 }
 function setWaveLink(link) {
   const id=link.dataset.seriesId;
