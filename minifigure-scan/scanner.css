@@ -182,6 +182,12 @@ main{overflow-wrap:anywhere}
   line-height:1.14;
   text-align:center;
 }
+#scan-featured [data-item-live] > .scan-featured-link {
+  display:block;
+  width:100%;
+  margin-inline:auto;
+  box-sizing:border-box;
+}
 #scan-featured [data-item-live] figure {
   width:100%;
   margin:0 auto;
