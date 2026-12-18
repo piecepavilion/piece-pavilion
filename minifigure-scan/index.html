@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://img.bricklink.com/ItemImage/ https://img.bricklink.com/S/ https://img.bricklink.com/SL/ https://img.bricklink.com/M/ https://img.bricklink.com/ML/ https://img.bricklink.com/P/ https://img.bricklink.com/PL/ https://img.bricklink.com/I/ https://img.bricklink.com/IL/ https://img.bricklink.com/G/ https://img.bricklink.com/GL/ https://img.bricklink.com/B/ https://img.bricklink.com/BL/ https://img.bricklink.com/C/ https://img.bricklink.com/CL/ https://img.bricklink.com/O/ https://img.bricklink.com/OL/ https://img.bricklink.com/U/ https://img.bricklink.com/UL/; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
-<link rel="stylesheet" href="./scanner.css?v=20261217-item-center">
+<link rel="stylesheet" href="./scanner.css?v=20261217-fine-print">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
@@ -130,9 +130,12 @@
 <footer class="scanner-fine-print" aria-label="About this scanner">
   <p class="scanner-testing"><strong>This is still in testing and may be wrong.</strong></p>
   <p>The scanner works best with newer boxes that have a small square code. Earlier series in plastic bags will usually not work. We’re still testing more boxes and improving matches.</p>
-  <p id="scan-featured-credit" class="scan-featured-credit" hidden>The term ‘BrickLink’ is a trademark of BrickLink, Inc. This application uses the BrickLink API but is not endorsed or certified by BrickLink, Inc.</p>
-<p>Some older packages identify the series, not the figure. Piece Pavilion is independent and is not affiliated with or endorsed by the LEGO Group. Shrek checklist artwork: LEGO and DreamWorks.</p>
-<p>Open-source credits: <a href="./vendor/LICENSE.txt">ZXing</a>, <a href="./vendor/LICENSE-zxing-wasm.txt">ZXing-WASM</a>, <a href="./vendor/LICENSE-lscan.txt">L-Scan data</a>.</p>
+  <p>Some older packages identify the series, not the figure.</p>
+  <div class="scanner-fine-print__credits">
+    <p>Piece Pavilion is independent and is not affiliated with or endorsed by the LEGO Group. Shrek checklist artwork: LEGO and DreamWorks.</p>
+    <p id="scan-featured-credit" class="scan-featured-credit" hidden>The term ‘BrickLink’ is a trademark of BrickLink, Inc. This application uses the BrickLink API but is not endorsed or certified by BrickLink, Inc.</p>
+    <p>Open-source credits: ZXing, ZXing-WASM, L-Scan data.</p>
+  </div>
 </footer>
 <canvas id="frame" hidden></canvas>
 </main>
