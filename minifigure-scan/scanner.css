@@ -174,3 +174,33 @@ main{overflow-wrap:anywhere}
 /* Scheduled picks without cleared photos use a deliberate catalog card. */
 .scan-featured-link:has(.featured-catalog-link:not([hidden])) figure{padding:.6rem .55rem .7rem;border-radius:.7rem;background:#f5f9fd}
 .featured-catalog-link{display:block;color:#145789;margin-top:.25rem;text-decoration:underline;text-underline-offset:.15em;font-size:.9rem}
+
+/* Item of the Day: keep this layout scoped to the daily card. */
+#scan-featured:has([data-item-live]:not([hidden])) #scan-featured-heading {
+  margin:0 0 .7rem;
+  font-size:clamp(1.35rem,5vw,1.75rem);
+  line-height:1.14;
+  text-align:center;
+}
+#scan-featured [data-item-live] figure {
+  width:100%;
+  margin:0 auto;
+}
+#scan-featured [data-item-live] img {
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:clamp(172px,56vw,245px);
+  margin:0 auto;
+  object-fit:contain;
+  object-position:center;
+}
+#scan-featured [data-item-live] figcaption {
+  width:100%;
+  margin:.7rem auto 0;
+  padding-inline:.35rem;
+  box-sizing:border-box;
+  text-align:center;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
