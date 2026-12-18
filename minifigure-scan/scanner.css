@@ -127,10 +127,10 @@ main{overflow-wrap:anywhere}
 .current-series-photo{display:block;width:min(100%,19rem);height:auto;margin:.65rem auto 0;border:1px solid var(--line);border-radius:.6rem}
 
 .scanner-hub{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
-.scanner-hub .scanner-fine-print{margin:clamp(1rem,3vw,2rem) 0 .65rem;padding:clamp(.85rem,2.5vw,1.2rem);background:#fff;border:1px solid #bfd3e5;border-radius:1.1rem;font-size:.84rem;line-height:1.5}
+.scanner-hub .scanner-fine-print{margin:.75rem 0 .35rem;padding:0 .25rem;background:transparent;font-size:.75rem;line-height:1.45}
 .scanner-fine-print p{margin:0}
-.scanner-fine-print p + p{margin-top:.4rem}
-.scanner-fine-print__credits{border-top:1px solid var(--line);margin-top:.75rem;padding-top:.65rem;color:#41546a}
+.scanner-fine-print p + p{margin-top:.25rem}
+.scanner-fine-print__credits{border-top:1px solid var(--line);margin-top:.45rem;padding-top:.4rem;color:#41546a}
 .hub-grid .series-catalog-list{list-style:none;margin:0 0 .5rem;padding:0 0 0 .7rem}
 .hub-grid .series-catalog-list li{padding:0}
 .hub-grid .series-catalog-list a{display:block;min-height:44px;padding:.65rem 0}
@@ -170,7 +170,7 @@ main{overflow-wrap:anywhere}
 #scan-vote-question{flex-basis:100%;margin:0;font-weight:700}
 #scan-vote button{padding:.45rem .65rem;min-height:44px;white-space:normal}
 .result:has(#scan-vote:not([hidden])){padding-right:clamp(.8rem,3.4vw,1.05rem)}
-.scanner-fine-print .scanner-testing{font-size:1.06rem;color:var(--ink);margin-bottom:.4rem}
+.scanner-fine-print .scanner-testing{font-size:.875rem;color:var(--ink);margin-bottom:.25rem}
 .collection-id{white-space:nowrap}
 
 /* Scheduled picks without cleared photos use a deliberate catalog card. */
