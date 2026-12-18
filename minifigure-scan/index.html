@@ -15,6 +15,7 @@
 <script type="module" src="./figures-hub.mjs?v=20261216-17"></script>
 <script type="module" src="./scanner-note.mjs?v=20261216-18"></script>
 <script type="module" src="./feedback-local.mjs"></script>
+<script type="module" src="./item-of-day.mjs?v=1"></script>
 </head>
 <body>
 <main class="scanner-hub">
@@ -100,9 +101,12 @@
 <aside class="hub-left" aria-label="Featured items and current series">
   <section id="scan-featured" aria-labelledby="scan-featured-heading">
     <h2 id="scan-featured-heading">Coming Soon</h2>
-    <div class="scan-featured-link">
+    <div data-item-live hidden><a class="scan-featured-link" target="_blank" rel="noopener noreferrer">
+      <figure><img alt="" width="300" height="200"><figcaption></figcaption></figure>
+    </a></div>
+    <div data-item-teaser><div class="scan-featured-link">
       <figure><img src="./mr-gold-teaser.webp" width="295" height="480" alt="Mr. Gold with his top hat and diamond-topped staff"></figure>
-    </div>
+    </div></div>
   </section>
   <section aria-labelledby="current-series-heading">
     <h2 id="current-series-heading">Current Series</h2>
