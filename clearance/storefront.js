@@ -103,9 +103,66 @@
     const seed = id => Array.from(id).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 2166136261);
     const deck = items.slice().sort((a, b) => seed(a.id) - seed(b.id) || a.id.localeCompare(b.id));
     if (!deck.length) return [];
-    const step = deck.length > 10 ? 7 : 1;
+    const step = deck.length > 15 ? 7 : 1;
     const start = (Math.floor(now / spotlightPeriod) * step) % deck.length;
-    return deck.slice(start).concat(deck.slice(0, start)).slice(0, 10);
+    return deck.slice(start).concat(deck.slice(0, start)).slice(0, 15);
+  }
+
+  function spotlightMotion(track, button) {
+    const abort = new AbortController(), motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let paused = motion.matches, hover = false, frame = 0, previous = 0, position = 0, distance = 0;
+    let resumeTimer = 0, swiping = false;
+    const stop = () => { cancelAnimationFrame(frame); frame = 0; previous = 0; };
+    function canMove() {
+      return distance && !paused && !hover && !swiping && !document.hidden && !track.contains(document.activeElement);
+    }
+    function step(ts) {
+      frame = 0;
+      if (!canMove()) return;
+      if (previous) {
+        position = (position + Math.min(ts - previous, 50) * .038) % distance;
+        track.scrollLeft = position;
+      }
+      previous = ts;
+      frame = requestAnimationFrame(step);
+    }
+    function sync() {
+      if (!canMove()) { stop(); return; }
+      if (!frame) { position = track.scrollLeft % distance; frame = requestAnimationFrame(step); }
+    }
+    function remeasure() {
+      const primary = track.querySelector(".ppcl-spotlight-set");
+      const copy = track.querySelector(".ppcl-spotlight-copy");
+      const scrollable = !!(primary && copy && primary.offsetWidth > track.clientWidth);
+      if (copy) copy.hidden = !scrollable;
+      distance = scrollable ? copy.offsetLeft - primary.offsetLeft : 0;
+      button.hidden = !distance;
+      sync();
+    }
+    function updateLabel() {
+      button.textContent = paused ? "Play" : "Pause";
+      button.setAttribute("aria-label", paused ? "Play featured deals" : "Pause featured deals");
+    }
+    function deferMotion() {
+      swiping = true; sync();
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => { swiping = false; sync(); }, 2200);
+    }
+    const listen = (el, type, fn) => el.addEventListener(type, fn, {signal: abort.signal});
+    listen(button, "click", () => { paused = !paused; updateLabel(); sync(); });
+    listen(track, "pointerenter", e => { if (e.pointerType === "mouse") { hover = true; sync(); } });
+    listen(track, "pointerleave", e => { if (e.pointerType === "mouse") { hover = false; sync(); } });
+    listen(track, "pointerdown", deferMotion);
+    listen(track, "pointerup", deferMotion);
+    listen(track, "wheel", deferMotion);
+    listen(track, "focusin", sync);
+    listen(track, "focusout", () => queueMicrotask(sync));
+    listen(document, "visibilitychange", sync);
+    listen(motion, "change", () => { paused = motion.matches; updateLabel(); sync(); });
+    const resize = new ResizeObserver(remeasure);
+    resize.observe(track);
+    updateLabel();
+    return { remeasure, dispose() { paused = true; stop(); clearTimeout(resumeTimer); resize.disconnect(); abort.abort(); } };
   }
 
   function renderSpotlight(root, track, deals) {
@@ -132,7 +189,20 @@
       link.append(pic, el("strong", "", deal.discountPct + "% off"));
       return link;
     });
-    track.replaceChildren(...links);
+    const set = el("div", "ppcl-spotlight-set");
+    const copy = el("div", "ppcl-spotlight-set ppcl-spotlight-copy");
+    copy.setAttribute("aria-hidden", "true");
+    set.append(...links);
+    for (const link of links) {
+      // A second visual set allows a seamless wrap. Only the originals are tab stops.
+      const duplicate = link.cloneNode(true);
+      duplicate.tabIndex = -1;
+      duplicate.removeAttribute("aria-label");
+      const image = duplicate.querySelector("img");
+      image?.addEventListener("error", () => { image.parentElement.textContent = "LEGO"; });
+      copy.append(duplicate);
+    }
+    track.replaceChildren(set, copy);
     root.hidden = !links.length;
     track.scrollLeft = scroll;
     if (focused) (links.find(link => link.dataset.spotlightId === focused) ||
@@ -259,6 +329,8 @@
     let batch = 0, lastView = null, nodes = [], phaseMap = new Map();
     const spotlight = document.getElementById("ppcl-spotlight");
     const track = document.getElementById("ppcl-spotlight-track");
+    const motionButton = document.getElementById("ppcl-spotlight-motion");
+    const ticker = track && motionButton ? spotlightMotion(track, motionButton) : null;
     let lastSpotlight = "";
     let spotlightInput = "";
     function refreshView() {
@@ -284,6 +356,7 @@
           if (signature !== lastSpotlight) {
             lastSpotlight = signature;
             renderSpotlight(spotlight, track, picks);
+            ticker?.remeasure();
           }
         }
       }
@@ -370,6 +443,7 @@
       if (disposed) return;
       disposed = true;
       clearInterval(heartbeat);
+      ticker?.dispose();
       if (typeof detach === "function") detach();
       if (instances.get(root) === dispose) instances.delete(root);
     }
