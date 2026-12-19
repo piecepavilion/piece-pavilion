@@ -1,7 +1,7 @@
 import { publishedCandidate, publishedModel, codeCatalogURL, isDisputedBoxCode } from './box-code-preview.mjs?v=20261216-19';
 import { lookUp, collectionEntry, appendBox, scanRegions, guideRect } from './scanner-core.mjs?v=20261216-19';
 import {makeDecoder} from './decode.mjs';
-import {copies, addCopy, checklistChanged, storageChanged, figureKey} from './collection.mjs?v=1';
+import {copies, addCopy, checklistChanged, storageChanged, figureKey} from './collection.mjs?v=2';
 import {archive} from './figures-model.mjs?v=20261216-12';
 
 const by = id => document.getElementById(id);

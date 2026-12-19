@@ -1,5 +1,5 @@
 import {scannerDay,categoryOrder,archive} from './figures-model.mjs?v=20261216-12';
-import {attachChecklist, resetChecklistViews} from './series-checklists.mjs?v=1';
+import {attachChecklist, resetChecklistViews} from './series-checklists.mjs?v=2';
 const by=id=>document.getElementById(id);
 const el=(t,s)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;return n;};
 // Categories matched to BrickLink's public Collectible Minifigures catalog tree.

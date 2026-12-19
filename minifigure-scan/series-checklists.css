@@ -18,3 +18,14 @@
 .series-checklist-qty:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.15rem .35rem;padding:0 .25rem .2rem;color:#294b6e;font-size:.75rem}
 .series-checklist-qty button{min-width:44px;min-height:44px;padding:.2rem;font-size:1rem}
 .hub-grid .series-catalog-list .series-checklist + a{padding:.25rem .3rem;color:#145789;font-size:.78rem}
+
+
+/* Account-free checklist backup. */
+.checklist-backup{margin:.35rem 0 .65rem;overflow-wrap:anywhere}
+.checklist-backup label{display:block;font-weight:700;margin:.7rem 0 .25rem}
+.checklist-backup input{max-width:100%;box-sizing:border-box;padding:.45rem .35rem;line-height:1.4}
+.checklist-backup #checklist-import-plan{background:#f3f8ff;border:1px solid var(--line);border-radius:.6rem;margin:.65rem 0;padding:.55rem}
+.checklist-backup #checklist-import-description,.checklist-backup #checklist-backup-status{font-size:.87rem;color:#294b6e}
+.checklist-backup #checklist-backup-status:empty{display:none}
+.checklist-backup-actions{display:flex;gap:.35rem;flex-wrap:wrap}
+.checklist-backup button{white-space:normal}
