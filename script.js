@@ -1,16 +1,26 @@
-// ===== SHARED NEWSROOM NAVIGATION =====
+// ===== SHARED CLEARANCE NAVIGATION =====
 // Public pages share this script even when their static header is older.
 // Keep the desktop navigation and mobile drawer aligned with the homepage.
-function syncNewsroomNavigation() {
+function syncClearanceNavigation() {
   document.querySelectorAll('.header-nav, .sidebar-links').forEach(nav => {
-    const existing = nav.querySelector('a[href="/spotlight/"]');
+    const existing = nav.querySelector('a[href="/clearance/"]');
+    const old = nav.querySelector('a[href="/spotlight/"]');
+    if (old && existing) {
+      const row = nav.classList.contains('sidebar-links') ? old.closest('li') : old;
+      row?.remove();
+    } else if (old) {
+      old.setAttribute('href', '/clearance/');
+      old.removeAttribute('aria-current');
+      old.textContent = 'Clearance';
+      return;
+    }
     if (existing) {
-      existing.textContent = 'Newsroom';
+      existing.textContent = 'Clearance';
       return;
     }
     const link = document.createElement('a');
-    link.href = '/spotlight/';
-    link.textContent = 'Newsroom';
+    link.href = '/clearance/';
+    link.textContent = 'Clearance';
     const isList = nav.classList.contains('sidebar-links');
     const item = isList ? document.createElement('li') : link;
     if (isList) item.appendChild(link);
@@ -24,7 +34,7 @@ function syncNewsroomNavigation() {
     }
   });
 }
-syncNewsroomNavigation();
+syncClearanceNavigation();
 
 // Keep desktop and mobile public menus consistent, including older pages.
 function syncStoreNavigation() {
@@ -42,15 +52,15 @@ function syncStoreNavigation() {
       item.appendChild(link);
       return item;
     };
-    const newsroom = row(nav.querySelector('a[href="/spotlight/"]'));
-    if (newsroom && newsroom.parentNode === nav) {
+    const clearance = row(nav.querySelector('a[href="/clearance/"]'));
+    if (clearance && clearance.parentNode === nav) {
       const staff = row(nav.querySelector('a[href="/employees/"]'));
-      if (staff?.parentNode === nav && newsroom.nextElementSibling !== staff)
-        nav.insertBefore(newsroom, staff);
+      if (staff?.parentNode === nav && clearance.nextElementSibling !== staff)
+        nav.insertBefore(clearance, staff);
       const release = row(nav.querySelector('a[href="' + releasePath + '"]'));
-      if (!release) nav.insertBefore(make(releasePath, 'New Releases'), newsroom);
-      else if (release.parentNode === nav && release.nextElementSibling !== newsroom)
-        nav.insertBefore(release, newsroom);
+      if (!release) nav.insertBefore(make(releasePath, 'New Releases'), clearance);
+      else if (release.parentNode === nav && release.nextElementSibling !== clearance)
+        nav.insertBefore(release, clearance);
     }
     const finder = nav.querySelector('a[href="' + finderPath + '"]');
     if (finder) {
@@ -77,7 +87,7 @@ function compactBlogMenu() {
   const drawer = document.querySelector('.sidebar-links');
   if (!drawer) return;
   const routes = [['/#shop','Shop'],['/parts/','LEGO Database'],['/blog/','Blog'],['/#sell','Sell'],
-    ['/blog/coming-soon/','New Releases'],['/spotlight/','Newsroom'],['/employees/','Staff']];
+    ['/blog/coming-soon/','New Releases'],['/clearance/','Clearance'],['/employees/','Staff']];
   const saved = routes.map(([href,label], i) => {
     const existing = drawer.querySelector('a[href="' + href + '"]');
     const a = existing || document.createElement('a');

@@ -17,6 +17,7 @@
     .wrap{max-width:900px;margin:0 auto;padding:14px}
     .topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
     .pp-embedded .pp-newsroom-site-header,.pp-embedded .pp-newsroom-site-drawer,.pp-embedded .pp-newsroom-site-overlay{display:none!important}
+    .pp-embedded #pp-newsroom-closed{display:none!important}
     .topbar .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
     .topbar img{height:34px;width:34px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.15)}
     .topbar .name{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.05rem}
@@ -56,6 +57,7 @@
   </style>
   <link rel="stylesheet" href="/magazine/magazine.css?v=20261107-pages" />
   <script src="/magazine/magazine.js?v=20261108-visibility" defer></script>
+  <script src="/newsroom-visibility.js?v=20261219a" defer></script>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
 </head>
 <body class="pp-newsroom pp-even-public-menu">
@@ -76,7 +78,7 @@
       <li><a href="/blog/">Blog</a></li>
       <li><a href="/#sell">Sell</a></li>
       <li><a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a></li>
-      <li><a href="/spotlight/" aria-current="page">Newsroom</a></li>
+      <li><a href="/clearance/">Clearance</a></li>
       <li class="sidebar-staff"><a href="/employees/">Staff</a></li>
     </ul>
   </nav>
@@ -115,7 +117,7 @@
         </a>
         <a href="/#sell">Sell</a>
         <a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a>
-        <a href="/spotlight/" aria-current="page">Newsroom</a>
+        <a href="/clearance/">Clearance</a>
         <a href="/employees/" class="nav-staff">Staff</a>
       </nav>
       <div class="header-actions">
@@ -149,8 +151,13 @@
       <a class="home release-link" href="/blog/coming-soon/" target="_top">New Releases</a>
       <a class="shop" href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">Shop Now &rarr;</a>
     </div>
-    <section data-pp-magazine hidden aria-label="Piece Pavilion Newsroom" style="margin-bottom:28px"></section>
-    <div id="root"></div>
+    <section id="pp-newsroom-closed" class="empty" aria-labelledby="pp-newsroom-closed-title">
+      <h1 id="pp-newsroom-closed-title">The Newsroom is closed for now</h1>
+      <p>See upcoming LEGO sets and gifts on New Releases.</p>
+      <a class="shop" href="/blog/coming-soon/" target="_top">New Releases &rarr;</a>
+    </section>
+    <section id="pp-newsroom-magazine" hidden aria-label="Piece Pavilion Newsroom" style="margin-bottom:28px"></section>
+    <div id="root" hidden></div>
   </div>
 
   <script>
@@ -216,13 +223,22 @@
       reset();
     }
 
-    fetch('/spotlight/data.json?_=' + Date.now())
-      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){
-        var items = (j.items || []);
-        if (items.length) slideshow(items); else emptyState();
-      })
-      .catch(emptyState);
+    function loadSlideshow(){
+      fetch('/spotlight/data.json?_=' + Date.now())
+        .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function(j){
+          var items = (j.items || []);
+          if (items.length) slideshow(items); else emptyState();
+        })
+        .catch(emptyState);
+    }
+    // The existing BrickLink store splash remains usable when the Newsroom is closed.
+    if (window.self !== window.top) {
+      root.hidden = false;
+      loadSlideshow();
+    } else {
+      document.addEventListener('pp:newsroom-open', loadSlideshow, {once:true});
+    }
   })();
   </script>
   <!-- Lets BrickLink's splash iframe auto-size to this page's height (optional per BrickLink docs). -->
@@ -243,7 +259,7 @@
   <script>
     if (window.self === window.top) {
       const shared = document.createElement("script");
-      shared.src = "/script.js?v=20261205-mobile-menu-fa1aad37";
+      shared.src = "/script.js?v=20261219-clearance-nav";
       document.body.appendChild(shared);
     }
   </script>

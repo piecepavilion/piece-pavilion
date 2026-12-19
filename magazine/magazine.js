@@ -104,11 +104,9 @@
           if(!post) return;
           global.PPFeatured.renderBlog(root,feature.summary ? {...post,summary:feature.summary} : post);
         }else{
-          const featured=feature?.kind==='newsroom'
-            ? visiblePages.find(a=>a.id===feature.id)
-            : visiblePages.find(a=>a.id===data.layout?.homepageId) || visiblePages[0];
-          if(!featured) return;
-          render(root,feature?.summary ? {...featured,dek:feature.summary} : featured,false);
+          // The public Newsroom entrance is the Blog banner. Keep the other
+          // homepage feature modes available, but do not link to Newsroom here.
+          return;
         }
         global.PPFeatured?.applyCard?.(root,feature?.kind,feature?.card);
       }
