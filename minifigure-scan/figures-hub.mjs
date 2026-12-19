@@ -74,12 +74,15 @@ function archiveGroup(label,expanded,key=label){
   group.append(el('summary',label));
   return group;
 }
-function waveList(waves,expanded){
+function waveList(waves,expanded,category){
   const list=el('ul');
   list.className='series-catalog-list';
   for(const w of waves){
     const item=el('li');
-    const checklist=attachChecklist(w,expanded.has('checklist:'+w.id));
+    // Keep two disclosure states for Series 14, but one collection keyed by its wave ID.
+    const viewKey='checklist:'+w.id+(w.id===halloweenId&&category==='Series 11–20'?':numbered':'');
+    const checklist=attachChecklist(w,expanded.has(viewKey));
+    if(checklist)checklist.dataset.key=viewKey;
     const link=el('a',checklist?'View on BrickLink ↗':w.name);
     link.href=catalogURL(w.id);
     link.target='_blank';
@@ -144,9 +147,9 @@ function render(now=new Date()){
         return extras.length?[cartoons,fantasy,random]:[cartoons,fantasy];
       }
       const group=archiveGroup(category,expanded);
-      const visible=today.available.filter(w=>w.groups.includes(category)&&w.id!==halloweenId);
+      const visible=today.available.filter(w=>w.groups.includes(category)&&(w.id!==halloweenId||category==='Series 11–20'));
       if(category==='Other & Sports')visible.push(...pick([halloweenId]));
-      group.append(waveList(visible,expanded));
+      group.append(waveList(visible,expanded,category));
       return [group];
     });
     root.replaceChildren(...groups);
