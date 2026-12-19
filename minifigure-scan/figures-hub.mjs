@@ -1,4 +1,5 @@
 import {scannerDay,categoryOrder,archive} from './figures-model.mjs?v=20261216-12';
+import {attachChecklist, resetChecklistViews} from './series-checklists.mjs?v=1';
 const by=id=>document.getElementById(id);
 const el=(t,s)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;return n;};
 // Categories matched to BrickLink's public Collectible Minifigures catalog tree.
@@ -73,18 +74,20 @@ function archiveGroup(label,expanded,key=label){
   group.append(el('summary',label));
   return group;
 }
-function waveList(waves){
+function waveList(waves,expanded){
   const list=el('ul');
   list.className='series-catalog-list';
   for(const w of waves){
     const item=el('li');
-    const link=el('a',w.name);
+    const checklist=attachChecklist(w,expanded.has('checklist:'+w.id));
+    const link=el('a',checklist?'View on BrickLink ↗':w.name);
     link.href=catalogURL(w.id);
     link.target='_blank';
     link.rel='noopener noreferrer';
     link.dataset.seriesId=w.id;
     link.dataset.seriesName=w.name;
     setWaveLink(link);
+    if(checklist)item.append(checklist);
     item.append(link);
     list.append(item);
   }
@@ -121,28 +124,29 @@ function render(now=new Date()){
   if(!last||rollover){
     const root=by('figure-groups');
     const expanded=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.key));
+    resetChecklistViews();
     const byId=new Map(today.available.map(w=>[w.id,w]));
     const pick=ids=>ids.map(id=>byId.get(id)).filter(Boolean);
     const namedIds=new Set([...cartoonIds,...fantasyGroups.flatMap(([,ids])=>ids),halloweenId]);
     const groups=categoryOrder.flatMap(category=>{
       if(category==='Special Series'){
         const cartoons=archiveGroup('Cartoon Favorites',expanded);
-        cartoons.append(waveList(pick(cartoonIds)));
+        cartoons.append(waveList(pick(cartoonIds),expanded));
         const fantasy=archiveGroup('Fantasy & Heroes',expanded);
         for(const [label,ids] of fantasyGroups){
           const subgroup=archiveGroup(label,expanded,'Fantasy & Heroes#'+label);
-          subgroup.append(waveList(pick(ids)));
+          subgroup.append(waveList(pick(ids),expanded));
           fantasy.append(subgroup);
         }
         const random=archiveGroup('Random',expanded);
         const extras=today.available.filter(w=>w.groups.includes(category)&&!namedIds.has(w.id));
-        random.append(waveList(extras));
+        random.append(waveList(extras,expanded));
         return extras.length?[cartoons,fantasy,random]:[cartoons,fantasy];
       }
       const group=archiveGroup(category,expanded);
       const visible=today.available.filter(w=>w.groups.includes(category)&&w.id!==halloweenId);
       if(category==='Other & Sports')visible.push(...pick([halloweenId]));
-      group.append(waveList(visible));
+      group.append(waveList(visible,expanded));
       return [group];
     });
     root.replaceChildren(...groups);

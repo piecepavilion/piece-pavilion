@@ -1,0 +1,4 @@
+/* Keep store sightings subordinate to the release calendar. */
+.pp-early-shelf-note{margin:.55rem 0 .9rem;padding:.5rem .7rem;background:#f7efe6;color:#3e322d;border-left:3px solid #865241;border-radius:.3rem;font-size:.9rem;line-height:1.4}
+.pp-early-shelf-note p{margin:0}
+.pp-early-shelf-note a{font-weight:650;color:#782531;text-underline-offset:.15em;white-space:normal}
