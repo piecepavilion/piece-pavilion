@@ -169,6 +169,11 @@
     </div>
   </section>
   <section class="pane newsroom-pane" id="pane-newsroom" role="tabpanel" aria-labelledby="tab-newsroom">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px">
+      <button class="newsroom-status-button" id="pp-newsroom-toggle" type="button" style="min-height:44px" disabled>Open Newsroom</button>
+      <span id="pp-newsroom-status" role="status" aria-live="polite">Checking Newsroom status…</span>
+    </div>
+    <script src="/newsroom-visibility.js?v=20261219a" defer></script>
     <div class="newsroom-tabs" role="tablist" aria-label="Newsroom editors">
       <button class="newsroom-tab" id="newsroom-spotlight" role="tab" type="button" data-newsroom="spotlight" aria-controls="newsroom-panel-spotlight" aria-selected="false" tabindex="-1">Newsroom slideshow</button>
       <button class="newsroom-tab" id="newsroom-magazine" role="tab" type="button" data-newsroom="magazine" aria-controls="newsroom-panel-magazine" aria-selected="true">Newsroom article</button>
