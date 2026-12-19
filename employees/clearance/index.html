@@ -7,7 +7,6 @@
 <title>Clearance Editor | Piece Pavilion Staff</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/employees/clearance/staff.css?v=20261219a">
-<link rel="stylesheet" href="/employees/clearance/deal-calendar.css?v=1">
 <style>
 body{margin:0;background:#f2f6fc;color:#17213a;font-family:system-ui,sans-serif}
 .pp-clearance-staff-nav{background:#fff;border-bottom:1px solid #dce4f0}
@@ -19,39 +18,17 @@ body{margin:0;background:#f2f6fc;color:#17213a;font-family:system-ui,sans-serif}
 <script src="/clearance/clearance-core.js?v=20261219a" defer></script>
 <script src="/employees/clearance/staff-api.js?v=20261219a" defer></script>
 <script src="/employees/clearance/staff.js?v=20261219-draft" defer></script>
-<script src="/employees/clearance/deal-calendar.js?v=1" defer></script>
 <script src="/employees/clearance/batch-review.js?v=20261219a" defer></script>
-<link rel="stylesheet" href="/employees/shopper-preview.css?v=20261219a">
-<script src="/employees/shopper-preview.js?v=20261219a" defer></script>
 </head>
 <body>
-<nav class="pp-clearance-staff-nav" aria-label="Clearance staff navigation"><div><a href="/employees/">Back to Staff</a><a href="/clearance/" target="_blank" rel="noopener noreferrer">View public Clearance</a></div></nav>
+<nav class="pp-clearance-staff-nav" aria-label="Clearance staff navigation"><div><a href="/employees/">Back to Staff</a><a href="/clearance/" target="_blank" rel="noopener noreferrer">View public Clearance</a><a href="/employees/clearance/closeout/">Close out expired offers</a></div></nav>
 <main id="pp-clearance-staff"><p class="pp-clearance-staff-load" role="status">Loading Clearance editor…</p><noscript><p class="pp-clearance-staff-load">Turn on JavaScript to use the Clearance editor.</p></noscript></main>
 <script>
 document.addEventListener("DOMContentLoaded",function(){
   const root=document.getElementById("pp-clearance-staff");
   try {
     if(!window.PPClearanceStaff || !window.PPClearanceStaffAPI)throw new Error();
-    const api=window.PPClearanceStaffAPI;
-    const calendarEnabled=location.hash !== "#batch-review" && !new URLSearchParams(location.hash.slice(1)).has("draft");
-    let calendar;
-    const editorApi=calendarEnabled && window.PPClearanceDealCalendar ? {
-      ...api,
-      async list() {
-        try {
-          const rows=await api.list();
-          try { calendar?.update(rows); } catch (_) {}
-          return rows;
-        } catch (error) {
-          try { calendar?.update(null); } catch (_) {}
-          throw error;
-        }
-      },
-    } : api;
-    window.PPClearanceStaff.mount(root,editorApi);
-    if (editorApi !== api) {
-      try {calendar=window.PPClearanceDealCalendar.mount(root,api);} catch (_) {}
-    }
+    window.PPClearanceStaff.mount(root,window.PPClearanceStaffAPI);
   }catch(_){
     const p=document.createElement("p");
     p.className="pp-clearance-staff-load";
