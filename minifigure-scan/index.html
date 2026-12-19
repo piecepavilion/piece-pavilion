@@ -8,11 +8,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://img.bricklink.com/ItemImage/ https://img.bricklink.com/S/ https://img.bricklink.com/SL/ https://img.bricklink.com/M/ https://img.bricklink.com/ML/ https://img.bricklink.com/P/ https://img.bricklink.com/PL/ https://img.bricklink.com/I/ https://img.bricklink.com/IL/ https://img.bricklink.com/G/ https://img.bricklink.com/GL/ https://img.bricklink.com/B/ https://img.bricklink.com/BL/ https://img.bricklink.com/C/ https://img.bricklink.com/CL/ https://img.bricklink.com/O/ https://img.bricklink.com/OL/ https://img.bricklink.com/U/ https://img.bricklink.com/UL/; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
 <link rel="stylesheet" href="./scanner.css?v=20261217-compact-footer">
+<link rel="stylesheet" href="./series-checklists.css?v=1">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
-<script type="module" src="./scanner.mjs?v=20261218-scan-tools"></script>
-<script type="module" src="./figures-hub.mjs?v=20261217-cmf-both-types"></script>
+<script type="module" src="./scanner.mjs?v=20261219-checklist-scorecard"></script>
+<script type="module" src="./figures-hub.mjs?v=20261219-checklist"></script>
 <script type="module" src="./scanner-note.mjs?v=20261216-18"></script>
 <script type="module" src="./feedback-local.mjs"></script>
 <script type="module" src="./item-of-day.mjs?v=1"></script>
@@ -101,8 +102,8 @@
 </details>
 </section>
 <section aria-labelledby="list-title" class="history-panel">
-<h2 id="list-title">My collection <span id="count" class="count">0</span></h2>
-<p class="hint">Your collection stays in this tab and clears when you reload.</p>
+<h2 id="list-title">Added this visit <span id="count" class="count">0</span></h2>
+<p class="hint">This list clears when you reload. Marked minifigures stay in your series checklists under <a href="#all-figs-heading">All CMFs</a>.</p>
 <p id="empty">No figures added yet.</p>
 <ol id="items"></ol>
 <button id="clear" class="secondary" type="button" hidden>Clear list</button>
@@ -132,6 +133,7 @@
   <section aria-labelledby="all-figs-heading">
     <p class="cmf-shop-line"><a href="https://store.bricklink.com/PiecePavilion#/shop?o=%7B%22catID%22%3A%22746%22%2C%22showHomeItems%22%3A0%7D" target="_blank" rel="noopener noreferrer">Check out our CMFs</a></p>
     <h2 id="all-figs-heading">All CMFs</h2>
+    <p id="checklist-intro" class="hint">Open any series to check off the figures you own. Your checklist stays in this browser, whether or not you scan a box.</p>
     <div id="figure-groups"></div>
   </section>
 </aside>
@@ -140,6 +142,7 @@
   <p class="scanner-testing"><strong>This is still in testing and may be wrong.</strong></p>
   <p>The scanner works best with newer boxes that have a small square code. Earlier series in plastic bags will usually not work. We’re still testing more boxes and improving matches.</p>
   <p>Some older packages identify the series, not the figure.</p>
+  <p>Scan photos and box codes stay on your device. We use anonymous outcome totals to improve the scanner.</p>
   <div class="scanner-fine-print__credits">
     <p>Piece Pavilion is independent and is not affiliated with or endorsed by the LEGO Group. Shrek checklist artwork: LEGO and DreamWorks.</p>
     <p id="scan-featured-credit" class="scan-featured-credit" hidden>The term ‘BrickLink’ is a trademark of BrickLink, Inc. This application uses the BrickLink API but is not endorsed or certified by BrickLink, Inc.</p>

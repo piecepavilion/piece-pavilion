@@ -3,6 +3,10 @@
 <style>body{margin:0;background:#f4f7fb;color:#182e43;font:1rem/1.5 system-ui,sans-serif}main{max-width:50rem;margin:auto;padding:1rem}details{background:#fff;border:1px solid #ccdce9;border-radius:12px;padding:.6rem 1rem}summary{min-height:44px;cursor:pointer;font-weight:700}h1{font-size:1.4rem;margin:.25rem 0 .7rem}p{margin:.15rem 0 .85rem}a{color:#17476e}textarea{display:block;box-sizing:border-box;width:100%;font:inherit;margin:.25rem 0;padding:.6rem}
 form{margin-bottom:1rem}label{font-weight:750}.preview{background:#fff4cf;border-radius:.6rem;padding:.5rem .65rem;margin:.5rem 0;white-space:pre-wrap;overflow-wrap:anywhere}button{font:inherit;min-height:44px;padding:.4rem .75rem}#scannerNoteStatus{margin-top:.45rem}
 </style>
+<link rel="stylesheet" href="/employees/shopper-preview.css?v=20261219a">
+<script src="/employees/shopper-preview.js?v=20261219a" defer></script>
+<link rel="stylesheet" href="./scanner-scorecard.css?v=1">
+<script type="module" src="./scanner-scorecard.mjs?v=1"></script>
 </head><body><main>
 <h1>Site Tracker Minifig Scan</h1>
 <p><a href="/minifigure-scan/" target="_blank" rel="noopener">Open the public scanner</a></p>
@@ -17,7 +21,23 @@ form{margin-bottom:1rem}label{font-weight:750}.preview{background:#fff4cf;border
 <button id="scannerNotePublish" type="submit" disabled>Publish note</button>
 <p id="scannerNoteStatus" role="status">Loading note…</p>
 </form></section>
-<details id="scanFeedbackNotes" open>
+<section class="scanner-score" id="scannerScorecard" aria-labelledby="scannerScoreTitle">
+<h2 id="scannerScoreTitle">Scanner Scorecard</h2>
+<p>Anonymous scan attempts, not unique people. Feedback votes are separate and do not measure accuracy.</p>
+<div class="scanner-score-controls"><label for="scannerScoreRange">Show</label>
+<select id="scannerScoreRange"><option value="1h">Last hour</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option></select>
+<button id="scannerScoreRefresh" type="button">Refresh</button></div>
+<p id="scannerScoreStatus" role="status">Loading scorecard…</p>
+<dl class="scanner-score-grid">
+<div><dt>Matches shown</dt><dd id="score-matched">—</dd></div>
+<div><dt>Couldn’t read code</dt><dd id="score-unreadable">—</dd></div>
+<div><dt>Code read, figure unknown</dt><dd id="score-unknown">—</dd></div>
+<div><dt>Correct votes</dt><dd id="score-correct">—</dd></div>
+<div><dt>Incorrect votes</dt><dd id="score-wrong">—</dd></div>
+</dl>
+<details><summary>What counts?</summary><p>“Matches shown” counts when the scanner gives a figure or model name, including possible matches. It does not mean someone opened the box. “Code read, figure unknown” includes codes where no single figure or model could be identified, including ambiguous codes. Unreadable attempts include eligible photos and cameras stopped after a sustained scan. Manual entry, camera permission errors, and leaving the page are excluded from scan totals. One person can contribute several attempts and votes. Scan attempts are grouped by minute; votes update only after the current 30-minute window ends.</p></details>
+</section>
+<details id="scanFeedbackNotes">
 <summary>Minifigure Scan feedback</summary>
 <p>Private totals from completed 30-minute windows. Visitors’ ratings are not a measured accuracy rate.</p>
 <p id="scanFeedbackStatus" role="status">Loading feedback…</p>
