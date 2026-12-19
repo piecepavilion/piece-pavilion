@@ -102,6 +102,14 @@ function compactBlogMenu() {
 }
 compactBlogMenu();
 
+// Share the homepage's public menu without loading storefront code on standalone pages.
+if (document.getElementById('site-header') && !document.querySelector('script[data-pp-public-menu]')) {
+  const menu = document.createElement('script');
+  menu.src = '/public-navigation.js?v=20261219';
+  menu.dataset.ppPublicMenu = '';
+  document.head.append(menu);
+}
+
 // ===== SIDEBAR / DRAWER TOGGLE =====
 const headerBurger   = document.getElementById('header-burger');   // header hamburger
 const sidebar        = document.getElementById('sidebar');
