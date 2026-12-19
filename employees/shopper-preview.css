@@ -1,0 +1,38 @@
+
+.pps-shopper {border:1px solid #becdda;border-radius:12px;background:#fff;color:#1c3045;font:inherit;margin:.85rem 0;padding:.55rem .8rem;min-width:0;max-width:100%}
+.pps-shopper summary {min-height:40px;font-weight:800;cursor:pointer;line-height:40px}
+.pps-shopper :is(button,a):focus-visible,.pps-shopper summary:focus-visible,.pps-shopper-viewport:focus-visible {outline:2px solid #055fb8;outline-offset:2px}
+.pps-shopper .pps-shopper-intro,.pps-shopper-checks p {font-size:.84rem;line-height:1.4;margin:.3rem 0 .6rem;color:#3d5469}
+.pps-shopper-sizes,.pps-shopper-check-actions {display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:.55rem}
+.pps-shopper :is(button,.pps-shopper-check-actions a) {font:inherit;font-size:.84rem;font-weight:700;color:#1d415e;background:#fff;border:1px solid #95b2ca;border-radius:8px;min-height:44px;padding:.35rem .7rem;cursor:pointer}
+.pps-shopper .pps-shopper-check-actions a {display:inline-flex;align-items:center;text-decoration:underline}
+.pps-shopper button[aria-pressed=true] {color:#fff;background:#234d72;border-color:#234d72}
+.pps-shopper-size-hint {font-size:.77rem;color:#455f74;line-height:1.3}
+.pps-shopper-viewport {width:100%;max-width:100%;min-width:0;overflow:auto;border:1px solid #becdda;border-radius:9px;background:#eef3f8}
+.pps-shopper-canvas {box-sizing:border-box;min-height:13rem;padding:12px;background:#e9f2fb;width:min(100%,390px);margin-inline:auto;overflow-wrap:anywhere}
+.pps-shopper-canvas[data-size=desktop] {width:1024px;margin-inline:0;padding:20px}
+.pps-shopper-canvas[data-kind=clearance] {background:#d9e4ef}
+.pps-shopper-canvas[data-kind=release] {background:#f8f5ef}
+.pps-shopper-card {box-sizing:border-box;margin:0;background:white;border-radius:12px;border:1px solid #bbcddd;overflow:hidden;width:100%;max-width:360px}
+.pps-shopper-card-label {margin:0 0 7px;font-size:.77rem;font-weight:750;letter-spacing:.02em;color:#3d5469}
+.pps-shopper-canvas[data-size=desktop] .pps-shopper-card {width:310px}
+.pps-shopper .pps-shopper-note {max-width:700px;width:100%;background:#fff4cf;border-color:#e1c570;padding:10px 13px}
+.pps-shopper-canvas[data-size=desktop] .pps-shopper-note {width:650px}
+.pps-shopper .pps-shopper-note-text {white-space:pre-wrap;overflow-wrap:anywhere;margin:.25rem 0;font-size:.93rem}
+.pps-shopper-clock {margin:0;padding:.45rem .65rem;background:#f0f6fc;color:#234d72;font-size:.85rem;font-weight:760}
+.pps-shopper-media {position:relative;background:#f3f6fa}
+.pps-shopper-photo {height:144px;display:grid;place-items:center;position:relative;overflow:hidden}
+.pps-shopper-photo img {width:100%;height:144px;object-fit:contain}
+.pps-shopper-fallback {position:absolute;color:#465d72;font-size:.84rem;font-weight:640}
+.pps-shopper-fallback[hidden] {display:none}
+.pps-shopper-badge {position:absolute;right:9px;top:8px;color:#16384f;background:#d7edfa;border:1px solid #b0ccdc;border-radius:999px;padding:.25rem .55rem;font-size:.8rem;font-weight:850}
+.pps-shopper-card-body {padding:.65rem .8rem .85rem}
+.pps-shopper .pps-shopper-card-body p {margin:.2rem 0 .35rem;font-size:.84rem}
+.pps-shopper-meta {color:#465e75;font-weight:650}
+.pps-shopper-card-body h3 {font-size:.97rem;line-height:1.25;margin:.15rem 0 .5rem}
+.pps-shopper-price {color:#184a6a;margin-right:8px}
+.pps-shopper-regular {color:#596c7f;font-size:.86rem}
+.pps-shopper-chip {display:block;color:#234d72;margin-top:.5rem;font-size:.8rem;font-weight:730}
+.pps-shopper-checks {margin:.65rem 0 .15rem;font-size:.88rem}
+.pps-shopper-checks ul {margin:.3rem 0;padding-inline-start:1.15rem;color:#793916}
+.pps-shopper-check-actions {margin:0}

@@ -154,6 +154,17 @@
       .parts-database-page .inv-card img { width: 56px; height: 56px; }
       .parts-database-page .landing-spotlight { flex-direction: column; text-align: center; }
     }
+    .parts-share-search {
+      display: grid; gap: .25rem; margin-top: .55rem; justify-items: start; min-width: 0;
+    }
+    .parts-share-search button {
+      min-height: 44px; padding: .45rem .8rem; border-radius: .6rem;
+      border: 1px solid #a9bddd; color: #172f57; background: white; font: inherit;
+    }
+    .parts-share-search button { cursor: pointer; font-weight: 700; }
+    .parts-share-search output { color: #334b6c; text-align: start; }
+    .parts-share-search input { width: 100%; min-width: 0; }
+    .parts-share-search[hidden], .parts-share-search [hidden] { display: none; }
   </style>
   <script type="application/ld+json">
 {
@@ -303,6 +314,11 @@
           </label>
         </div>
         <small id="minimum-help">Quantity is per listing, not combined across colors or conditions.</small>
+        <div class="parts-share-search" id="parts-share-search" hidden>
+          <button type="button" id="parts-share-button">Share this search</button>
+          <output id="parts-share-status" role="status" aria-live="polite"></output>
+          <input id="parts-share-link" type="url" aria-label="Link to copy" readonly hidden>
+        </div>
       </form>
     </div>
 
@@ -817,6 +833,11 @@
     const qtyEl = document.getElementById('minimum-qty');
     const freshnessEl = document.getElementById('inventory-freshness');
     const compareEl = document.getElementById('part-compare');
+    const shareBox = document.getElementById('parts-share-search');
+    const shareButton = document.getElementById('parts-share-button');
+    const shareStatus = document.getElementById('parts-share-status');
+    const shareField = document.getElementById('parts-share-link');
+    let shareLinkValue = '';
     let checkedAt = null, publishedAt = null;
     const externalEl = document.getElementById('catalog-search-external');
     const formatQuery = q => q.toLowerCase().trim().replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1 x ').replace(/\s+/g, ' ');
@@ -846,6 +867,46 @@
       const n = Number(qtyEl.value);
       return Number.isInteger(n) && n >= 1 && n <= 99999 ? n : 0;
     };
+    function currentShareURL(){
+      // Build a new URL from the public search controls only; don't copy
+      // a cart, history state, unrelated query parameters or fragments.
+      const url = new URL('/parts/', location.origin), q = qEl.value.trim().slice(0,160);
+      if(q) url.searchParams.set('q',q);
+      if(typeEl.value) url.searchParams.set('type',typeEl.value);
+      if(sortEl.value && sortEl.value!=='rel') url.searchParams.set('sort',sortEl.value);
+      if(minQty()) url.searchParams.set('qty',String(minQty()));
+      if(stockOnlyEl.checked) url.searchParams.set('stock','1');
+      return url.href;
+    }
+    function syncShare(){
+      const next = currentShareURL();
+      if(next !== shareLinkValue){
+        shareLinkValue = next;
+        shareStatus.textContent = '';
+        shareField.hidden = true;
+        shareField.value = '';
+      }
+      shareBox.hidden = !new URL(next).search;
+    }
+    shareButton.addEventListener('click',async()=>{
+      syncShare();
+      const shared = currentShareURL();
+      shareStatus.textContent = '';
+      try {
+        await navigator.clipboard.writeText(shared);
+        if(shared===currentShareURL()){
+          shareField.hidden=true;
+          shareStatus.textContent='Search link copied.';
+        }
+      } catch(_){
+        if(shared!==currentShareURL()) return;
+        shareField.value=shared;
+        shareField.hidden=false;
+        shareStatus.textContent='Copy the selected link.';
+        shareField.focus();
+        shareField.select();
+      }
+    });
     const reportTime = date => new Intl.DateTimeFormat('en-US', {
       dateStyle:'medium', timeStyle:'short', timeZone:'America/New_York'
     }).format(date) + ' ET';
@@ -927,6 +988,7 @@
         }
       }
       saveView();
+      syncShare();
       showFreshness();
       compareEl.hidden=stockOnly || !!minimum || (!!type && type!=='PART');
       const stockSearchOnly=stockOnly || !!minimum;
@@ -1118,12 +1180,15 @@
     qtyEl.addEventListener('change',run);
 
     const p = new URLSearchParams(location.search);
-    qEl.value = prior?.q ?? p.get('q') ?? '';
+    qEl.maxLength = 160;
+    qEl.value = String(prior?.q ?? p.get('q') ?? '').slice(0,160);
     const startingType = prior?.type ?? p.get('type');
     if ([...typeEl.options].some(option => option.value === startingType)) typeEl.value = startingType;
-    if ([...sortEl.options].some(option => option.value === prior?.sort)) sortEl.value=prior.sort;
+    const startingSort=prior?.sort ?? p.get('sort');
+    if ([...sortEl.options].some(option => option.value === startingSort)) sortEl.value=startingSort;
     stockOnlyEl.checked = prior?.stock ?? (p.get('stock') === '1');
-    qtyEl.value=prior?.qty ?? '';
+    const startingQty=prior?.qty ?? p.get('qty') ?? '';
+    qtyEl.value=/^[1-9]\d{0,4}$/.test(String(startingQty)) ? startingQty : '';
     syncTypeButtons();
     run();
     function finishRestore(){
