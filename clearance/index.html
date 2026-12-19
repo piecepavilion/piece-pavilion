@@ -10,29 +10,18 @@
   <style>
     *,*::before,*::after{box-sizing:border-box}
     body{margin:0;background:#fff;color:#14161d;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    header{background:#111827;color:#fff}
-    .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1rem;max-width:72rem;margin:auto;padding:.6rem clamp(.8rem,3vw,1.5rem)}
+    .bar{width:min(100%,77rem);margin-inline:auto;padding:.5rem clamp(.65rem,2.5vw,1.5rem)}
     a{color:inherit}
-    .brand{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;color:#fff;text-decoration:none;font-weight:800}
-    .brand img{display:block;width:36px;height:36px;object-fit:contain}
-    nav{display:flex;flex-wrap:wrap;gap:0 .9rem;font-size:.95rem;font-weight:650}
-    nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
-    nav a:hover,nav a[aria-current=page]{text-decoration:underline;text-underline-offset:.2em}
+    .brand{display:inline-grid;width:44px;height:44px;place-items:center;border-radius:.7rem;background:#18243b}
+    .brand img{display:block;width:32px;height:32px;object-fit:contain}
     a:focus-visible{outline:3px solid #f2bc00;outline-offset:4px;border-radius:2px}
     .ppcl-pending{margin:1.25rem auto;max-width:72rem;padding:0 1rem}
   </style>
-<link rel="stylesheet" href="/clearance/storefront.css?v=20261219a"><script defer src="/clearance/storefront.js?v=20261219a"></script><script defer src="/clearance/clearance-app.js?v=20261219a"></script></head>
+<link rel="stylesheet" href="/clearance/storefront.css?v=20261219a"><script defer src="/clearance/storefront.js?v=20261219b"></script><script defer src="/clearance/clearance-app.js?v=20261219a"></script></head>
 <body>
   <header>
     <div class="bar">
-      <a class="brand" href="/" aria-label="Piece Pavilion home"><img src="/logo-white.png" alt="">Piece Pavilion</a>
-      <nav aria-label="Main navigation">
-        <a href="/#shop">Shop</a>
-        <a href="/parts/">LEGO Database</a>
-        <a href="/blog/">Blog</a>
-        <a href="/blog/coming-soon/">New Releases</a>
-        <a href="/clearance/" aria-current="page">Clearance</a>
-      </nav>
+      <a class="brand" href="/" aria-label="Piece Pavilion home"><img src="/logo-white.png" alt=""></a>
     </div>
   </header>
   <main id="pp-clearance-storefront"><div class="ppcl-pending"><h1>Clearance</h1><p>Open a deal to see its current price on BrickLink.</p><a href="/#shop">Browse the shop</a></div><noscript><p>Turn on JavaScript to see current deals.</p></noscript></main>
