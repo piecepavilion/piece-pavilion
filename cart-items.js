@@ -6,12 +6,16 @@
   const variant = row => ({
     color: typeof row.color === 'string' ? row.color : '',
     cond: /^(new|n)$/i.test(row.cond || '') ? 'New' : /^(used|u)$/i.test(row.cond || '') ? 'Used' : '',
-    stockLimit: count(row.stockLimit ?? row.qty)
+    stockLimit: count(row.qty)
   });
   const sameLot = (left,right) => String(left.lot) === String(right.lot) && String(left.no) === String(right.no);
-  let pending, snapshot;
-  function loadSnapshot() {
-    return pending ||= fetch('/finder-data.json', {cache:'no-cache',signal:AbortSignal.timeout?.(8000)})
+  let pending, snapshot, state='unchecked';
+  function loadSnapshot(refresh=false) {
+    if (pending) return pending;
+    if (state==='ready' && !refresh) return Promise.resolve();
+    state='checking';
+    snapshot=null;
+    pending=fetch('/finder-data.json', {cache:'no-cache',signal:AbortSignal.timeout?.(8000)})
       .then(r=>{if(!r.ok)throw Error('Inventory unavailable');return r.json();})
       .then(data=>{
         if(!Array.isArray(data.items)||Number(data.count)!==data.items.length)throw Error('Invalid inventory');
@@ -21,15 +25,23 @@
           const key=String(row.lot);
           snapshot.set(key,snapshot.has(key)?null:row);
         }
-      }).catch(()=>{pending=null;});
+        state='ready';
+      }).catch(()=>{snapshot=null;state='failed';}).finally(()=>{pending=null;});
+    return pending;
   }
   function details(item) {
-    const row=snapshot?.get(String(item.lot));
-    const live=row && sameLot(row,item) ? variant(row) : null;
-    const stored=variant({color:item.color,cond:item.cond,stockLimit:item.stockLimit});
+    const lot=String(item.lot);
+    const row=snapshot?.get(lot);
+    const current=row && sameLot(row,item) ? variant(row) : null;
+    const saved=variant(item);
+    const stockLimit=current?.stockLimit ?? null;
+    const stockState=stockLimit!==null ? 'known'
+      : state==='checking' || state==='unchecked' ? 'checking'
+      : state==='ready' && /^\d{4,15}$/.test(lot) && !snapshot.has(lot) ? 'absent'
+      : 'unverified';
     return {
-      color:live?.color || stored.color, cond:live?.cond || stored.cond,
-      stockLimit:live?.stockLimit ?? stored.stockLimit
+      color:current?.color || saved.color, cond:current?.cond || saved.cond,
+      stockLimit,stockState
     };
   }
   function read() {
@@ -48,8 +60,9 @@
     if(meta.stockLimit===0 || (existing && (meta.stockLimit===null || existing.qty>=meta.stockLimit))) {
       return meta.stockLimit===null ? 'Check stock on BrickLink' : 'Stock limit reached';
     }
-    if(existing) Object.assign(existing,meta,{qty:existing.qty+1});
-    else items.push({...product,...meta,qty:1});
+    const labels={color:meta.color,cond:meta.cond};
+    if(existing) Object.assign(existing,labels,{qty:existing.qty+1});
+    else items.push({...product,...labels,qty:1});
     write(items);
     return '';
   }

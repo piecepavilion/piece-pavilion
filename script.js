@@ -836,8 +836,10 @@ if (cartRoot && window.ppCartItems) {
     }
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
     const rows = items.map((i, idx) => {
-      const {color,cond,stockLimit} = cart.details(i);
-      const stockText = stockLimit===null ? 'Check available quantity on BrickLink'
+      const {color,cond,stockLimit,stockState} = cart.details(i);
+      const stockText = stockState==='checking' ? 'Checking the inventory snapshot…'
+        : stockState==='absent' ? 'Not in our latest inventory snapshot'
+        : stockLimit===null ? 'Couldn’t verify stock. Check BrickLink.'
         : stockLimit===0 ? 'Not available in our inventory snapshot'
         : i.qty>stockLimit ? 'Only '+stockLimit+' shown in stock. Lower the quantity.'
         : stockLimit+' shown in stock';
@@ -907,9 +909,13 @@ if (cartRoot && window.ppCartItems) {
     }
   });
 
-  render();
-  if(cart.read().length)cart.loadSnapshot().then(render);
-  window.addEventListener('storage',e=>{if(e.key===cart.key||e.key===null)render();});
+  function refreshCartStock(force=false) {
+    if(cart.read().length)cart.loadSnapshot(force).then(render);
+    render();
+  }
+  refreshCartStock();
+  window.addEventListener('storage',e=>{if(e.key===cart.key||e.key===null)refreshCartStock();});
+  window.addEventListener('pageshow',e=>{if(e.persisted)refreshCartStock(true);});
 }
 
 // ===== HERO US MAP (real-outline SVG, colored by order counts) =====
