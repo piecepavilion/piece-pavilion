@@ -59,6 +59,26 @@
     return Array.from(byId.values()).sort((a, b) => a.end - b.end || a.name.localeCompare(b.name));
   }
 
+  // Mix active deals with different expiry times without changing those times.
+  // Use the largest remaining group unless it would repeat the previous one.
+  function mixEndTimes(items) {
+    const groups = new Map();
+    for (const item of items) {
+      if (!groups.has(item.end)) groups.set(item.end, []);
+      groups.get(item.end).push(item);
+    }
+    const mixed = [];
+    let previous = null;
+    while (groups.size) {
+      const available = Array.from(groups).sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
+      const [end, group] = available.find(([end]) => end !== previous) || available[0];
+      mixed.push(group.shift());
+      if (!group.length) groups.delete(end);
+      previous = end;
+    }
+    return mixed;
+  }
+
   function clockText(ms) {
     let seconds = Math.max(0, Math.ceil(ms / 1000));
     const days = Math.floor(seconds / 86400);
@@ -189,8 +209,9 @@
         phaseMap.set(item.id, phase);
       }
       const activeCount = visible.reduce((n, item) => n + Number(phaseMap.get(item.id) === "active"), 0);
-      const featured = visible.filter(item => selected === "all" || selected === item.category)
-        .sort((a,b) => Number(phaseMap.get(a.id) === "over") - Number(phaseMap.get(b.id) === "over"));
+      const eligible = visible.filter(item => selected === "all" || selected === item.category);
+      const featured = mixEndTimes(eligible.filter(item => phaseMap.get(item.id) === "active"))
+        .concat(eligible.filter(item => phaseMap.get(item.id) === "over"));
       const view = JSON.stringify([batch, selected, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
       if (view !== lastView) {
         lastView = view;
