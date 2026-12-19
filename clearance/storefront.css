@@ -1,7 +1,7 @@
 
 .pp-clearance-storefront {
   --cl-ink:#152037; --cl-muted:#526076; --cl-navy:#18243b; --cl-red:#b71925;
-  --cl-yellow:#ffd43b; --cl-line:#dce4ec; --cl-paper:#fff; --cl-wash:#f3f7fb;
+  --cl-yellow:#ffd43b; --cl-line:#dce4ec; --cl-paper:#fff; --cl-wash:#e7edf4;
   width:min(100%,77rem); margin-inline:auto; padding:clamp(.65rem,2.5vw,1.5rem);
   font:1rem/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   color:var(--cl-ink); background:var(--cl-wash);
