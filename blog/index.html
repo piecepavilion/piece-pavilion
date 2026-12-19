@@ -35,7 +35,7 @@
 
   <style>.announcement-banner{visibility:hidden}.announcement-banner.is-ready{visibility:visible}</style>
   <link rel="stylesheet" href="../style.css?v=20261205-mobile-menu-fa1aad37" />
-  <link rel="stylesheet" href="blog.css?v=restore-1920-20261201" />
+  <link rel="stylesheet" href="blog.css?v=20261219-search" />
   <style>
     /* Live view rank: keep the cover logo clear on the right. */
     .blog-card-thumb .blog-view-rank {
@@ -240,13 +240,17 @@
 
   <!-- ===== BLOG SEARCH ===== -->
   <div class="blog-search">
-    <input type="search" id="blog-search-input" placeholder="Search posts — e.g. advent, minifigs, cleaning"
+    <input type="search" id="blog-search-input" placeholder="Search posts by topic or set number"
       autocomplete="off" aria-label="Search blog posts" />
-    <span class="blog-search-count" id="blog-search-count"></span>
+    <span class="blog-search-count" id="blog-search-count" role="status"></span>
   </div>
 
   <!-- ===== BLOG LISTING ===== -->
   <section class="blog-listing">
+    <div id="blog-search-empty" class="blog-search-empty" hidden>
+      <p>Try a different topic or use the full LEGO set number.</p>
+      <button type="button" id="blog-search-clear">Clear search</button>
+    </div>
     <div class="blog-cards">
       <a href="/blog/lego-botanicals-single-flower-sets-2027/" class="blog-card" data-published-date="2026-12-18" data-reading-time="2">
         <div class="blog-card-thumb"><img src="/thumb/lego-botanicals-single-flower-sets-2027.png" alt="" loading="lazy" /></div>
@@ -1197,7 +1201,7 @@
 
   </div><!-- end .main-content -->
 
-  <script src="/script.js?v=20261219-public-menu"></script>
+  <script src="/script.js?v=20261219-cart-fixes"></script>
 
   <!-- ================================================================
        Pizzazz enhancements for the blog listing. All additive — doesn't
@@ -1271,55 +1275,11 @@
     });
   })();
 
-  // ---- Client-side blog search. Indexes title + summary + category + badge
-  //      text, strips accents and lower-cases, filters cards on each keystroke.
-  (function blogSearch() {
-    const input = document.getElementById('blog-search-input');
-    const count = document.getElementById('blog-search-count');
-    const cards = Array.from(document.querySelectorAll('.blog-cards .blog-card'));
-    if (!input || !cards.length) return;
 
-    const norm = (s) => (s || '')
-      .toString()
-      .normalize('NFKD').replace(/[̀-ͯ]/g, '')
-      .toLowerCase().trim();
-    const index = cards.map((c) => {
-      const title = norm(c.querySelector('h2')?.textContent);
-      const summary = norm(c.querySelector('p')?.textContent);
-      const date = norm(c.querySelector('.blog-card-date')?.textContent);
-      const cat = norm(c.querySelector('.blog-cat')?.textContent);
-      const badge = norm(c.querySelector('.blog-badge')?.textContent);
-      return { card: c, blob: [title, summary, date, cat, badge].join(' ') };
-    });
-
-    const render = () => {
-      const q = norm(input.value);
-      if (!q) {
-        index.forEach(e => e.card.classList.remove('is-filtered-out'));
-        count.textContent = '';
-        return;
-      }
-      const terms = q.split(/\s+/).filter(Boolean);
-      let hits = 0;
-      for (const e of index) {
-        const match = terms.every(t => e.blob.includes(t));
-        e.card.classList.toggle('is-filtered-out', !match);
-        if (match) hits++;
-      }
-      count.textContent = hits + (hits === 1 ? ' post' : ' posts');
-    };
-    input.addEventListener('input', render);
-
-    // Preserve search across visits via sessionStorage (bounce back, keeps query).
-    try {
-      const prev = sessionStorage.getItem('pp_blog_search');
-      if (prev) { input.value = prev; render(); }
-      input.addEventListener('input', () => {
-        try { sessionStorage.setItem('pp_blog_search', input.value); } catch (e) {}
-      });
-    } catch (e) {}
-  })();
   </script>
+
+  <script src="/blog/related-set-numbers.js?v=20261219a" defer></script>
+  <script src="/blog/search.js?v=20261219a" defer></script>
 
   <!-- View counts: fills each card's badge AND the Top 5 widget in one fetch. -->
   <script>

@@ -117,3 +117,6 @@ body[data-pp-nav-theme] .ppn-standalone .ppn-shop-menu a:hover,
 body[data-pp-nav-theme] .ppn-drawer li a:hover{background:var(--ppn-theme-tile)}
 body[data-pp-nav-theme] .ppn-standalone .pp-quick-nav a[aria-current="page"],
 body[data-pp-nav-theme] .ppn-drawer li a[aria-current="page"]{background:var(--ppn-theme-selected);color:#8d1727}
+
+.ppn-standalone .ppn-cart{position:relative}
+.ppn-standalone .ppn-cart .cart-count{position:absolute;top:0;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:20px;background:#b52a32;color:#fff;align-items:center;justify-content:center;font:800 .625rem/1 system-ui,sans-serif;pointer-events:none}

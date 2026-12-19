@@ -105,7 +105,7 @@ compactBlogMenu();
 // Share the homepage's public menu without loading storefront code on standalone pages.
 if (document.getElementById('site-header') && !document.querySelector('script[data-pp-public-menu]')) {
   const menu = document.createElement('script');
-  menu.src = '/public-navigation.js?v=20261219';
+  menu.src = '/public-navigation.js?v=20261219-cart-fixes';
   menu.dataset.ppPublicMenu = '';
   document.head.append(menu);
 }
@@ -776,10 +776,6 @@ const cartGet = () => {
     return Array.isArray(items) ? items : [];
   } catch (e) { return []; }
 };
-const cartSet = (items) => {
-  localStorage.setItem(CART_KEY, JSON.stringify(items));
-  cartBadge();
-};
 function cartBadge() {
   const n = cartGet().reduce((s, i) => s + i.qty, 0);
   document.querySelectorAll('.cart-count').forEach((b) => {
@@ -788,28 +784,36 @@ function cartBadge() {
   });
 }
 cartBadge();
+window.addEventListener('pp:cart-changed', cartBadge);
+window.addEventListener('storage', e => { if(e.key === CART_KEY || e.key === null)cartBadge(); });
 
 // Add-to-cart buttons live INSIDE the product-card links — swallow the click.
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const btn = e.target.closest('.add-cart-btn');
   if (!btn) return;
   e.preventDefault();
   e.stopPropagation();
   const d = btn.dataset;
-  const items = cartGet();
-  const existing = items.find((i) => i.lot === d.lot);
-  if (existing) existing.qty += 1;
-  else items.push({ lot: d.lot, no: d.no, name: d.name, price: parseFloat(d.price) || 0, img: d.img, qty: 1 });
-  cartSet(items);
-  btn.textContent = 'Added ✓';
-  btn.classList.add('added');
-  setTimeout(() => { btn.textContent = '+ Cart'; btn.classList.remove('added'); }, 1300);
-  if (typeof gtag === 'function') gtag('event', 'cart_add', { item_id: d.no, lot_id: d.lot, price: d.price });
+  if(btn.dataset.cartPending)return;
+  const cart=window.ppCartItems;
+  if(!cart)return;
+  btn.dataset.cartPending='true';
+  try {
+    const product={lot:d.lot,no:d.no,name:d.name,price:parseFloat(d.price)||0,img:d.img};
+    await cart.loadSnapshot();
+    const notice=cart.add(product);
+    btn.textContent=notice||'Added ✓';
+    btn.classList.toggle('added',!notice);
+    clearTimeout(btn._cartTimer);
+    btn._cartTimer=setTimeout(()=>{btn.textContent='+ Cart';btn.classList.remove('added');},1700);
+    if(!notice && typeof gtag==='function')gtag('event','cart_add',{item_id:d.no,lot_id:d.lot,price:d.price});
+  } finally {delete btn.dataset.cartPending;}
 }, true);
 
 // ----- cart page -----
 const cartRoot = document.getElementById('cart-root');
-if (cartRoot) {
+if (cartRoot && window.ppCartItems) {
+  const cart = window.ppCartItems;
   const money = (n) => '$' + n.toFixed(2);
 
   const reserveMailto = (items) => {
@@ -822,7 +826,7 @@ if (cartRoot) {
   };
 
   const render = () => {
-    const items = cartGet();
+    const items = cart.read();
     if (!items.length) {
       cartRoot.innerHTML =
         '<div class="cart-empty"><div class="big">🧱</div>' +
@@ -831,19 +835,26 @@ if (cartRoot) {
       return;
     }
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
-    const rows = items.map((i, idx) =>
-      '<div class="cart-row">' +
+    const rows = items.map((i, idx) => {
+      const {color,cond,stockLimit} = cart.details(i);
+      const stockText = stockLimit===null ? 'Check available quantity on BrickLink'
+        : stockLimit===0 ? 'Not available in our inventory snapshot'
+        : i.qty>stockLimit ? 'Only '+stockLimit+' shown in stock. Lower the quantity.'
+        : stockLimit+' shown in stock';
+      return '<div class="cart-row">' +
         '<img src="' + esc(i.img) + '" alt="" loading="lazy" />' +
         '<div class="cart-row-info"><h4>' + esc(i.name) + '</h4>' +
-        '<span class="cart-row-id">' + esc(i.no) + '</span>' +
+        '<span class="cart-row-id">' + esc([i.no,color,cond].filter(Boolean).join(' · ')) + '</span>' +
+        '<small class="cart-row-id" style="display:block">' + esc(stockText) + '</small>' +
         '<button class="cart-save-wish" type="button" data-wish-save="' + idx + '">Save to wishlist</button></div>' +
         '<span class="cart-qty"><button data-q="-1" data-i="' + idx + '" aria-label="Less">&minus;</button>' +
         i.qty +
-        '<button data-q="1" data-i="' + idx + '" aria-label="More">+</button></span>' +
+        '<button data-q="1" data-i="' + idx + '" aria-label="More"' + (stockLimit===null||i.qty>=stockLimit?' disabled':'') + '>+</button></span>' +
         '<span class="cart-row-price">' + money(i.price * i.qty) + '</span>' +
         '<a class="cart-bl-link" href="' + STORE_URL + '?itemID=' + encodeURIComponent(i.lot) + '" target="_blank" rel="noopener">Open on BrickLink ↗</a>' +
         '<button class="cart-remove" data-rm="' + idx + '" aria-label="Remove">&times;</button>' +
-      '</div>').join('');
+      '</div>';
+    }).join('');
 
     cartRoot.innerHTML = rows +
       '<div class="cart-summary"><span>' + items.length + ' item' + (items.length > 1 ? 's' : '') +
@@ -864,7 +875,7 @@ if (cartRoot) {
     const rm = e.target.closest('[data-rm]');
     const q = e.target.closest('[data-q]');
     const wish = e.target.closest('[data-wish-save]');
-    const items = cartGet();
+    const items = cart.read();
     if (wish) {
       const item = items[Number(wish.dataset.wishSave)];
       if (item) window.dispatchEvent(new CustomEvent('pp:cart-wish-save', {detail: item}));
@@ -872,15 +883,18 @@ if (cartRoot) {
     }
     if (rm) {
       items.splice(parseInt(rm.dataset.rm, 10), 1);
-      cartSet(items); render(); return;
+      cart.write(items); render(); return;
     }
     if (q) {
       const it = items[parseInt(q.dataset.i, 10)];
-      it.qty = Math.max(1, it.qty + parseInt(q.dataset.q, 10));
-      cartSet(items); render(); return;
+      if(!it)return;
+      const step=Number(q.dataset.q), limit=cart.details(it).stockLimit;
+      if(step!==-1 && (step!==1 || limit===null || it.qty>=limit))return;
+      it.qty = Math.max(1, it.qty + step);
+      cart.write(items); render(); return;
     }
     if (e.target.closest('#cart-clear')) {
-      cartSet([]); render(); return;
+      cart.write([]); render(); return;
     }
     const bl = e.target.closest('.cart-bl-link');
     if (bl) {
@@ -894,6 +908,8 @@ if (cartRoot) {
   });
 
   render();
+  if(cart.read().length)cart.loadSnapshot().then(render);
+  window.addEventListener('storage',e=>{if(e.key===cart.key||e.key===null)render();});
 }
 
 // ===== HERO US MAP (real-outline SVG, colored by order counts) =====

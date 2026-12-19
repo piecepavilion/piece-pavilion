@@ -103,7 +103,7 @@
 .card .release-calendar{margin:5px 0 0 5px}.feature-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 </style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
-<link rel="stylesheet" href="/blog/coming-soon/early-shelf-note.css?v=1"><script defer src="/blog/coming-soon/early-shelf-note.js?v=1"></script><link rel="stylesheet" href="/public-navigation.css?v=20261219-e4cd702" data-pp-nav-css><script defer src="/public-navigation.js?v=20261219" data-pp-public-menu></script></head>
+<link rel="stylesheet" href="/blog/coming-soon/early-shelf-note.css?v=1"><script defer src="/blog/coming-soon/early-shelf-note.js?v=1"></script><link rel="stylesheet" href="/public-navigation.css?v=20261219-cart-fixes" data-pp-nav-css><script defer src="/public-navigation.js?v=20261219-cart-fixes" data-pp-public-menu></script><script src="/blog/related-set-numbers.js?v=20261219a"></script></head>
 <body data-pp-nav-theme="releases">
 <div data-pp-nav-mount></div>
 <header data-pp-nav-fallback><div class="wrap"><a class="brand" href="/"><span class="brick" aria-hidden="true"></span>Piece Pavilion</a><a href="/blog/">Back to Blog</a></div></header>
@@ -945,23 +945,8 @@ function stockBadges(item){
   for(const fig of figureStock(item))out.append(badge(fig,"in-fig","Minifigure in store"));
   return out.childElementCount?out:null;
 }
-// Exact matches confirmed in published posts. Staff-curated release links take priority.
-const articleSetsBySlug={
-  "lego-botanicals-single-flower-sets-2027":"11532 11533 11534 11535 11536 11537",
-  "lego-minifigures-series-30-full-lineup":"71054",
-  "lego-ferrari-f80-technic-42248":"42248",
-  "lego-clock-tower-20-years-of-modular-buildings":"11391",
-  "lego-marvel-rivals-jeff-land-shark-67023":"67023",
-  "lego-news-f1-race-week-holiday-gifts-january-reveals":"31222 11394 72118 40904",
-  "lego-super-mario-minifigures-2027":"72052 72054 72055 72056 72057 72058 72060 72061",
-  "the-simpsons-couch-and-a-lego-checkout-deal":"5009325",
-  "lego-easter-bunny-surprise-december-2026":"40764",
-  "lego-black-friday-2026-godzilla-gifts-deals":"40914 40918 40888",
-  "lego-holiday-shopping-guide-2026":"40903",
-};
 const articlePath=/^\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/;
 const publishedArticlePaths=new Set(), articleBySet=new Map();
-const bareSetNo=value=>typeof value==="string"&&/^\d{4,8}(?:-1)?$/.test(value)?value.replace(/-1$/,""):"";
 function lookupPublishedArticles(){
   // Only real, dated cards on the public Blog index are eligible. This never reads Staff or drafts.
   return fetch("/blog/",{credentials:"omit",redirect:"error",cache:"no-cache"})
@@ -973,21 +958,15 @@ function lookupPublishedArticles(){
         const title=entry.querySelector("h2")?.textContent?.trim()||"";
         if(!articlePath.test(path)||!date||date>first||!title)continue;
         publishedArticlePaths.add(path);
-        const slug=path.split("/")[2];
-        const mapped=Object.hasOwn(articleSetsBySlug,slug)?articleSetsBySlug[slug].split(" "):[];
-        const declared=(entry.getAttribute("data-lego-set-ids")||"").split(/[\s,]+/);
-        const explicit=[...title.matchAll(/(?:#|\bset\s+(?:no\.\s*)?[#]?\s*|\()(\d{4,8})(?:-1)?(?![-\d])(?=\b|\))/gi)]
-          .map(match=>match[1]).filter(value=>+value<1900||+value>2100);
-        for(const value of [...mapped,...declared,...explicit]){
-          const number=bareSetNo(value);
-          if(number&&!articleBySet.has(number))articleBySet.set(number,path);
+        for(const number of (window.ppBlogSetNumbers?.forCard(entry)||[])){
+          if(!articleBySet.has(number))articleBySet.set(number,path);
         }
       }
     })
     .catch(()=>{}); // Fail closed if the published index is unavailable.
 }
 function relatedArticleLink(item){
-  const path=publishedArticlePaths.has(item.article)?item.article:articleBySet.get(bareSetNo(item.number));
+  const path=publishedArticlePaths.has(item.article)?item.article:articleBySet.get(window.ppBlogSetNumbers?.normalize(item.number));
   if(!path)return null;
   const link=el("a","Read on the blog","guide");
   link.href=path;

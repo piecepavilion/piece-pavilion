@@ -33,6 +33,27 @@
   function action(href,label,kind,cls) {
     const a=link([href,'']); a.className=cls;a.setAttribute('aria-label',label);a.title=label;a.append(icon(kind));return a;
   }
+  function attachCartBadge(a) {
+    const badge=a.querySelector('.cart-count')||el('span','cart-count');
+    badge.setAttribute('aria-hidden','true');
+    if(!badge.parentElement)a.append(badge);
+    const update=()=>{
+      let count=0;
+      try {
+        const items=JSON.parse(localStorage.getItem('pp-cart'));
+        if(Array.isArray(items))count=items.reduce((sum,i)=>{
+          const qty=Number(i?.qty);return Number.isSafeInteger(qty)&&qty>0?sum+qty:sum;
+        },0);
+      } catch {}
+      badge.textContent=count>99?'99+':String(count);
+      badge.style.display=count?'flex':'none';
+      a.setAttribute('aria-label',count?'View cart ('+count+' '+(count===1?'item':'items')+')':'View cart');
+    };
+    update();
+    window.addEventListener('pp:cart-changed',update);
+    window.addEventListener('pageshow',update);
+    window.addEventListener('storage',e=>{if(e.key==='pp-cart'||e.key===null)update();});
+  }
   function shopLabel(control) {
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox','0 0 32 20');svg.setAttribute('aria-hidden','true');
@@ -74,7 +95,7 @@
   }
   function addStyles(){
     if(!document.querySelector('link[data-pp-nav-css]')) {
-      const css=el('link');css.rel='stylesheet';css.href='/public-navigation.css?v=20261219';css.dataset.ppNavCss='';document.head.append(css);
+      const css=el('link');css.rel='stylesheet';css.href='/public-navigation.css?v=20261219-cart-fixes';css.dataset.ppNavCss='';document.head.append(css);
     }
   }
   const header=document.querySelector('#site-header');
@@ -92,6 +113,7 @@
     if(actions){
       const burger=actions.querySelector('#header-burger');
       if(!actions.querySelector('a[href="/cart/"]'))actions.insertBefore(action('/cart/','View cart','cart','header-cart'),actions.firstChild);
+      attachCartBadge(actions.querySelector('a[href="/cart/"]'));
       if(!actions.querySelector('a[href="/employees/"]'))actions.insertBefore(action('/employees/','Staff','lock','header-staff-lock'),burger||null);
     }
     return;
@@ -108,7 +130,9 @@
   burger.type='button';burger.setAttribute('aria-label','Open menu');burger.setAttribute('aria-controls','ppn-drawer');burger.setAttribute('aria-expanded','false');
   const visitShop=link([shop[shop.length-1][0],'Shop Now →']);
   visitShop.className='ppn-shop-now';visitShop.target='_blank';visitShop.rel='noopener noreferrer';
-  actions.append(action('/cart/','View cart','cart','ppn-action'),visitShop,action('/employees/','Staff','lock','ppn-action'),burger);
+  const cartAction=action('/cart/','View cart','cart','ppn-action ppn-cart');
+  attachCartBadge(cartAction);
+  actions.append(cartAction,visitShop,action('/employees/','Staff','lock','ppn-action'),burger);
   inner.append(brand,nav,actions);bar.append(inner);quickBar(bar);
   const drawer=el('dialog','ppn-drawer');drawer.id='ppn-drawer';drawer.setAttribute('aria-labelledby','ppn-drawer-label');
   const title=el('strong','','Menu');title.id='ppn-drawer-label';
