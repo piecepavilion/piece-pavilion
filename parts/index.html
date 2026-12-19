@@ -296,7 +296,8 @@
           <button type="button" data-catalog-type="GEAR" aria-label="Gear and keychains" aria-pressed="false"><span class="long-name">Gear &amp; keychains</span><span class="short-name" aria-hidden="true">Gear</span></button>
         </div>
         <div class="database-stock-filters">
-          <label class="catalog-search-stock-only"><input id="stock-only" type="checkbox"> In stock only</label>
+          <!-- Preserve existing stock=1 links without a visible stock-only control. -->
+          <input id="stock-only" type="checkbox" hidden>
           <label class="database-minimum" for="minimum-qty">Need this many
             <input id="minimum-qty" type="number" inputmode="numeric" min="1" max="99999" step="1" placeholder="Any" aria-describedby="minimum-help">
           </label>
