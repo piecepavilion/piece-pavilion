@@ -1,0 +1,20 @@
+/* Manual checklists under All CMFs use the existing cards and navy controls. */
+.hub-grid .series-catalog-list li .series-checklist{margin:0;color:var(--ink)}
+.hub-grid .series-checklist summary{display:flex;gap:.15rem .5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:44px;padding:.48rem .3rem;border-radius:.4rem;cursor:pointer;overflow-wrap:anywhere;list-style:none}
+.hub-grid .series-checklist summary::-webkit-details-marker{display:none}
+.hub-grid .series-checklist summary::before{content:"＋";color:#145789;font-size:.9rem;flex:none}
+.hub-grid .series-checklist[open] summary::before{content:"−"}
+.hub-grid .series-checklist summary:focus-visible{outline:3px solid #a45408;outline-offset:2px}
+.series-checklist-title{flex:1 1 7rem;min-width:0;font-weight:720}
+.series-checklist-count{font-size:.75rem;font-weight:700;color:#294b6e}
+.series-checklist-body{margin:.15rem 0 .35rem;padding:.55rem;border:1px solid var(--line);background:#f3f8ff;border-radius:.65rem;min-width:0}
+.series-checklist-body p{margin:0 0 .45rem;line-height:1.4}
+.series-checklist-feedback{font-size:.78rem;color:#294b6e}
+.series-checklist-grid{display:grid;gap:.28rem}
+.series-checklist-row{min-width:0;background:white;border:1px solid var(--line);border-radius:.5rem}
+.series-checklist-row label{display:flex;gap:.5rem;align-items:center;min-height:44px;padding:.25rem .4rem;cursor:pointer;overflow-wrap:anywhere}
+.series-checklist-row input[type=checkbox]{width:1.12rem;height:1.12rem;min-height:0;flex:none;padding:0;accent-color:#145789}
+.series-checklist-row:has(input:checked){background:#eaf6ec;border-color:#87a995}
+.series-checklist-qty:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.15rem .35rem;padding:0 .25rem .2rem;color:#294b6e;font-size:.75rem}
+.series-checklist-qty button{min-width:44px;min-height:44px;padding:.2rem;font-size:1rem}
+.hub-grid .series-catalog-list .series-checklist + a{padding:.25rem .3rem;color:#145789;font-size:.78rem}

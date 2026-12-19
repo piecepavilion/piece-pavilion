@@ -1,6 +1,8 @@
 import { publishedCandidate, publishedModel, codeCatalogURL, isDisputedBoxCode } from './box-code-preview.mjs?v=20261216-19';
 import { lookUp, collectionEntry, appendBox, scanRegions, guideRect } from './scanner-core.mjs?v=20261216-19';
 import {makeDecoder} from './decode.mjs';
+import {copies, addCopy, checklistChanged, storageChanged, figureKey} from './collection.mjs?v=1';
+import {archive} from './figures-model.mjs?v=20261216-12';
 
 const by = id => document.getElementById(id);
 const view = by('camera-view'), video = by('camera'), status = by('status');
@@ -8,7 +10,14 @@ const start = by('start'), stop = by('stop'), next = by('next'), keep = by('keep
 const guide = by('guide'), photo = by('result-photo'), noPhoto = by('photo-unavailable');
 const zoomRow=by('zoom-row'), zoom=by('zoom'), zoomValue=by('zoom-value'), photoInput=by('box-photo');
 const canvas = by('frame'), ctx = canvas.getContext('2d', {willReadFrequently:true});
-let generation = 0, stream = null, timer = null, result = null, boxes = [];
+let generation = 0, stream = null, timer = null, result = null, boxes = [], checklistMatch = null;
+
+function showCollectionAction(){
+  const owned=checklistMatch?copies(checklistMatch.id,checklistMatch.name):0;
+  keep.textContent=owned?`Add extra copy (${owned} owned)`:'Add to my collection';
+}
+window.addEventListener(checklistChanged,()=>{if(!keep.disabled&&checklistMatch)showCollectionAction();});
+window.addEventListener('storage',e=>{if(!keep.disabled&&checklistMatch&&storageChanged(e,checklistMatch.id))showCollectionAction();});
 const torch = by('torch'), torchNote = by('torch-note');
 const recentKey = 'piecepavilion:scanner:recent:v1', recentLimit = 10;
 let recent = readRecent();
@@ -88,6 +97,7 @@ function emitResult(detail) {
 function clearResult(keepPhoto=false) {
   if(!keepPhoto)dismissFocus();
   result = null;
+  checklistMatch = null;
   by('result').hidden = true;
   photo.hidden = true;
   photo.removeAttribute('src');
@@ -156,6 +166,7 @@ function present(raw, saveRecent = true) {
   }
   shutCamera();
   result = candidate;
+  checklistMatch = null;
   by('result').hidden = false;
   by('result-title').textContent = candidate.label;
   by('result-detail').textContent = candidate.kind === 'identified'
@@ -197,12 +208,18 @@ function present(raw, saveRecent = true) {
   emitResult(candidate.kind === 'identified' || report ? {kind:'rateable'} : {kind:'not-rateable'});
   status.textContent = candidate.kind === 'identified' ? 'Figure identified. Camera off.' : (report ? 'Code read. Published lookup shown below. Camera off.' : 'Unknown figure. Camera off.');
   result=collectionEntry(candidate,report);
+  if(result&&(candidate.kind==='identified'||(report&&!report.model))){
+    const id=candidate.kind==='identified'?'71054':String(report.set);
+    const wave=archive.find(w=>w.id===id);
+    const name=wave?.figures.find(name=>figureKey(name)===figureKey(result.label));
+    if(name)checklistMatch={id,name};
+  }
   if(saveRecent && (candidate.kind==='identified' || report)) {
     rememberScan(candidate.kind==='identified' ? candidate.label : report.figure, candidate.kind!=='identified');
   }
   keep.hidden = !result;
   keep.disabled = !result;
-  keep.textContent = 'Add to my collection';
+  showCollectionAction();
   return true;
 }
 
@@ -556,7 +573,8 @@ keep.addEventListener('click',()=>{
   boxes = appendBox(boxes,result);
   keep.disabled=true;
   keep.textContent='Added';
-  status.textContent='Added to your collection.';
+  const added=checklistMatch?addCopy(checklistMatch.id,checklistMatch.name):null;
+  status.textContent=added?(added.saved?'Added to your series checklist.':'Added for this visit. Browser storage is unavailable.'):'Added to this visit’s list.';
   drawList();
 });
 by('clear').addEventListener('click',()=>{boxes=[];drawList();status.textContent='List cleared.';start.focus();});
