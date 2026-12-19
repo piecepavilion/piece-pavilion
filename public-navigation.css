@@ -96,3 +96,24 @@
 @media(min-width:1391px) and (max-width:1535px){
   .ppn-existing .header-rating{display:none}
 }
+
+/* Section-colored menus: keep the navigation order, vary only its surfaces. */
+body[data-pp-nav-theme="releases"]{
+  --ppn-theme-paper:#f8f5ef;--ppn-theme-tile:#eee6d9;--ppn-theme-line:#e2d8c9;--ppn-theme-selected:#eaddca;
+}
+body[data-pp-nav-theme="clearance"]{
+  --ppn-theme-paper:#d9e4ef;--ppn-theme-tile:#cfdeeb;--ppn-theme-line:#bfcedc;--ppn-theme-selected:#c4d5e5;
+}
+body[data-pp-nav-theme] .ppn-standalone,
+body[data-pp-nav-theme] .ppn-standalone .ppn-shop-menu,
+body[data-pp-nav-theme] .ppn-drawer,
+body[data-pp-nav-theme] .ppn-drawer-head{
+  background:var(--ppn-theme-paper);border-color:var(--ppn-theme-line);
+}
+body[data-pp-nav-theme] .ppn-standalone .pp-quick-nav a,
+body[data-pp-nav-theme] .ppn-standalone .ppn-action:hover,
+body[data-pp-nav-theme] .ppn-standalone .ppn-burger:hover,
+body[data-pp-nav-theme] .ppn-standalone .ppn-shop-menu a:hover,
+body[data-pp-nav-theme] .ppn-drawer li a:hover{background:var(--ppn-theme-tile)}
+body[data-pp-nav-theme] .ppn-standalone .pp-quick-nav a[aria-current="page"],
+body[data-pp-nav-theme] .ppn-drawer li a[aria-current="page"]{background:var(--ppn-theme-selected);color:#8d1727}
