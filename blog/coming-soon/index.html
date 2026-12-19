@@ -31,9 +31,8 @@
 .feature-dots button[aria-current=true]:before{width:10px;height:10px;background:#ac1929}
 .feature-nav .feature-motion{min-height:32px;font-size:.8rem;border:0;background:transparent;padding:2px 6px;text-decoration:underline}
 
-.quick-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}.quick-filters button{min-height:44px;padding:6px 10px;border:1px solid #b89189;border-radius:8px;background:#fff;color:#67151f;font:inherit;font-weight:750;font-size:.82rem;cursor:pointer}.quick-filters button[aria-pressed=true]{background:#9b1b29;color:#fff;border-color:#9b1b29}.quick-filters button:focus-visible,.stock-primary:focus-visible{outline:3px solid #b61d2b;outline-offset:3px}
+.quick-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}.quick-filters button{min-height:44px;padding:6px 10px;border:1px solid #b89189;border-radius:8px;background:#fff;color:#67151f;font:inherit;font-weight:750;font-size:.82rem;cursor:pointer}.quick-filters button[aria-pressed=true]{background:#9b1b29;color:#fff;border-color:#9b1b29}.quick-filters button:focus-visible{outline:3px solid #b61d2b;outline-offset:3px}
 .gift-dates,.gift-terms{color:#4e423b;font-size:.8rem;line-height:1.4;margin:4px 0}.gift-ended{display:inline-block;margin:4px 0;background:#eee5e1;border-radius:6px;padding:2px 7px;color:#362725;font-size:.78rem;font-weight:850}.offer-source{margin-top:2px}
-.picture-frame-store{margin:10px 0;background:#fff;border:1px solid #e4d8cd;border-left:4px solid #9b1b29;border-radius:10px;padding:10px 13px}.picture-frame-store h2{margin:0 0 4px}.picture-frame-store p{margin:4px 0;color:#4e423b;font-size:.82rem}.stock-primary{display:inline-flex;align-items:center;position:relative;z-index:1;max-width:100%;min-height:44px;padding:6px 10px;margin-top:4px;border-radius:7px;background:#9b1b29;color:#fff;font-size:.81rem;font-weight:800;overflow-wrap:anywhere}.stock-primary:hover{background:#7c1521}
 .release-marker{display:inline-block;margin-top:4px;color:#765000;font-size:.76rem;font-weight:850}.release-marker span{color:#926200;margin-right:.2em}.release-status{display:block;margin-top:4px;color:#111;font-size:1.12rem;font-weight:900;line-height:1.15}
 /* Wish list controls sit above the calendar cards' full-card product links. */
 .wish{margin:13px 0 17px;background:#fff;border:1px solid #e4d8cd;border-radius:11px}
@@ -171,12 +170,11 @@
 <label class="latest" for="latest"><input id="latest" type="checkbox" aria-describedby="latest-help"><span>Latest <small id="latest-help">Most recently added first</small></span></label>
 </div>
 <p id="status" role="status">Loading releases…</p>
-<section id="picture-frame-store" aria-label="Floral Picture Frame in our store" hidden></section>
 <div id="early-shelf-note" class="pp-early-shelf-note"><p><strong>Early sighting:</strong> We spotted LEGO Minifigures Series 30 at Kohl’s on <time datetime="2026-12-18">Dec. 18</time>. Shoppers have reported finds at other Kohl’s locations, too.</p></div>
 <section id="gift-results" aria-label="Gifts with purchase"></section>
 <div id="results"></div>
 <noscript>Turn on JavaScript to browse the calendar, or <a href="https://www.lego.com/en-us/categories/coming-soon">see upcoming sets on LEGO.com</a>.</noscript>
-<p class="foot">Upcoming sets are grouped by release date and theme. Pick Latest to see one list. Sets stay visible for five days after release. Gift offers stay visible for two days after they end. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
+<p class="foot">Upcoming sets are grouped by release date and theme. Pick Latest to see one list. Sets stay visible for four days after release. Gift offers stay visible for three days after they end. Dates and prices can change. Photos and product details come from LEGO. Store badges reflect our latest published inventory; check BrickLink for current availability. <a href="https://www.lego.com/en-us/categories/coming-soon">Check LEGO’s U.S. listings</a>.</p>
 </main>
   <section class="pp-brickdrop" id="newsletter" aria-labelledby="pp-brickdrop-title">
     <div class="pp-brickdrop__inner">
@@ -758,7 +756,7 @@ const first=today.year+"-"+today.month+"-"+today.day;
 const daysAgo=days=>new Date(Date.parse(first)-days*86400000).toISOString().slice(0,10);
 const weekday=(new Date(first+"T00:00:00Z").getUTCDay()+6)%7;
 const weekStart=daysAgo(weekday), weekEnd=daysAgo(weekday-6), monthEnd=daysAgo(-29);
-const cutoff=daysAgo(5), giftCutoff=daysAgo(2), newCutoff=daysAgo(1);
+const cutoff=daysAgo(4), giftCutoff=daysAgo(3), newCutoff=daysAgo(1);
 const isReleased=i=>i.kind!=="gwp"&&Boolean(i.date)&&i.date<=first;
 const giftEnded=i=>Boolean(i.end)&&i.end<first;
 // Confirmed Dec 1 additions from before the feed tracked this date.
@@ -855,7 +853,6 @@ function addCalendarButton(item){
   return button;
 }
 let items=null,stock=new Map(),stockState="loading",quickFilter="all",featuredIds=[],featureIndex=0,featurePaused=false,featureTimer;
-const frameStore=document.getElementById("picture-frame-store");
 const quickButtons=[...document.querySelectorAll("#quick-filters button")];
 const features=document.getElementById("features");
 const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -935,25 +932,66 @@ function badge(listing,kind,label){
   link.title=listing.name||listing.no;
   return link;
 }
-const frameNumber="40916";
-const isFrame=i=>i.number===frameNumber||i.number===frameNumber+"-1";
 function setStock(item){
   return stock.get("SET:"+item.number)||(!item.number.includes("-")&&stock.get("SET:"+item.number+"-1"));
 }
 const figureStock=item=>(item.figs||[]).map(id=>stock.get("MINIFIG:"+id)).filter(Boolean);
 const carriesStock=item=>Boolean(setStock(item))||figureStock(item).length>0;
-function frameLink(listing){
-  const link=el("a","Shop Floral Picture Frame","stock-primary");
-  link.href=storeBase+listing.lot;
-  link.setAttribute("aria-label","Shop Floral Picture Frame on Piece Pavilion’s BrickLink store");
-  return link;
-}
 function stockBadges(item){
   const out=el("div",null,"badges");
   const set=setStock(item);
-  if(set)out.append(isFrame(item)?frameLink(set):badge(set,"in-set","Set in store"));
+  if(set)out.append(badge(set,"in-set","Set in store"));
   for(const fig of figureStock(item))out.append(badge(fig,"in-fig","Minifigure in store"));
   return out.childElementCount?out:null;
+}
+// Exact matches confirmed in published posts. Staff-curated release links take priority.
+const articleSetsBySlug={
+  "lego-botanicals-single-flower-sets-2027":"11532 11533 11534 11535 11536 11537",
+  "lego-minifigures-series-30-full-lineup":"71054",
+  "lego-ferrari-f80-technic-42248":"42248",
+  "lego-clock-tower-20-years-of-modular-buildings":"11391",
+  "lego-marvel-rivals-jeff-land-shark-67023":"67023",
+  "lego-news-f1-race-week-holiday-gifts-january-reveals":"31222 11394 72118 40904",
+  "lego-super-mario-minifigures-2027":"72052 72054 72055 72056 72057 72058 72060 72061",
+  "the-simpsons-couch-and-a-lego-checkout-deal":"5009325",
+  "lego-easter-bunny-surprise-december-2026":"40764",
+  "lego-black-friday-2026-godzilla-gifts-deals":"40914 40918 40888",
+  "lego-holiday-shopping-guide-2026":"40903",
+};
+const articlePath=/^\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/;
+const publishedArticlePaths=new Set(), articleBySet=new Map();
+const bareSetNo=value=>typeof value==="string"&&/^\d{4,8}(?:-1)?$/.test(value)?value.replace(/-1$/,""):"";
+function lookupPublishedArticles(){
+  // Only real, dated cards on the public Blog index are eligible. This never reads Staff or drafts.
+  return fetch("/blog/",{credentials:"omit",redirect:"error",cache:"no-cache"})
+    .then(response=>response.ok?response.text():"")
+    .then(html=>{
+      const doc=new DOMParser().parseFromString(html,"text/html");
+      for(const entry of doc.querySelectorAll(".blog-listing a.blog-card[data-published-date]")){
+        const path=entry.getAttribute("href")||"", date=isoReleaseDate(entry.getAttribute("data-published-date"));
+        const title=entry.querySelector("h2")?.textContent?.trim()||"";
+        if(!articlePath.test(path)||!date||date>first||!title)continue;
+        publishedArticlePaths.add(path);
+        const slug=path.split("/")[2];
+        const mapped=Object.hasOwn(articleSetsBySlug,slug)?articleSetsBySlug[slug].split(" "):[];
+        const declared=(entry.getAttribute("data-lego-set-ids")||"").split(/[\s,]+/);
+        const explicit=[...title.matchAll(/(?:#|\bset\s+(?:no\.\s*)?[#]?\s*|\()(\d{4,8})(?:-1)?(?![-\d])(?=\b|\))/gi)]
+          .map(match=>match[1]).filter(value=>+value<1900||+value>2100);
+        for(const value of [...mapped,...declared,...explicit]){
+          const number=bareSetNo(value);
+          if(number&&!articleBySet.has(number))articleBySet.set(number,path);
+        }
+      }
+    })
+    .catch(()=>{}); // Fail closed if the published index is unavailable.
+}
+function relatedArticleLink(item){
+  const path=publishedArticlePaths.has(item.article)?item.article:articleBySet.get(bareSetNo(item.number));
+  if(!path)return null;
+  const link=el("a","Read on the blog","guide");
+  link.href=path;
+  link.setAttribute("aria-label","Read the blog post about "+item.title);
+  return link;
 }
 function card(item,{flat=false}={}) {
   const box=el("article",null,"card");
@@ -967,7 +1005,7 @@ function card(item,{flat=false}={}) {
   if(isReleased(item))text.append(el("strong","Already Released","release-status"));
   if(flat)text.append(el("p",item.date?showDate(item.date):"Date TBA","meta"));
   if(item.kind==="gwp"){
-    if(item.number==="40764"&&item.date==="2026-12-01"&&!giftEnded(item)){
+    if(item.number==="40764"&&item.date==="2026-12-01"&&!giftEnded(item)&&publishedArticlePaths.has("/blog/lego-easter-bunny-surprise-december-2026/")){
       const codeLink=el("a","Get a bunny offer code","guide");
       codeLink.href="/blog/lego-easter-bunny-surprise-december-2026/";
       text.append(codeLink);
@@ -992,7 +1030,8 @@ function card(item,{flat=false}={}) {
     }
   }
   if(item.early) text.append(el("span","Insiders: "+showDate(item.early),"early"));
-  if(item.article){const link=el("a","Read the roundup","guide");link.href=item.article;link.setAttribute("aria-label","Read the roundup for "+item.title);text.append(link);}
+  const article=relatedArticleLink(item);
+  if(article&&![...text.querySelectorAll("a.guide")].some(link=>link.href===article.href))text.append(article);
   const badges=stockBadges(item);if(badges)text.append(badges);
   const save=addWishButton(releaseWishRow(item));if(save)text.append(save);
   const calendar=addCalendarButton(item);if(calendar)text.append(calendar);
@@ -1006,6 +1045,7 @@ function featureCard(item){
   if(item.price!==null)box.append(el("strong",priceFmt.format(item.price/100),"feature-price"));
   if(item.date)box.append(el("span",showDate(item.date),"feature-mini-date"));
   if(isReleased(item))box.append(el("strong","Already Released","release-status"));
+  const article=relatedArticleLink(item);if(article)box.append(article);
   const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
   if(save||calendar){const actions=el("div",null,"feature-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);box.append(actions);}
   return box;
@@ -1084,16 +1124,6 @@ function renderGifts(offers,showEmpty){
     gifts.append(offerCards);
   }else gifts.append(el("p","No gifts match this view.","meta"));
 }
-function renderFrameListing(matches,offers){
-  frameStore.replaceChildren();
-  const exact=stock.get("SET:"+frameNumber+"-1")||stock.get("SET:"+frameNumber);
-  const item={number:frameNumber,title:"Floral Picture Frame",theme:"Botanicals"};
-  const show=Boolean(exact)&&["all","gift","store"].includes(quickFilter)&&matches(item)&&!offers.some(isFrame);
-  frameStore.hidden=!show;
-  if(!show)return false;
-  frameStore.append(el("h2","Floral Picture Frame in our store"),el("p","The November 30 LEGO gift offer ended. This is a separate BrickLink listing."),frameLink(exact));
-  return true;
-}
 const dateNewest=(a,b)=>(b.date||"").localeCompare(a.date||"");
 // New calendar entries are appended by both staff saves and batch imports.
 let catalogPosition=new Map();
@@ -1106,11 +1136,10 @@ function renderResults(){
   const list=matched.filter(i=>i.kind!=="gwp");
   const offers=matched.filter(i=>i.kind==="gwp").sort((a,b)=>Number(giftEnded(a))-Number(giftEnded(b))||(giftEnded(a)?(b.end||b.date).localeCompare(a.end||a.date):0));
   renderGifts(offers,quickFilter==="gift"||quickFilter==="all");
-  const showFrame=renderFrameListing(match,offers);
   features.hidden=quickFilter!=="all"||Boolean(q||theme.value)||!features.childElementCount;
   results.replaceChildren();
   results.hidden=quickFilter==="gift"||(!list.length&&offers.length>0&&quickFilter!=="all");
-  const count=list.length+offers.length+(showFrame?1:0);
+  const count=list.length+offers.length;
   const windowLabel=quickFilter==="week"?showDate(weekStart)+" to "+showDate(weekEnd):quickFilter==="month"?showDate(first)+" to "+showDate(monthEnd):"";
   if(quickFilter==="store"&&stockState!=="loaded")status.textContent=stockState==="loading"?"Checking our published store inventory…":"Store inventory couldn’t load. Try refreshing.";
   else status.textContent=(count?count+" "+(count===1?"result":"results"):"No matches. Try another filter or search.")+(windowLabel?" · "+windowLabel:"");
@@ -1156,7 +1185,9 @@ for(const button of quickButtons)button.addEventListener("click",()=>{
   renderResults();
 });
 showSharedWish();
-fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(s=>{
+const releaseFeed=fetch("/api/blog-hearts/releases",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw Error();return r.json();});
+void lookupPublishedArticles().then(()=>{if(items)render();});
+releaseFeed.then(s=>{
   if(!Array.isArray(s.items))throw Error();
   quizReleaseItems=s.items;quizFeedState="loaded";
   for(const item of s.items){
