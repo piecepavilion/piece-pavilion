@@ -1,7 +1,7 @@
 
 .pp-clearance-storefront {
   --cl-ink:#152037; --cl-muted:#526076; --cl-navy:#18243b; --cl-red:#b71925;
-  --cl-yellow:#ffd43b; --cl-line:#dce4ec; --cl-paper:#fff; --cl-wash:#e7edf4;
+  --cl-yellow:#ffd43b; --cl-line:#dce4ec; --cl-paper:#fff; --cl-wash:#d9e4ef;
   width:min(100%,77rem); margin-inline:auto; padding:clamp(.65rem,2.5vw,1.5rem);
   font:1rem/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   color:var(--cl-ink); background:var(--cl-wash);
@@ -121,17 +121,20 @@
 }
 
 /* Clearance-only home button and rotating deal strip. */
-.ppcl-top{background:#d9e4ef;color:#263c60;border-bottom:1px solid #cbd8e5}
+.ppcl-top{background:#d9e4ef;color:#263c60}
 .ppcl-top .bar{display:flex;align-items:flex-start;gap:clamp(.55rem,1.8vw,1.2rem);padding-block:.55rem}
 .ppcl-top .brand{flex:none;align-content:center;gap:.15rem;width:3.55rem;height:3.65rem;background:#304b6b;color:#fff;text-decoration:none}
 .ppcl-top .brand span{font-size:.68rem;font-weight:750;line-height:1}
 .ppcl-spotlight{min-width:0;flex:1}
 .ppcl-spotlight[hidden]{display:none}
-.ppcl-spotlight-heading{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.24rem}
+.ppcl-spotlight-heading{position:relative;display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.24rem}
 .ppcl-spotlight-heading button{min-height:32px;border:1px solid #a1b4c8;border-radius:.38rem;padding:.2rem .57rem;background:#f3f7fb;color:#263c60;font:700 .75rem system-ui;cursor:pointer}
+.ppcl-spotlight-heading button{position:absolute;z-index:1;right:0;top:0}
+.ppcl-spotlight-heading button:not(:focus-visible){clip-path:inset(50%);pointer-events:none}
 .ppcl-spotlight-heading button:focus-visible{outline:2px solid #1d5fbe;outline-offset:2px}
 .ppcl-spotlight h2{margin:0;font-size:.76rem;line-height:1.1;letter-spacing:.06em;color:#263c60;text-transform:uppercase}
-.ppcl-spotlight-track{position:relative;display:flex;gap:.46rem;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#627892 #d9e4ef;padding:.09rem .1rem .34rem}
+.ppcl-spotlight-track{position:relative;display:flex;gap:.46rem;overflow-x:auto;scrollbar-width:none;padding:.09rem .1rem .34rem}
+.ppcl-spotlight-track::-webkit-scrollbar{display:none}
 .ppcl-spotlight-set{display:flex;flex:none;gap:.46rem}
 .ppcl-spotlight-copy[hidden]{display:none}
 .ppcl-spotlight-item{width:5.15rem;min-height:5.7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.18rem;padding:.28rem .32rem;border:1px solid #b5c8db;border-radius:.5rem;background:#f3f7fb;color:#263c60;text-decoration:none;white-space:nowrap;font-size:.77rem}
