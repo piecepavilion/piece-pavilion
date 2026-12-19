@@ -1,0 +1,18 @@
+body{margin:0;background:#f2f6fc;color:#17213a;font:1rem/1.5 system-ui,sans-serif}
+.closeout{max-width:58rem;padding:1rem clamp(.7rem,4vw,2.5rem) 2rem;margin:auto}
+.closeout h1{font-size:clamp(1.6rem,4vw,2.4rem);margin:.5rem 0}
+.closeout h2{font-size:1.1rem;margin:.1rem 0 .6rem}
+.closeout nav a{color:#153e7c;font-weight:800;display:inline-block;padding:.45rem 0;min-height:28px}
+.closeout-panel{border:1px solid #cfdeee;background:white;border-radius:.8rem;padding:.8rem;margin:.8rem 0}
+.closeout-status{padding:.55rem .7rem;background:#ddeaf9;border-radius:.5rem;font-weight:700;overflow-wrap:anywhere}
+.closeout-muted{color:#485a75;font-size:.91rem;margin:.3rem 0;overflow-wrap:anywhere}
+.closeout label{font-weight:650}
+.closeout input[type="file"]{display:block;max-width:100%;width:auto;margin:.4rem 0 .7rem}
+.closeout-check{display:flex;align-items:flex-start;gap:.4rem;margin:.4rem 0}
+.closeout-check input{width:1.15rem;height:1.15rem;flex:0 0 auto}
+.closeout button{background:#164b90;color:#fff;min-height:44px;border:0;border-radius:.45rem;font:inherit;font-weight:750;padding:.35rem .7rem;cursor:pointer}
+.closeout button[disabled]{background:#e0e8f1;color:#4d5a70;cursor:default}
+.closeout :is(button,input,a):focus-visible{outline:3px solid #1f5bad;outline-offset:3px}
+.closeout-results ul{padding:0;list-style:none;margin:0}
+.closeout-results li{border-top:1px solid #e7edf5;padding:.55rem 0;overflow-wrap:anywhere}
+.closeout pre{max-width:100%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;padding:.6rem;background:#fff;border:1px solid #cfdeee;border-radius:.45rem}
