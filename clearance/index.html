@@ -17,11 +17,15 @@
     a:focus-visible{outline:3px solid #f2bc00;outline-offset:4px;border-radius:2px}
     .ppcl-pending{margin:1.25rem auto;max-width:72rem;padding:0 1rem}
   </style>
-<link rel="stylesheet" href="/clearance/storefront.css?v=20261219c"><script defer src="/clearance/storefront.js?v=20261219d"></script><script defer src="/clearance/clearance-app.js?v=20261219a"></script></head>
+<link rel="stylesheet" href="/clearance/storefront.css?v=20261219e"><script defer src="/clearance/storefront.js?v=20261219e"></script><script defer src="/clearance/clearance-app.js?v=20261219a"></script></head>
 <body>
-  <header>
+  <header class="ppcl-top">
     <div class="bar">
-      <a class="brand" href="/" aria-label="Piece Pavilion home"><img src="/logo-white.png" alt=""></a>
+      <a class="brand" href="/" aria-label="Piece Pavilion home"><img src="/logo-white.png" alt=""><span>Home</span></a>
+      <section id="ppcl-spotlight" class="ppcl-spotlight" aria-labelledby="ppcl-spotlight-label" hidden>
+        <h2 id="ppcl-spotlight-label">Featured deals</h2>
+        <div id="ppcl-spotlight-track" class="ppcl-spotlight-track" role="region" aria-label="Scroll featured Clearance deals" tabindex="0"></div>
+      </section>
     </div>
   </header>
   <main id="pp-clearance-storefront"><div class="ppcl-pending"><h1>Clearance</h1><p>Open a deal to see its current price on BrickLink.</p><a href="/#shop">Browse the shop</a></div><noscript><p>Turn on JavaScript to see current deals.</p></noscript></main>

@@ -97,6 +97,49 @@
     return mixed;
   }
 
+  const spotlightPeriod = 6 * 60 * 60 * 1000;
+  function spotlightPicks(items, now) {
+    // A stable, mixed deck so the same six-hour block looks the same on every visit.
+    const seed = id => Array.from(id).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 2166136261);
+    const deck = items.slice().sort((a, b) => seed(a.id) - seed(b.id) || a.id.localeCompare(b.id));
+    if (!deck.length) return [];
+    const step = deck.length > 10 ? 7 : 1;
+    const start = (Math.floor(now / spotlightPeriod) * step) % deck.length;
+    return deck.slice(start).concat(deck.slice(0, start)).slice(0, 10);
+  }
+
+  function renderSpotlight(root, track, deals) {
+    const focused = track.contains(document.activeElement) ? document.activeElement.dataset.spotlightId : null;
+    const hadFocus = root.contains(document.activeElement);
+    const scroll = track.scrollLeft;
+    const links = deals.map(deal => {
+      const link = el("a", "ppcl-spotlight-item");
+      link.dataset.spotlightId = deal.id;
+      link.href = deal.bricklinkUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = deal.name;
+      link.setAttribute("aria-label", deal.name + ", " + deal.discountPct + "% off on BrickLink (opens in a new tab)");
+      const pic = el("span", "ppcl-spotlight-pic", deal.imageUrl ? null : "LEGO");
+      if (deal.imageUrl) {
+        const img = el("img");
+        img.alt = "";
+        img.decoding = "async";
+        img.addEventListener("error", () => { pic.textContent = "LEGO"; });
+        img.src = deal.imageUrl;
+        pic.append(img);
+      }
+      link.append(pic, el("strong", "", deal.discountPct + "% off"));
+      return link;
+    });
+    track.replaceChildren(...links);
+    root.hidden = !links.length;
+    track.scrollLeft = scroll;
+    if (focused) (links.find(link => link.dataset.spotlightId === focused) ||
+      (links.length ? track : root.parentElement.querySelector(".brand")))?.focus({preventScroll: true});
+    else if (hadFocus && !links.length) root.parentElement.querySelector(".brand")?.focus();
+  }
+
   function clockText(ms) {
     let seconds = Math.max(0, Math.ceil(ms / 1000));
     const days = Math.floor(seconds / 86400);
@@ -214,6 +257,10 @@
 
     let selected = "all", data = [], error = false, disposed = false, fetching = false;
     let batch = 0, lastView = null, nodes = [], phaseMap = new Map();
+    const spotlight = document.getElementById("ppcl-spotlight");
+    const track = document.getElementById("ppcl-spotlight-track");
+    let lastSpotlight = "";
+    let spotlightInput = "";
     function refreshView() {
       if (disposed || !root.isConnected) return;
       const now = clock();
@@ -228,6 +275,18 @@
       }
       const activeCount = visible.reduce((n, item) => n + Number(phaseMap.get(item.id) === "active"), 0);
       const eligible = visible.filter(item => selected === "all" || selected === item.category);
+      if (spotlight && track) {
+        const key = JSON.stringify([Math.floor(now / spotlightPeriod), batch, visible.filter(item => phaseMap.get(item.id) === "active").map(item => item.id)]);
+        if (key !== spotlightInput) {
+          spotlightInput = key;
+          const picks = spotlightPicks(visible.filter(item => phaseMap.get(item.id) === "active"), now);
+          const signature = JSON.stringify(picks.map(item => [item.id, item.discountPct, item.bricklinkUrl, item.imageUrl, item.name]));
+          if (signature !== lastSpotlight) {
+            lastSpotlight = signature;
+            renderSpotlight(spotlight, track, picks);
+          }
+        }
+      }
       const featured = mixEndTimes(eligible.filter(item => phaseMap.get(item.id) === "active"))
         .concat(eligible.filter(item => phaseMap.get(item.id) === "over"));
       const view = JSON.stringify([batch, selected, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
