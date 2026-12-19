@@ -47,22 +47,6 @@
     .inv-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; display: flex; gap: 12px; transition: box-shadow .12s, border-color .12s; }
     .catalog-search-stock-only{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:4px auto 0;width:fit-content;font-weight:800;cursor:pointer}.catalog-search-stock-only input{width:19px;height:19px;accent-color:#f9cb35}.catalog-search-category{margin:16px 0 26px}.catalog-search-category h2{margin:0 0 5px}.catalog-search-category .inv-grid,.catalog-search-reference .inv-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));margin:9px 0 12px}.catalog-search-stock-flag{display:inline-block;margin-top:5px;background:#ffe38b;border:1px solid #e2b82e;color:#3c2b00;font-size:.75rem;font-weight:850;border-radius:5px;padding:2px 7px}.catalog-search-more{min-height:44px;background:white;border:1px solid #9b4646;border-radius:8px;color:#7b1e22;font:inherit;font-weight:800;padding:5px 12px;cursor:pointer}.catalog-search-reference{margin:26px 0}.catalog-search-reference .inv-card{align-items:center}.catalog-search-reference .inv-nm{overflow-wrap:anywhere}.parts-search #q{min-width:min(100%,240px)}.parts-search .find-btn{min-height:44px}.catalog-search-stock-only input:focus-visible,.catalog-search-more:focus-visible{outline:3px solid #a85000;outline-offset:2px}
     .catalog-quick-types{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:12px auto 4px}.catalog-quick-types button{min-height:44px;cursor:pointer;border:1px solid #d7dbe0;border-radius:999px;padding:4px 12px;font:inherit;font-size:.88rem;font-weight:800;background:#fff;color:#14161d}.catalog-quick-types button[aria-pressed="true"]{background:#ffe38b;border-color:#b07900}.catalog-quick-types button:focus-visible{outline:3px solid #a85000;outline-offset:2px}
-    .catalog-quick-types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1.1vw,9px);width:100%}
-    .catalog-quick-types button{white-space:nowrap;min-width:0;padding-inline:3px}
-    .catalog-quick-types .short-name{display:none}
-    .parts-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
-    .parts-search #q{width:100%;min-width:0}
-    .parts-search .find-btn,.parts-search #sort{min-width:0;min-height:44px}
-    @media(max-width:520px){
-      .parts-hero{padding-inline:10px}
-      .parts-search-row{grid-template-columns:minmax(0,1fr) minmax(0,6.6rem) auto;gap:4px}
-      .parts-search #q{padding:8px;min-height:44px;font-size:16px}
-      .parts-search #sort,.parts-search .find-btn{font-size:.76rem;padding-inline:6px}
-    }
-    @media(max-width:650px){
-      .catalog-quick-types button{font-size:clamp(.64rem,2.7vw,.82rem);padding-inline:2px}
-      .catalog-quick-types .long-name{display:none}.catalog-quick-types .short-name{display:inline}
-    }
     .inv-card:hover { box-shadow: 0 6px 22px rgba(20,22,29,.08); border-color: rgba(227,0,11,0.3); }
     .inv-card img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; background: #fff; }
     .inv-nm { font-weight: 800; font-size: 0.9rem; line-height: 1.25; color: var(--ink); }
@@ -84,9 +68,91 @@
     .part-card .pc-no { font-size: 0.78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
     .part-card .pc-name { font-size: 0.85rem; color: var(--slate); margin: 6px 0 0; line-height: 1.35; }
     .browse-explain { background: var(--cream); border-radius: 14px; padding: 18px 20px; margin: 10px 0 18px; font-size: 0.95rem; color: var(--slate); }
-    @media (max-width: 560px) {
-      .landing-spotlight { flex-direction: column; text-align: center; }
-      .parts-search .find-btn { width: 100%; }
+    /* Keep these rules scoped to the database, not the shared blog layout. */
+    .blog-article.parts-database-page {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 1180px;
+      margin-inline: auto;
+      padding-inline: clamp(12px, 3vw, 28px);
+      min-width: 0;
+    }
+    .parts-database-page .parts-hero {
+      padding: clamp(20px, 4vw, 38px) clamp(12px, 3vw, 28px);
+      margin-block: clamp(12px, 2vw, 24px) 20px;
+    }
+    .parts-database-page .parts-search { max-width: 820px; }
+    .parts-database-page .parts-search-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 10.5rem) auto;
+      gap: 8px;
+    }
+    .parts-database-page .parts-search #q,
+    .parts-database-page .parts-search #sort,
+    .parts-database-page .parts-search .find-btn {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+    }
+    .parts-database-page .parts-search #q,
+    .parts-database-page .parts-search #sort { font-size: max(16px, 1rem); }
+    .parts-database-page .catalog-quick-types {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .parts-database-page .catalog-quick-types button {
+      box-sizing: border-box;
+      min-width: 0;
+      white-space: normal;
+      line-height: 1.2;
+      padding: 6px 8px;
+    }
+    .parts-database-page .catalog-quick-types .short-name { display: none; }
+    .parts-database-page .inv-grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr));
+    }
+    .parts-database-page .parts-grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 206px), 1fr));
+    }
+    .parts-database-page .inv-card > div,
+    .parts-database-page .section-head > * { min-width: 0; }
+    .parts-database-page :is(.inv-card, .part-card, .section-head) {
+      overflow-wrap: anywhere;
+    }
+    .parts-database-page .inv-cta {
+      box-sizing: border-box;
+      display: inline-flex;
+      min-height: 44px;
+      max-width: 100%;
+      align-items: center;
+    }
+    .parts-database-page .catalog-search-more { min-height: 44px; }
+    .database-stock-filters { display: flex; justify-content: center; align-items: center; gap: 2px 18px; flex-wrap: wrap; margin: 6px auto 2px; }
+    .database-stock-filters .catalog-search-stock-only { margin: 0; }
+    .database-minimum { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .9rem; }
+    .database-minimum input { box-sizing: border-box; min-height: 44px; width: 5rem; padding: 6px; border-radius: 8px; border: 0; font: inherit; font-size: 16px; }
+    #minimum-help { display: block; color: #fff; font-size: .78rem; margin-top: 4px; }
+    .inventory-freshness { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
+    @media (max-width: 620px) {
+      .parts-database-page .parts-search-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, .75fr);
+      }
+      .parts-database-page .parts-search #q { grid-column: 1 / -1; padding: 10px 12px; }
+      .parts-database-page .parts-search #sort,
+      .parts-database-page .parts-search .find-btn { padding-inline: 10px; }
+      .parts-database-page .catalog-quick-types {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .parts-database-page .catalog-quick-types button { grid-column: span 2; }
+      .parts-database-page .catalog-quick-types button:nth-last-child(-n+2) {
+        grid-column: span 3;
+      }
+      .parts-database-page .section-head { flex-direction: column; gap: 4px; }
+      .parts-database-page .inv-card img { width: 56px; height: 56px; }
+      .parts-database-page .landing-spotlight { flex-direction: column; text-align: center; }
     }
   </style>
   <script type="application/ld+json">
@@ -200,7 +266,7 @@
 
   <div class="breadcrumbs"><nav><a href="/">Home</a><span class="sep">&rsaquo;</span>LEGO Database</nav></div>
 
-  <article class="blog-article">
+  <article class="blog-article parts-database-page">
 
     <div class="parts-hero">
       <h1>LEGO Database</h1>
@@ -229,16 +295,24 @@
           <button type="button" data-catalog-type="PART" aria-pressed="false">Parts</button>
           <button type="button" data-catalog-type="GEAR" aria-label="Gear and keychains" aria-pressed="false"><span class="long-name">Gear &amp; keychains</span><span class="short-name" aria-hidden="true">Gear</span></button>
         </div>
-        <label class="catalog-search-stock-only"><input id="stock-only" type="checkbox"> In stock only</label>
+        <div class="database-stock-filters">
+          <label class="catalog-search-stock-only"><input id="stock-only" type="checkbox"> In stock only</label>
+          <label class="database-minimum" for="minimum-qty">Need this many
+            <input id="minimum-qty" type="number" inputmode="numeric" min="1" max="99999" step="1" placeholder="Any" aria-describedby="minimum-help">
+          </label>
+        </div>
+        <small id="minimum-help">Quantity is per listing, not combined across colors or conditions.</small>
       </form>
     </div>
 
     <div id="status" aria-live="polite">Loading our inventory snapshot&hellip;</div>
+    <p id="inventory-freshness" class="inventory-freshness" hidden></p>
     <div id="landing-spotlight"></div>
     <section class="pp-stock-box" id="exact-stock" aria-label="In Our Store" hidden></section>
     <div id="results" class="catalog-search-results"></div>
     <section id="reference-results" class="catalog-search-reference" aria-labelledby="catalog-search-guides" hidden></section>
 
+    <section id="part-compare"></section>
     <section id="browse-section">
       <div class="section-head">
         <h2>Browse the Parts Encyclopedia</h2>
@@ -705,6 +779,7 @@
   </div>
 
   <script src="/script.js?v=20261205-mobile-menu-fa1aad37"></script>
+  <script src="/parts/part-compare.js?v=1" defer></script>
   <script>
   // --- Unified search engine. Ported from /finder/ then extended to also
   //     surface landing-page spotlights when a query matches a part we own
@@ -738,9 +813,49 @@
     const exactEl = document.getElementById('exact-stock');
     const stockOnlyEl = document.getElementById('stock-only');
     const referenceEl = document.getElementById('reference-results');
+    const qtyEl = document.getElementById('minimum-qty');
+    const freshnessEl = document.getElementById('inventory-freshness');
+    const compareEl = document.getElementById('part-compare');
+    let checkedAt = null, publishedAt = null;
     const externalEl = document.getElementById('catalog-search-external');
     const formatQuery = q => q.toLowerCase().trim().replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1 x ').replace(/\s+/g, ' ');
 
+    // Search known builder nicknames without treating a color printed in a
+    // catalog name as the color of the listing itself.
+    const aliases = new Map(Object.entries(LANDING).map(([no, row]) => [no, [
+      formatQuery(row.nick),
+      ...formatQuery(row.nick).replace(/[()]/g, '/').split('/').map(formatQuery).filter(Boolean)
+    ]]));
+    aliases.get('54200').push('cheese slopes', 'cheese wedge');
+    let knownColors = new Set(['yellow','red','blue','green','black','white','tan','orange','pink','purple','brown','gray','grey','light bluish gray','dark bluish gray']);
+    const normalizeColor = value => formatQuery(value).replace(/\bgrey\b/g, 'gray');
+    function matchNicknameWithColor(q) {
+      const words = formatQuery(q);
+      for (const [no, names] of aliases) {
+        for (const name of names) {
+          const rest = words.startsWith(name + ' ') ? words.slice(name.length + 1)
+            : words.endsWith(' ' + name) ? words.slice(0, -name.length - 1) : '';
+          const color = normalizeColor(rest);
+          if (color && knownColors.has(color)) return { no, color };
+        }
+      }
+      return null;
+    }
+    const minQty = () => {
+      const n = Number(qtyEl.value);
+      return Number.isInteger(n) && n >= 1 && n <= 99999 ? n : 0;
+    };
+    const reportTime = date => new Intl.DateTimeFormat('en-US', {
+      dateStyle:'medium', timeStyle:'short', timeZone:'America/New_York'
+    }).format(date) + ' ET';
+    function showFreshness() {
+      freshnessEl.hidden = inventoryState === 'loading';
+      freshnessEl.textContent = inventoryState === 'error'
+        ? 'Stock is unconfirmed. Check BrickLink for current availability.'
+        : publishedAt ? 'Inventory snapshot last updated ' + reportTime(publishedAt) + '.'
+        : checkedAt ? 'Checked the published inventory snapshot at ' + reportTime(checkedAt) + '.'
+        : '';
+    }
     function findLanding(q){
       if (!q) return null;
       const qLow = formatQuery(q);
@@ -798,13 +913,27 @@
       const terms = searchText.split(/\s+/).filter(Boolean);
 
       const stockOnly=stockOnlyEl.checked;
-      const nextCriteria=JSON.stringify([q,type,sort,stockOnly]);
-      if(nextCriteria!==criteria){criteria=nextCriteria;limits.clear();}
+      const minimum=minQty();
+      const qualified=(!type || type==='PART') && matchNicknameWithColor(q);
+      const nextCriteria=JSON.stringify([q,type,sort,stockOnly,minimum]);
+      if(nextCriteria!==criteria){
+        criteria=nextCriteria; limits.clear();
+        if (restoringLimits) {
+          for (const [key, count] of restoringLimits) {
+            if (CATEGORY_ORDER.includes(key) && Number.isSafeInteger(count) && count >= pageSize && count <= 10000) limits.set(key,count);
+          }
+          restoringLimits = null;
+        }
+      }
+      saveView();
+      showFreshness();
+      compareEl.hidden=stockOnly || !!minimum || (!!type && type!=='PART');
+      const stockSearchOnly=stockOnly || !!minimum;
       externalEl.href=q ? "https://www.bricklink.com/v2/search.page?q="+encodeURIComponent(q) : "https://www.bricklink.com/catalog.asp";
       externalEl.textContent=q ? "Search BrickLink’s catalog ↗" : "Browse BrickLink’s catalog ↗";
       // Local parts guides and the broader BrickLink catalog are distinct from our stock.
-      externalEl.closest(".blog-cta").hidden=stockOnly;
-      browseEl.style.display=!stockOnly&&!q&&(!type||type==="PART")?"":"none";
+      externalEl.closest(".blog-cta").hidden=stockSearchOnly;
+      browseEl.style.display=!stockSearchOnly&&!q&&(!type||type==="PART")?"":"none";
       const canSelectPart = !type || type === 'PART';
       const landing = canSelectPart ? findLanding(q) : null;
       spotEl.replaceChildren();
@@ -813,14 +942,16 @@
       let hits = [];
       for (const it of ITEMS){
         if (type && it.type !== type) continue;
+        if (minimum && Number(it.qty)<minimum) continue;
+        if (qualified && (it.type!=='PART' || String(it.no).toLowerCase()!==qualified.no || normalizeColor(it.color||'')!==qualified.color)) continue;
         const name = (it.name||"").toLowerCase();
         const no = (it.no||"").toLowerCase();
-        const hay = name + " " + no + " " + (it.cat||"").toLowerCase() + " " + (it.color||"").toLowerCase();
+        const hay = formatQuery([name,no,it.cat,it.color,...(it.type==='PART' ? (aliases.get(no)||[]) : [])].filter(Boolean).join(" "));
         // Match if ALL terms are in the haystack, OR if the landing's part
         // number matches this item's part number.
         const landMatch = landing && no === landing.no.toLowerCase();
         const termMatch = terms.length && terms.every(t => hay.includes(t));
-        if (terms.length && !termMatch && !landMatch) continue;
+        if (terms.length && !qualified && !termMatch && !landMatch) continue;
         let score = 0;
         if (landMatch) score += 500;
         if (terms.length){
@@ -843,14 +974,17 @@
       const idLike = /^\d[a-z\d_*-]{2,49}$/i.test(q) && !/^\d+x\d+$/i.test(q);
       const selected = canSelectPart && (firstExact || (landing?.exact && landing) || (q && onlyPart) || (idLike && { no: q, name: '' })) || null;
       exactEl.hidden = true;
-      if (selected && stock && (!stockOnly || hits.some(h => h.it.type==="PART" && String(h.it.no).toLowerCase()===String(selected.no).toLowerCase()))) stock.render(exactEl, selected, ITEMS, inventoryState);
-      renderReferences(q,type,hits,stockOnly,landing);
+      const filteredExact = !!qualified || !!minimum;
+      const exactItems = filteredExact ? hits.map(h=>h.it) : ITEMS;
+      if (selected && stock && (!stockSearchOnly || hits.some(h => h.it.type==="PART" && String(h.it.no).toLowerCase()===String(selected.no).toLowerCase()))) stock.render(exactEl, selected, exactItems, inventoryState);
+      renderReferences(q,type,hits,stockSearchOnly,landing);
 
       SHOWN = [];
       resEl.replaceChildren();
       if (!hits.length || inventoryState !== 'loaded'){
         statusEl.textContent = inventoryState === 'loading' ? 'Checking our BrickLink inventory snapshot…'
           : inventoryState === 'error' ? 'We couldn’t check our stock right now.'
+          : minimum ? 'No matching listings have '+minimum+' or more available in this snapshot.'
           : 'No in-stock listings match. '+(stockOnly?'Try another name or item number.':'Check our parts guides or search the BrickLink catalog.');
         return;
       }
@@ -866,7 +1000,7 @@
         grid.innerHTML=rows.slice(0,count).map(it=>{
           const i=SHOWN.push(it)-1;
           const learn=it.type==="PART"&&Object.hasOwn(LANDING,it.no) ? ('<a class="inv-learn" href="/parts/' + it.no + '/">Learn about this part &rarr;</a>') : '';
-          return '<article class="inv-card">'+
+          return '<article class="inv-card" data-lot="'+it.lot+'">'+
             '<img src="'+img(it)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'+
             '<div><div class="inv-nm">'+(esc(it.name)||esc(it.no))+'</div>'+
             '<div class="inv-meta">#'+esc(it.no)+' &middot; '+(it.color?esc(it.color)+' &middot; ':'')+esc(it.cond)+' &middot; '+Number(it.qty)+' available</div>'+
@@ -946,25 +1080,80 @@
     document.getElementById('go').addEventListener('click', run);
     qEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
 
-    // Honor deep links immediately, including when the stock snapshot is unavailable.
+    // Save controls and position on this history entry, not across unrelated visits.
+    const nav = performance.getEntriesByType('navigation')[0];
+    const prior = nav?.type === 'back_forward' ? history.state?.ppDatabase : null;
+    let restoringLimits = Array.isArray(prior?.limits) ? prior.limits : null;
+    let restorePending = !!prior;
+    let leavingAnchor = null;
+    function saveView() {
+      if (restorePending) return;
+      try {
+        history.replaceState({ ...history.state, ppDatabase: {
+          q:qEl.value, type:typeEl.value, sort:sortEl.value, stock:stockOnlyEl.checked,
+          qty:qtyEl.value, y:window.scrollY, limits:[...limits], anchor:leavingAnchor
+        } }, '');
+      } catch (_) { /* A restricted browser can still search without history state. */ }
+    }
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    let scrollSaveTimer;
+    window.addEventListener('scroll', () => {
+      clearTimeout(scrollSaveTimer);
+      scrollSaveTimer=setTimeout(saveView,150);
+    },{passive:true});
+    window.addEventListener('pagehide',saveView);
+    document.addEventListener('click',event=>{
+      const link=event.target.closest?.('a[href]');
+      if (!link) return;
+      const sameTab = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (!link.target || link.target==='_self');
+      if (sameTab && link.origin===location.origin) {
+        const card=link.closest('[data-lot], .part-card');
+        if(card) leavingAnchor={lot:card.dataset.lot || null, href:card.matches('a') ? card.href : null, top:card.getBoundingClientRect().top};
+      }
+      saveView();
+    },true);
+    window.addEventListener('pageshow', event=>{ if(event.persisted) leavingAnchor=null; });
+    qtyEl.addEventListener('input', () => { clearTimeout(t); t=setTimeout(run,180); });
+    qtyEl.addEventListener('change',run);
+
     const p = new URLSearchParams(location.search);
-    if (p.get('q')) qEl.value = p.get('q');
-    if (p.get('type') && [...typeEl.options].some(option => option.value === p.get('type'))) typeEl.value = p.get('type');
-    if (p.get('stock') === '1') stockOnlyEl.checked = true;
+    qEl.value = prior?.q ?? p.get('q') ?? '';
+    const startingType = prior?.type ?? p.get('type');
+    if ([...typeEl.options].some(option => option.value === startingType)) typeEl.value = startingType;
+    if ([...sortEl.options].some(option => option.value === prior?.sort)) sortEl.value=prior.sort;
+    stockOnlyEl.checked = prior?.stock ?? (p.get('stock') === '1');
+    qtyEl.value=prior?.qty ?? '';
     syncTypeButtons();
     run();
-    const fetchInventory = stock ? stock.load() : fetch('/finder-data.json', { cache: 'no-store' }).then(r => {
-      if (!r.ok) throw new Error('Inventory unavailable');
-      return r.json();
-    }).then(d => { if (!Array.isArray(d.items)) throw new Error('Invalid inventory'); return d.items; });
-    fetchInventory.then(items => {
-      if (!Array.isArray(items)) throw new Error('Invalid inventory');
-      ITEMS = items.filter(validLot);
-      inventoryState = 'loaded';
+    function finishRestore(){
+      if (!restorePending) return;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        const anchor=prior.anchor;
+        const card=anchor?.lot && /^\d{4,15}$/.test(anchor.lot) ? resEl.querySelector('[data-lot="'+anchor.lot+'"]')
+          : anchor?.href ? [...browseEl.querySelectorAll('a.part-card')].find(link=>link.href===anchor.href) : null;
+        const top=card && Number.isFinite(anchor.top) ? window.scrollY+card.getBoundingClientRect().top-anchor.top : Number(prior.y)||0;
+        window.scrollTo({top,behavior:'instant'});
+        restorePending=false;
+        saveView();
+      }));
+    }
+    fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}).then(async response=>{
+      if(!response.ok) throw new Error('Inventory unavailable');
+      const data=await response.json();
+      if(!Array.isArray(data?.items)||Number(data.count)!==data.items.length) throw new Error('Invalid inventory');
+      const sourceStamp = data.generated_at || response.headers.get('Last-Modified');
+      const date = sourceStamp ? new Date(sourceStamp) : null;
+      publishedAt = date && Number.isFinite(+date) && +date<=Date.now()+300000 ? date : null;
+      checkedAt = new Date();
+      ITEMS=data.items.filter(validLot);
+      knownColors=new Set([...knownColors,...ITEMS.map(it=>normalizeColor(it.color||'')).filter(Boolean)]);
+      inventoryState='loaded';
       run();
-    }).catch(() => {
-      inventoryState = 'error';
+      finishRestore();
+    }).catch(()=>{
+      inventoryState='error';
       run();
+      finishRestore();
     });
   })();
   </script>
