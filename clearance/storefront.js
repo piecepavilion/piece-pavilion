@@ -313,8 +313,18 @@
       filters.append(button);
       buttons.set(key, button);
     }
+    const toolbarControls = el("div", "ppcl-toolbar-controls");
+    const sortLabel = el("label", "ppcl-sort");
+    const order = el("select", "ppcl-sort-select");
+    for (const [value, label] of [["mixed", "Mixed order"], ["ending-soon", "Ending Soon"]]) {
+      const option = el("option", "", label);
+      option.value = value;
+      order.append(option);
+    }
+    sortLabel.append(el("span", "", "Sort deals"), order);
+    toolbarControls.append(filters, sortLabel);
     const topline = el("p", "ppcl-terms", "Checkout is on BrickLink. Check the listing for its current price and availability.");
-    toolbar.append(filters, topline);
+    toolbar.append(toolbarControls, topline);
     const catalog = el("section", "ppcl-catalog");
     const heading = el("h2", "ppcl-grid-title", "All deals");
     const summary = el("p", "ppcl-summary", "Loading clearance deals…");
@@ -360,9 +370,11 @@
           }
         }
       }
-      const featured = mixEndTimes(eligible.filter(item => phaseMap.get(item.id) === "active"))
+      const active = eligible.filter(item => phaseMap.get(item.id) === "active");
+      // normalize() already orders by expiry; only the default view mixes it.
+      const featured = (order.value === "ending-soon" ? active : mixEndTimes(active))
         .concat(eligible.filter(item => phaseMap.get(item.id) === "over"));
-      const view = JSON.stringify([batch, selected, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
+      const view = JSON.stringify([batch, selected, order.value, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
       if (view !== lastView) {
         lastView = view;
         const dealFocus = document.activeElement?.closest?.("[data-deal-id]")?.dataset.dealId;
@@ -415,6 +427,7 @@
       }
     }
 
+    order.addEventListener("change", refreshView);
     function setCategory(key) { selected = key; refreshView(); }
     for (const [key, button] of buttons) button.addEventListener("click", () => setCategory(key));
     let revision = 0;

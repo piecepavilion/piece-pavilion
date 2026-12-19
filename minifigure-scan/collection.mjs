@@ -36,3 +36,28 @@ export function setCopies(id,name,quantity){
 export const copies=(id,name)=>checklist(id).get(figureKey(name))??0;
 export const addCopy=(id,name)=>setCopies(id,name,copies(id,name)+1);
 export const storageChanged=(event,id)=>event.key===null||event.key===storagePrefix+id;
+
+
+/** Apply already validated entries in one storage write per series, never reducing a count. */
+export function mergeChecklistSeries(id,entries){
+  if(!validSeries(id))return {saved:false,changed:0};
+  try{
+    const store=globalThis.localStorage;
+    const prior=indexFrom(store.getItem(storagePrefix+id));
+    for(const [key,n] of cache.get(id)??[]){
+      if(volatile.has(id))prior.set(key,Math.max(prior.get(key)??0,n));
+    }
+    let changed=0;
+    for(const [key,n] of entries){
+      if(typeof key!=='string'||!/^[a-z0-9]{1,100}$/.test(key)||!Number.isInteger(n)||n<1||n>maxCopies)throw new Error('Invalid count');
+      if(n>(prior.get(key)??0)){prior.set(key,n);changed++;}
+    }
+    if(!changed&&!volatile.has(id))return {saved:true,changed:0};
+    if(prior.size>80)throw new Error('Series storage limit exceeded');
+    store.setItem(storagePrefix+id,JSON.stringify([...prior]));
+    cache.set(id,prior);
+    volatile.delete(id);
+    globalThis.dispatchEvent?.(new CustomEvent(checklistChanged,{detail:{id,saved:true}}));
+    return {saved:true,changed};
+  }catch{return {saved:false,changed:0};}
+}

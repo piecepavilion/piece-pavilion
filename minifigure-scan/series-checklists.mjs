@@ -1,4 +1,4 @@
-import {checklist, checklistChanged, copies, figureKey, setCopies, storageChanged} from './collection.mjs?v=1';
+import {checklist, checklistChanged, copies, figureKey, setCopies, storageChanged} from './collection.mjs?v=2';
 import {historicLineups} from './checklist-rosters.mjs?v=1';
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const updates=new Set();
