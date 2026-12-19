@@ -230,9 +230,72 @@
         listError.textContent='Couldn’t load the deal list. Refresh the Staff page to try again.';
       }
     }
+    // A private scheduling link can prefill exactly one deal in Staff. It cannot
+    // confirm the BrickLink price or save/publish anything.
+    async function loadDraftLink() {
+      const q=new URLSearchParams(location.hash.slice(1));
+      if (!q.has('draft')) return;
+      const keys=['draft','id','regularCents','discountPct','category','endsAt'];
+      if (q.get('draft')!=='1' || keys.some(k=>q.getAll(k).length!==1) ||
+        Array.from(q.keys()).some(k=>!keys.includes(k))) {
+        say('This draft link is incomplete. Find an exact BrickLink listing to fill in the deal manually.',true);
+        return;
+      }
+      const id=q.get('id'), rawPrice=q.get('regularCents'), rawPct=q.get('discountPct'),
+        draftCategory=q.get('category'), rawEnd=q.get('endsAt');
+      const cents=Number(rawPrice), pct=Number(rawPct), endMs=Date.parse(rawEnd);
+      if (!/^\d{1,16}$/.test(id) || !/^[1-9]\d*$/.test(rawPrice) || !Number.isSafeInteger(cents) ||
+        !/^[1-9]\d?$/.test(rawPct) || !Object.hasOwn(categoryLabels,draftCategory) ||
+        !/^\d{4}-\d\d-\d\dT\d\d:\d\d:00(?:\.000)?Z$/.test(rawEnd) || !Number.isFinite(endMs) ||
+        new Date(endMs).toISOString() !== rawEnd.replace(/:00Z$/,':00.000Z') ||
+        api.saleCents(cents,pct)<1 || api.saleCents(cents,pct)>=cents) {
+        say('This draft link has an invalid deal detail. Find the listing and enter the details manually.',true);
+        return;
+      }
+      if (endMs<=now()) {say('This draft deal has already ended. Look up the lot and choose a new end time.',true);return;}
+      search.value=id;
+      const revision=++searchVersion;
+      find.disabled=true;
+      say('Checking exact BrickLink lot '+id+'…');
+      try {
+        const results=await api.lookup(id);
+        if (disposed || revision!==searchVersion) return;
+        const exact=Array.isArray(results)?results.filter(item=>String(item.id)===id):[];
+        if (exact.length!==1 || !allowedURL(exact[0].bricklinkUrl)) {
+          say('The exact BrickLink lot could not be verified. Nothing was loaded or saved.',true);
+          return;
+        }
+        const localEnd=api.toEasternInput(new Date(endMs).toISOString());
+        if (!localEnd || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(localEnd)) {
+          say('The draft end time couldn’t be loaded. Enter it manually in New York time.',true);
+          return;
+        }
+        // Fall-back hours can represent two UTC instants. Never silently move a
+        // scheduled expiry when the existing date picker cannot unambiguously represent it.
+        try {
+          if (Date.parse(api.fromEasternInput(localEnd))!==endMs) throw Error('Ambiguous local time');
+        } catch (_) {
+          say('The draft end time couldn’t be loaded. Enter an unambiguous New York end time.',true);
+          return;
+        }
+        choose(exact[0]);
+        category.value=draftCategory;
+        price.value=(cents/100).toFixed(2);
+        off.value=String(pct);
+        ends.value=localEnd;
+        priceConfirmed.checked=false;
+        showPrice();
+        say('Draft loaded, not saved. Match the sale price on BrickLink, then check the confirmation and save.');
+      } catch (err) {
+        if (!disposed && revision===searchVersion) say(err?.message||'Couldn’t check the draft’s exact BrickLink lot. Nothing was saved.',true);
+      } finally {
+        if (revision===searchVersion) find.disabled=false;
+      }
+    }
     const unsubscribe=typeof api.subscribe==='function'?api.subscribe(refresh):null;
     const interval=setInterval(()=>render(),1000);
     refresh();
+    loadDraftLink();
     return () => {disposed=true;clearInterval(interval);if(typeof unsubscribe==='function')unsubscribe();};
   }
   window.PPClearanceStaff={mount};
