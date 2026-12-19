@@ -59,22 +59,40 @@
     return Array.from(byId.values()).sort((a, b) => a.end - b.end || a.name.localeCompare(b.name));
   }
 
-  // Mix active deals with different expiry times without changing those times.
-  // Use the largest remaining group unless it would repeat the previous one.
+  // Keep short and long countdowns mixed, even when every expiry hour is unique.
+  const expiryDay = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric"
+  });
+
   function mixEndTimes(items) {
     const groups = new Map();
     for (const item of items) {
-      if (!groups.has(item.end)) groups.set(item.end, []);
-      groups.get(item.end).push(item);
+      const day = expiryDay.format(item.end);
+      if (!groups.has(day)) groups.set(day, []);
+      groups.get(day).push(item);
     }
-    const mixed = [];
-    let previous = null;
+    const mixed = [], recentDays = [];
+    let previousDay = null, previousEnd = null;
     while (groups.size) {
-      const available = Array.from(groups).sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
-      const [end, group] = available.find(([end]) => end !== previous) || available[0];
-      mixed.push(group.shift());
-      if (!group.length) groups.delete(end);
-      previous = end;
+      const options = Array.from(groups).filter(([day]) => day !== previousDay);
+      const available = options.length ? options : Array.from(groups);
+      const remaining = items.length - mixed.length;
+      available.sort((a, b) => {
+        if (previousEnd === null) return a[1][0].end - b[1][0].end;
+        const mustUse = group => Number(group.length > remaining / 2);
+        return mustUse(b[1]) - mustUse(a[1]) ||
+          Number(recentDays.includes(a[0])) - Number(recentDays.includes(b[0])) ||
+          Math.abs(b[1][0].end - previousEnd) - Math.abs(a[1][0].end - previousEnd) ||
+          b[1].length - a[1].length || a[1][0].end - b[1][0].end;
+      });
+      const [day, group] = available[0];
+      const item = group.shift();
+      mixed.push(item);
+      if (!group.length) groups.delete(day);
+      recentDays.push(day);
+      if (recentDays.length > 3) recentDays.shift();
+      previousDay = day;
+      previousEnd = item.end;
     }
     return mixed;
   }
