@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Clearance Editor | Piece Pavilion Staff</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/employees/clearance/staff.css?v=20261219a">
+<style>
+body{margin:0;background:#f2f6fc;color:#17213a;font-family:system-ui,sans-serif}
+.pp-clearance-staff-nav{background:#fff;border-bottom:1px solid #dce4f0}
+.pp-clearance-staff-nav div{max-width:1200px;margin:auto;padding:.15rem clamp(1rem,3.5vw,2.5rem);display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+.pp-clearance-staff-nav a{min-height:44px;display:inline-flex;align-items:center;color:#17458e;font-weight:750;text-underline-offset:.16em}
+.pp-clearance-staff-nav a:focus-visible{outline:3px solid #194b9e;outline-offset:3px}
+.pp-clearance-staff-load{max-width:1160px;margin:1rem auto;padding:0 1rem}
+</style>
+<script src="/clearance/clearance-core.js?v=20261219a" defer></script>
+<script src="/employees/clearance/staff-api.js?v=20261219a" defer></script>
+<script src="/employees/clearance/staff.js?v=20261219a" defer></script>
+</head>
+<body>
+<nav class="pp-clearance-staff-nav" aria-label="Clearance staff navigation"><div><a href="/employees/">Back to Staff</a><a href="/clearance/" target="_blank" rel="noopener noreferrer">View public Clearance</a></div></nav>
+<main id="pp-clearance-staff"><p class="pp-clearance-staff-load" role="status">Loading Clearance editor…</p><noscript><p class="pp-clearance-staff-load">Turn on JavaScript to use the Clearance editor.</p></noscript></main>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  const root=document.getElementById("pp-clearance-staff");
+  try {
+    if(!window.PPClearanceStaff || !window.PPClearanceStaffAPI)throw new Error();
+    window.PPClearanceStaff.mount(root,window.PPClearanceStaffAPI);
+  }catch(_){
+    const p=document.createElement("p");
+    p.className="pp-clearance-staff-load";
+    p.setAttribute("role","status");
+    p.textContent="The Clearance editor couldn’t load. Refresh this Staff page to try again.";
+    root.replaceChildren(p);
+  }
+});
+</script>
+</body>
+</html>

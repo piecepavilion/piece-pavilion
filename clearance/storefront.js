@@ -1,0 +1,284 @@
+(() => {
+  "use strict";
+  const categories = [
+    ["all", "All deals"], ["minifigures", "Minifigures"], ["parts", "Parts"],
+    ["keychains", "Keychains"], ["sets", "Sets"], ["other", "Other"]
+  ];
+  const names = new Map(categories);
+  const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  const formatEnd = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short"
+  });
+  const instances = new WeakMap();
+  const money = cents => currency.format(cents / 100);
+
+  function el(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value != null) node.textContent = value;
+    return node;
+  }
+
+  function httpsUrl(raw, image = false) {
+    if (typeof raw !== "string" || !raw.trim()) return "";
+    try {
+      const url = new URL(raw, location.href);
+      if (url.username || url.password) return "";
+      if (image && url.origin === location.origin && raw.startsWith("/") && !raw.startsWith("//")) {
+        return url.href;
+      }
+      const bricklink = url.hostname === "bricklink.com" || url.hostname.endsWith(".bricklink.com");
+      if (url.protocol === "https:" && bricklink) return url.href;
+    } catch (_) { /* render without a link or image */ }
+    return "";
+  }
+
+  function normalize(rows) {
+    if (!Array.isArray(rows)) throw new Error("Invalid listing data");
+    const byId = new Map();
+    for (const row of rows) {
+      if (!row || !["string", "number"].includes(typeof row.id) ||
+          typeof row.name !== "string" || !row.name.trim() ||
+          !names.has(row.category) || row.category === "all" ||
+          !Number.isSafeInteger(row.regularCents) || row.regularCents <= 0 ||
+          !Number.isFinite(row.discountPct) || row.discountPct <= 0 || row.discountPct > 100 ||
+          !Number.isFinite(Date.parse(row.endsAt))) continue;
+      const id = String(row.id);
+      if (!id || byId.has(id)) continue;
+      byId.set(id, {
+        id, name: row.name, no: typeof row.no === "string" ? row.no : String(row.no ?? ""),
+        category: row.category, discountPct: row.discountPct, regularCents: row.regularCents,
+        saleCents: Number.isSafeInteger(row.saleCents) && row.saleCents >= 0 && row.saleCents < row.regularCents
+          ? row.saleCents : Math.round(row.regularCents * (100 - row.discountPct) / 100),
+        endsAt: row.endsAt, end: Date.parse(row.endsAt),
+        status: row.status, hideAt: row.hideAt, verifiedUntil: row.verifiedUntil,
+        imageUrl: httpsUrl(row.imageUrl, true), bricklinkUrl: httpsUrl(row.bricklinkUrl)
+      });
+    }
+    return Array.from(byId.values()).sort((a, b) => a.end - b.end || a.name.localeCompare(b.name));
+  }
+
+  function clockText(ms) {
+    let seconds = Math.max(0, Math.ceil(ms / 1000));
+    const days = Math.floor(seconds / 86400);
+    seconds %= 86400;
+    const hh = Math.floor(seconds / 3600), mm = Math.floor(seconds % 3600 / 60), ss = seconds % 60;
+    const pad = n => String(n).padStart(2, "0");
+    return (days ? days + "d " : "") + pad(hh) + ":" + pad(mm) + ":" + pad(ss);
+  }
+
+  function timer(deal, phase) {
+    const bar = el("div", "ppcl-card-clock");
+    if (phase === "over") {
+      bar.append(el("strong", "ppcl-over-label", "Over"), el("span", "", "Deal ended"));
+      return { bar, ticker:null };
+    }
+    const prefix = el("span", "ppcl-timer-label", "Time left");
+    prefix.setAttribute("aria-hidden", "true");
+    const ticker = el("span", "ppcl-timer-digits");
+    ticker.setAttribute("aria-hidden", "true");
+    const exact = el("time", "ppcl-sr", "Ends " + formatEnd.format(deal.end));
+    bar.title = exact.textContent;
+    exact.dateTime = new Date(deal.end).toISOString();
+    bar.append(prefix, ticker, exact);
+    return { bar,ticker };
+  }
+
+  function card(deal, phase) {
+    const article = el("article", "ppcl-card" + (phase === "over" ? " ppcl-ended" : ""));
+    article.dataset.dealId = deal.id;
+    const action = phase === "active" && deal.bricklinkUrl;
+    const portion = el(action ? "a" : "div", "ppcl-card-inner");
+    if (action) {
+      portion.href = deal.bricklinkUrl;
+      portion.target = "_blank";
+      portion.rel = "noopener noreferrer";
+      portion.setAttribute("aria-label", deal.name + ", " + money(deal.saleCents) + " on BrickLink (opens in a new tab)");
+    }
+    const { bar, ticker } = timer(deal, phase);
+    const media = el("div", "ppcl-media");
+    const badge = phase === "active" ? el("span", "ppcl-discount", deal.discountPct + "% OFF") : null;
+    const plate = el("div", "ppcl-picture");
+    const fallback = el("span", "ppcl-image-fallback", deal.no || "LEGO");
+    fallback.setAttribute("aria-hidden", "true");
+    plate.append(fallback);
+    if (deal.imageUrl) {
+      const img = el("img", "ppcl-photo");
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", () => { img.hidden = true; });
+      img.src = deal.imageUrl;
+      plate.append(img);
+    }
+    media.append(plate);
+    if (badge) media.append(badge);
+    const body = el("div", "ppcl-card-body");
+    const meta = el("p", "ppcl-metadata", names.get(deal.category) + (deal.no ? "  ·  #" + deal.no : ""));
+    const title = el("h3", "ppcl-name", deal.name);
+    const prices = el("div", "ppcl-prices");
+    const was = el("del", "ppcl-was", money(deal.regularCents));
+    was.setAttribute("aria-label", "Was " + money(deal.regularCents));
+    const now = el("strong", "ppcl-now", money(deal.saleCents));
+    now.setAttribute("aria-label", (phase === "over" ? "Ended price " : "Clearance price ") + money(deal.saleCents));
+    prices.append(now, was);
+    const hint = el("span", "ppcl-shop-hint", action ? "Shop on BrickLink" : phase === "over" ? "Offer ended" : "Listing unavailable");
+    body.append(meta, title);
+    if (phase === "active") body.append(prices);
+    body.append(hint);
+    portion.append(bar, media, body);
+    article.append(portion);
+    return { article, ticker, end: deal.end };
+  }
+
+  async function mount(root, api) {
+    if (!root || !api || typeof api.list !== "function" || typeof api.phase !== "function") {
+      throw new TypeError("A Clearance root and listing adapter are required.");
+    }
+    instances.get(root)?.();
+    root.classList.add("pp-clearance-storefront");
+    const clock = typeof api.clock === "function" ? () => api.clock() : () => Date.now();
+    const hero = el("section", "ppcl-hero");
+    const intro = el("div", "ppcl-hero-copy");
+    const deck = el("p", "ppcl-deck", "Limited-time BrickLink deals from our store.");
+    intro.append(el("p", "ppcl-eyebrow", "PIECE PAVILION"),
+      el("h1", "ppcl-headline", "Clearance"), deck);
+    const counter = el("div", "ppcl-counter");
+    const countNumber = el("strong", "", "—");
+    const countCaption = el("span", "", "Active deals");
+    counter.append(countNumber, countCaption);
+    hero.append(intro, counter);
+    const toolbar = el("div", "ppcl-toolbar");
+    const filters = el("div", "ppcl-filters");
+    filters.setAttribute("role", "group");
+    filters.setAttribute("aria-label", "Filter clearance by category");
+    const buttons = new Map();
+    for (const [key, label] of categories) {
+      const button = el("button", "ppcl-filter", label);
+      button.type = "button";
+      button.dataset.category = key;
+      button.setAttribute("aria-pressed", String(key === "all"));
+      filters.append(button);
+      buttons.set(key, button);
+    }
+    const topline = el("p", "ppcl-terms", "Checkout is on BrickLink. Check the listing for its current price and availability.");
+    toolbar.append(filters, topline);
+    const catalog = el("section", "ppcl-catalog");
+    const heading = el("h2", "ppcl-grid-title", "All deals");
+    const summary = el("p", "ppcl-summary", "Loading clearance deals…");
+    summary.setAttribute("role", "status");
+    const header = el("div", "ppcl-grid-header");
+    header.append(heading, summary);
+    const grid = el("div", "ppcl-grid");
+    catalog.append(header, grid);
+    root.replaceChildren(hero, toolbar, catalog);
+
+    let selected = "all", data = [], error = false, disposed = false, fetching = false;
+    let batch = 0, lastView = null, nodes = [], phaseMap = new Map();
+    function refreshView() {
+      if (disposed || !root.isConnected) return;
+      const now = clock();
+      const visible = [];
+      phaseMap = new Map();
+      for (const item of data) {
+        const phase = api.phase(item, now);
+        if (phase !== "active" && phase !== "over") continue;
+        if (phase === "active" && !item.bricklinkUrl) continue;
+        visible.push(item);
+        phaseMap.set(item.id, phase);
+      }
+      const activeCount = visible.reduce((n, item) => n + Number(phaseMap.get(item.id) === "active"), 0);
+      const featured = visible.filter(item => selected === "all" || selected === item.category)
+        .sort((a,b) => Number(phaseMap.get(a.id) === "over") - Number(phaseMap.get(b.id) === "over"));
+      const view = JSON.stringify([batch, selected, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
+      if (view !== lastView) {
+        lastView = view;
+        const dealFocus = document.activeElement?.closest?.("[data-deal-id]")?.dataset.dealId;
+        counter.hidden = error || fetching || activeCount === 0;
+        deck.textContent = activeCount ? "Every clearance deal has its own countdown." : "Limited-time BrickLink deals from our store.";
+        countNumber.textContent = error || fetching ? "—" : String(activeCount);
+        countCaption.textContent = activeCount === 1 ? "Active deal" : "Active deals";
+        heading.textContent = names.get(selected);
+        summary.textContent = error ? "Unable to load deals right now." : fetching ? "Loading clearance deals…" :
+          featured.length + (featured.length === 1 ? " item" : " items");
+        for (const [key, button] of buttons) {
+          const qty = key === "all" ? visible.length : visible.filter(item => item.category === key).length;
+          button.textContent = names.get(key) + (fetching || error ? "" : " (" + qty + ")");
+          button.setAttribute("aria-pressed", String(key === selected));
+        }
+        if (featured.length) {
+          nodes = featured.map(item => card(item, phaseMap.get(item.id)));
+          grid.replaceChildren(...nodes.map(item => item.article));
+        } else if (fetching) {
+          nodes = [];
+          grid.replaceChildren();
+        } else {
+          nodes = [];
+          const empty = el("div", "ppcl-empty");
+          empty.append(el("strong", "", error ? "Clearance didn’t load" : selected === "all" ? "No clearance deals right now" : "No deals in this category right now"),
+            el("p", "", error ? "Try again or shop our regular listings." : "Check back for the next clearance drop."));
+          if (error || selected !== "all") {
+            const action = el("button", "ppcl-filter", error ? "Try again" : "View all deals");
+            action.type = "button";
+            action.addEventListener("click", error ? read : () => setCategory("all"));
+            empty.append(action);
+          }
+          if (selected === "all") {
+            const shop = el("a", "ppcl-back-shop", "Browse the shop");
+            shop.href = "/#shop";
+            empty.append(shop);
+          }
+          grid.replaceChildren(empty);
+        }
+        if (dealFocus) {
+          const previous = nodes.find(n => n.article.dataset.dealId === dealFocus)?.article.querySelector("a");
+          (previous || buttons.get(selected))?.focus({ preventScroll: true });
+        }
+      }
+      for (const entry of nodes) {
+        if (!entry.ticker) continue;
+        const value = clockText(entry.end - now);
+        if (entry.ticker.textContent !== value) entry.ticker.textContent = value;
+        entry.article.classList.toggle("ppcl-ending", entry.end > now && entry.end - now <= 3600000);
+      }
+    }
+
+    function setCategory(key) { selected = key; refreshView(); }
+    for (const [key, button] of buttons) button.addEventListener("click", () => setCategory(key));
+    let revision = 0;
+    async function read() {
+      if (disposed) return;
+      const request = ++revision;
+      fetching = !data.length;
+      error = false;
+      refreshView();
+      try {
+        const rows = await api.list();
+        if (disposed || request !== revision) return;
+        data = normalize(rows);
+      } catch (_) {
+        if (disposed || request !== revision) return;
+        data = [];
+        error = true;
+      }
+      fetching = false;
+      batch += 1;
+      refreshView();
+    }
+    const heartbeat = setInterval(refreshView, 1000);
+    const detach = typeof api.subscribe === "function" ? api.subscribe(read) : null;
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      clearInterval(heartbeat);
+      if (typeof detach === "function") detach();
+      if (instances.get(root) === dispose) instances.delete(root);
+    }
+    instances.set(root, dispose);
+    await read();
+    return dispose;
+  }
+
+  window.PPClearanceStorefront = Object.freeze({ mount });
+})();
