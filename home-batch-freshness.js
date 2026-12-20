@@ -18,6 +18,7 @@
   const previewDuration = 5 * 60_000;
   // One bounded live test, separate from any real inventory/deal publication.
   const publicPreviewStart = Date.parse('2026-12-20T23:40:00Z');
+  const publicPreviewEnd = Date.parse('2026-12-20T23:55:00Z');
   const monitoringRealDeals = !Number.isFinite(previewStart);
   const controls = document.createElement('div');
   controls.id = 'pp-highlight-controls';
@@ -49,7 +50,7 @@
   function paint() {
     clearTimeout(expires);
     const now = Date.now();
-    const publicPreview = monitoringRealDeals && now >= publicPreviewStart && now < publicPreviewStart + previewDuration;
+    const publicPreview = monitoringRealDeals && now >= publicPreviewStart && now < publicPreviewEnd;
     root.toggleAttribute('data-pp-public-highlight-test', publicPreview);
     const testStarted = publicPreview ? publicPreviewStart : previewStart;
     const isTest = publicPreview || !monitoringRealDeals;
@@ -58,7 +59,7 @@
     let showing = false;
     for (const feed of feeds) {
       const age = now - (isTest ? testStarted : feed.published);
-      const windowLength = isTest ? previewDuration : duration;
+      const windowLength = publicPreview ? publicPreviewEnd - publicPreviewStart : isTest ? previewDuration : duration;
       const fresh = age >= 0 && age < windowLength;
       root.toggleAttribute(feed.attr, fresh);
       if (fresh) {
