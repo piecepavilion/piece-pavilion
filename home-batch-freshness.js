@@ -16,12 +16,14 @@
   const test = new URLSearchParams(location.search).get('menu-pulse-test');
   const previewStart = /^\d{13}$/.test(test || '') ? Number(test) : NaN;
   const previewDuration = 5 * 60_000;
+  // One bounded live test, separate from any real inventory/deal publication.
+  const publicPreviewStart = Date.parse('2026-12-20T23:40:00Z');
   const monitoringRealDeals = !Number.isFinite(previewStart);
   const controls = document.createElement('div');
   controls.id = 'pp-highlight-controls';
   controls.hidden = true;
   const label = document.createElement('span');
-  label.textContent = monitoringRealDeals ? '' : 'Menu highlight preview · ';
+  label.textContent = '';
   const pause = document.createElement('button');
   pause.type = 'button';
   pause.textContent = 'Pause highlights';
@@ -47,15 +49,24 @@
   function paint() {
     clearTimeout(expires);
     const now = Date.now();
-    let next = Infinity;
+    const publicPreview = monitoringRealDeals && now >= publicPreviewStart && now < publicPreviewStart + previewDuration;
+    root.toggleAttribute('data-pp-public-highlight-test', publicPreview);
+    const testStarted = publicPreview ? publicPreviewStart : previewStart;
+    const isTest = publicPreview || !monitoringRealDeals;
+    label.textContent = publicPreview ? 'Menu highlight test · ' : isTest ? 'Menu highlight preview · ' : '';
+    let next = monitoringRealDeals && now < publicPreviewStart ? publicPreviewStart - now : Infinity;
+    let showing = false;
     for (const feed of feeds) {
-      const age = now - (monitoringRealDeals ? feed.published : previewStart);
-      const window = monitoringRealDeals ? duration : previewDuration;
-      const fresh = age >= 0 && age < window;
+      const age = now - (isTest ? testStarted : feed.published);
+      const windowLength = isTest ? previewDuration : duration;
+      const fresh = age >= 0 && age < windowLength;
       root.toggleAttribute(feed.attr, fresh);
-      if (fresh) next = Math.min(next, window - age);
+      if (fresh) {
+        showing = true;
+        next = Math.min(next, windowLength - age);
+      }
     }
-    controls.hidden = !Number.isFinite(next);
+    controls.hidden = !showing;
     if (Number.isFinite(next)) expires = setTimeout(paint, next);
   }
 
