@@ -5,11 +5,12 @@
   if (root.dataset.ppPublicNavigation || /^\/(?:employees|minifigure-scan|links)(?:\/|$)/.test(path) || document.body.classList.contains('pp-embedded')) return;
   const home = path === '/';
   const newest = ['/new-items/', 'New Items'];
+  const blog = ['/blog/', 'New Blog'];
   const routes = [
-    ['/#shop', 'Shop'], ['/parts/', 'LEGO Database'], ['/blog/', 'Blog'], ['/#sell', 'Sell'],
+    ['/#shop', 'Shop'], ['/parts/', 'LEGO Database'], blog, ['/#sell', 'Sell'],
     ['/blog/coming-soon/', 'New Releases'], ['/clearance/', 'Clearance'], ['/minifigure-scan/', 'Minifigure Scan']
   ];
-  const quick = [['/#product-finder','Find Parts'],['/#featured','Shop Picks'],['/blog/','Blog'],['/minifigure-scan/','Minifigure Scan']];
+  const quick = [['/#product-finder','Find Parts'],['/#featured','Shop Picks'],blog,['/minifigure-scan/','Minifigure Scan']];
   const shop = [
     ['/lego-minifigures/', 'LEGO Minifigures'], ['/lego-star-wars-minifigures/','Star Wars Minifigures'],
     ['/retired-lego-sets/', 'Retired Sets'], ['/#shop', 'What We Carry'],
@@ -84,7 +85,10 @@
       if(r[0]==='/blog/coming-soon/'&&old.querySelector('.nav-release-new')){
         old.replaceChildren(el('span','nav-release-new','New'),document.createTextNode(' Releases'));
         old.setAttribute('aria-label','New Releases');
-      }else if(old.id!=='nav-blog'){old.textContent=r[1];}
+      }else if(r[0]===blog[0]&&old.id==='nav-blog'&&old.querySelector('.nav-blog-new')){
+        // Preserve the word-level animation and its existing freshness state.
+        old.setAttribute('aria-label',blog[1]);
+      }else{old.textContent=r[1];}
       return old;
     });
     dom.setAttribute('aria-label','Main menu');dom.replaceChildren(...(dropdown?[dropdown]:[]),...links);
