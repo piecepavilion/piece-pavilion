@@ -19,16 +19,33 @@
     a.nav-new-releases.new-release-pulse .nav-release-new { color:#916704; animation:navReleaseSoft 4s ease-in-out infinite; }
     @keyframes navReleaseSoft { 0%,100% { opacity:1; } 50% { opacity:.76; } }
     @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse .nav-release-new { animation:none; } }
-    .site-header .header-new-items { display:none; }
-    @media (min-width:1161px) {
-      .site-header .header-new-items { display:inline-flex; align-items:center; min-height:44px; padding:0 7px; border-radius:8px; white-space:nowrap; color:inherit; font-size:clamp(.8rem,1vw,.93rem); font-weight:800; text-decoration:none; }
-      .site-header .header-new-items:hover { color:var(--red); }
-    }
     @media (max-width:1160px) {
-      #site-header .pp-quick-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
+      #site-header .pp-quick-nav { grid-template-columns:repeat(6,minmax(0,1fr)); }
       #site-header .pp-quick-nav a { overflow-wrap:anywhere; }
     }
   </style>
+  <style>
+    @media(max-width:640px){#site-header .pp-quick-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    html[data-pp-new-items-fresh] :is(#site-header,#sidebar) a[href="/new-items/"]{--pp-highlight:#124985;--pp-highlight-bg:#dcecff;--pp-highlight-glow:#a9cfff}
+    html[data-pp-clearance-fresh] :is(#site-header,#sidebar) a[href="/clearance/"]{--pp-highlight:#8d1423;--pp-highlight-bg:#ffeaec;--pp-highlight-glow:#ffb5bd}
+    html[data-pp-new-items-fresh] :is(#site-header,#sidebar) a[href="/new-items/"],
+    html[data-pp-clearance-fresh] :is(#site-header,#sidebar) a[href="/clearance/"]{
+      color:var(--pp-highlight);background:var(--pp-highlight-bg);border-radius:7px;
+      box-shadow:inset 0 0 0 2px var(--pp-highlight-glow);
+    }
+    @media(prefers-reduced-motion:no-preference){
+      html[data-pp-new-items-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/new-items/"],
+      html[data-pp-clearance-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/clearance/"]{
+        animation:ppBatchGlow 2.4s ease-in-out infinite;
+      }
+      @keyframes ppBatchGlow{50%{background:var(--pp-highlight-glow);box-shadow:inset 0 0 0 2px var(--pp-highlight)}}
+    }
+    #pp-highlight-controls{position:fixed;z-index:65;right:.6rem;bottom:.6rem;padding:.25rem .55rem;border:1px solid #b9c7db;border-radius:.65rem;background:#f7faff;color:#233a5b;font:700 .78rem/1.3 system-ui,sans-serif}
+    #pp-highlight-controls[hidden]{display:none}
+    #pp-highlight-controls button{font:inherit;padding:.38rem;color:inherit;border:0;background:none;cursor:pointer;text-decoration:underline}
+    @media(prefers-reduced-motion:reduce){#pp-highlight-controls button{display:none}}
+  </style>
+  <script defer src="/home-batch-freshness.js?v=20261220-preview"></script>
   <script src="/blog/coming-soon/releases-nav.js?v=20261203-10min" defer></script>
   <style id="pp-home-nav-fit">
     .site-header .header-staff-lock { display:inline-grid; place-items:center; width:44px; height:44px; flex:0 0 44px; border-radius:10px; color:var(--ink); }
@@ -161,7 +178,7 @@
     .newsletter-form button:disabled { opacity:.62; }
   </style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
-  <script defer src="/public-navigation.js?v=20261220-centered" data-pp-public-menu></script>
+  <script defer src="/public-navigation.js?v=20261220-menu-highlights" data-pp-public-menu></script>
 </head>
 <body class="pp-even-public-menu">
 
@@ -195,7 +212,7 @@
        after the ticker JS runs — the final DOM shape matches the initial one. -->
   <div class="sticky-head">
   <!-- ===== STICKY HEADER ===== -->
-  <header class="site-header" id="site-header">
+  <header class="site-header" id="site-header" data-pp-nav-new-items>
     <div class="header-inner">
       <a href="/" class="header-brand" aria-label="Piece Pavilion home">
         <span class="brand-mark" aria-hidden="true"><img src="/logo-white.png" alt="Piece Pavilion" /></span>
@@ -230,9 +247,10 @@
         <a href="/blog/coming-soon/" class="nav-new-releases"><span class="nav-release-new">New</span> Releases</a>
         <a href="/clearance/">Clearance</a>
         <a href="/minifigure-scan/" class="nav-minifigure-scan">Minifigure Scan</a>
+        <a href="/new-items/" data-pp-new-items>New Items</a>
       </nav>
       <div class="header-actions">
-        <a href="/new-items/" class="header-new-items" data-pp-new-items>New Items</a>
+        
         <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
            target="_blank" rel="noopener" class="header-rating"
            aria-label="View our BrickLink feedback and reviews">

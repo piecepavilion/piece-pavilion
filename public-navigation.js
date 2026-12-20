@@ -92,7 +92,10 @@
   function quickBar(header) {
     const nav=header.querySelector('.pp-quick-nav')||el('nav','pp-quick-nav');
     nav.setAttribute('aria-label','Quick links');
-    buildLinks(nav, header.querySelector('[data-pp-new-items]') || header.hasAttribute('data-pp-nav-new-items') ? [...quick,newest] : quick,false);
+    const showNewItems=header.querySelector('[data-pp-new-items]') || header.hasAttribute('data-pp-nav-new-items');
+    const quickRoutes=home&&showNewItems ? [...quick.slice(0,3),routes[5],quick[3],newest] :
+      showNewItems ? [...quick,newest] : quick;
+    buildLinks(nav,quickRoutes,false);
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
@@ -105,9 +108,9 @@
     root.dataset.ppPublicNavigation='shared';addStyles();
     header.classList.add('ppn-existing');
     const oldNewest=header.querySelector('.header-actions > [data-pp-new-items]');
-    const showNewItems=!!oldNewest||header.hasAttribute('data-pp-nav-new-items');
+    const showNewItems=!!header.querySelector('[data-pp-new-items]')||header.hasAttribute('data-pp-nav-new-items');
     if(showNewItems)header.setAttribute('data-pp-nav-new-items','');
-    const navRoutes=showNewItems?[...routes.slice(0,5),newest,...routes.slice(5)]:routes;
+    const navRoutes=showNewItems?(home?[...routes,newest]:[...routes.slice(0,5),newest,...routes.slice(5)]):routes;
     const desktop=header.querySelector('.header-nav');
     if(desktop){const dd=desktop.querySelector('.nav-dropdown')||newDropdown(); const toggle=dd.querySelector('.nav-dropdown-toggle'); if(toggle)shopLabel(toggle); primary(desktop,dd,navRoutes);oldNewest?.remove();}
     const list=document.querySelector('#sidebar .sidebar-links');
