@@ -26,19 +26,17 @@
   </style>
   <style>
     @media(max-width:640px){#site-header .pp-quick-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    html[data-pp-new-items-fresh] :is(#site-header,#sidebar) a[href="/new-items/"]{--pp-highlight:#124985;--pp-highlight-bg:#dcecff;--pp-highlight-glow:#a9cfff}
-    html[data-pp-clearance-fresh] :is(#site-header,#sidebar) a[href="/clearance/"]{--pp-highlight:#8d1423;--pp-highlight-bg:#ffeaec;--pp-highlight-glow:#ffb5bd}
-    html[data-pp-new-items-fresh] :is(#site-header,#sidebar) a[href="/new-items/"],
-    html[data-pp-clearance-fresh] :is(#site-header,#sidebar) a[href="/clearance/"]{
-      color:var(--pp-highlight);background:var(--pp-highlight-bg);border-radius:7px;
-      box-shadow:inset 0 0 0 2px var(--pp-highlight-glow);
-    }
+    /* Highlight the lettering only, without tinting or resizing the links. */
+    html[data-pp-new-items-fresh] :is(#site-header,#sidebar) a[href="/new-items/"] {--pp-highlight:#1555a2;color:var(--pp-highlight)}
+    html[data-pp-clearance-fresh] :is(#site-header,#sidebar) a[href="/clearance/"] {--pp-highlight:#b0152a;color:var(--pp-highlight)}
+    #nav-blog:is(.is-fresh,.is-fresh-bl) .nav-blog-new {--pp-highlight:#b0152a;color:var(--pp-highlight);animation:none}
     @media(prefers-reduced-motion:no-preference){
       html[data-pp-new-items-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/new-items/"],
-      html[data-pp-clearance-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/clearance/"]{
-        animation:ppBatchGlow 2.4s ease-in-out infinite;
+      html[data-pp-clearance-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/clearance/"],
+      html:not([data-pp-highlight-paused]) #nav-blog:is(.is-fresh,.is-fresh-bl) .nav-blog-new {
+        animation:ppMenuWordPulse 2.4s ease-in-out infinite;
       }
-      @keyframes ppBatchGlow{50%{background:var(--pp-highlight-glow);box-shadow:inset 0 0 0 2px var(--pp-highlight)}}
+      @keyframes ppMenuWordPulse{0%,100%{color:var(--pp-highlight)}50%{color:#303640}}
     }
     #pp-highlight-controls{position:fixed;z-index:65;right:.6rem;bottom:.6rem;padding:.25rem .55rem;border:1px solid #b9c7db;border-radius:.65rem;background:#f7faff;color:#233a5b;font:700 .78rem/1.3 system-ui,sans-serif}
     #pp-highlight-controls[hidden]{display:none}
