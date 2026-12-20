@@ -75,36 +75,32 @@ body{margin:0}
 .ni-cart-icon{width:17px;height:17px;display:block}.ni-add{display:inline-flex;align-items:center;justify-content:center;gap:.32rem}
 @media(max-width:440px){.ni-add{min-width:42px}.ni-add .ni-cart-copy{display:none}.ni-shop{line-height:1.2}}
 
-/* A very light peach-sherbet wash; preserve the tested layout. */
-:root{--ink:#332622;--muted:#69544d;--brand:#6d3c31;--page:#fff5ee;--tile:#fffefd;--line:#f0dcd2}
-.ni-nav{background:#fffaf7;color:var(--ink);border-color:#f1dbce}
-.ni-nav-links a[aria-current=page]{background:#ffeadd;color:#653729}
-.ni-nav-cart{background:#ffefe5;color:#653729}
-.ni-preview-banner{color:var(--muted)}
-.ni-rail-heading h2{color:#745147}
-.ni-hero{background:#ffe6d8;color:#332622}
-.ni-hero p{color:#645048}
-.ni-hero-tag{color:#754839}
-.ni-photo{background:#fff4ee}
-.ni-price{background:#ffe2d2;color:#603426}
-.ni-card-actions{border-color:#f2e7e1}
-.ni-toolbar select,.ni-add{border-color:#efd4c7;background:#fffaf7}
-.ni-add{background:#ffefe5;color:#653729}
-.ni-add:hover{background:#ffdfcf}
-.ni-result{color:#745147}
-.ni-empty{border-color:#ddaa96}
-
-
-/* Match the storefront's existing evenly spaced header, with a peach tint. */
-body[data-pp-nav-theme="releases"]{--ppn-theme-paper:#fff7f1;--ppn-theme-tile:#fff0e7;--ppn-theme-selected:#ffe3d3}
+/* Pair with the same cool blue-gray surfaces as Clearance. */
+:root{--ink:#1e2c44;--muted:#495a70;--brand:#234e83;--page:#d9e4ef;--tile:#fff;--line:#bfcedc}
+.ni-slider{margin:0;border-bottom:1px solid var(--line);background:#d9e4ef;padding:.2rem 0}
+.ni-rail{width:100%;padding:.18rem .65rem;scrollbar-width:none}
+.ni-rail::-webkit-scrollbar{display:none}
+.ni-strip-image{height:64px;background:#f5f8fc}
+.ni-hero{margin-top:.7rem;background:#e7eff8;color:#1e2c44;border:1px solid var(--line)}
+.ni-hero p{color:#405771}
+.ni-hero .ni-updated{margin:.33rem 0 0;color:#495a70;font-size:.79rem}
+.ni-hero-tag{color:#425b77}
+.ni-photo{height:124px;background:#f5f8fc}
+.ni-price{background:#e7eff8;color:#20446d}
+.ni-card-actions{border-color:#e8eef6}
+.ni-toolbar select,.ni-add{border-color:#bfcedc;background:#f6f9fc}
+.ni-add{background:#e7eff8;color:#234e83}
+.ni-add:hover{background:#d4e5f6}
+.ni-result{color:#365674}
+.ni-empty{border-color:#a9bbd0}
+@media(max-width:440px){.ni-photo{height:98px}.ni-strip-image{height:59px}}
 @media(max-width:480px){body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav a{font-size:.72rem;overflow-wrap:anywhere}}
 </style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261219-verified-stock"></script><script defer src="/public-navigation.js?v=20261220-new-items-3" data-pp-public-menu></script></head>
-<body data-pp-nav-theme="releases">
+<body data-pp-nav-theme="clearance">
 <div data-pp-nav-mount data-pp-nav-new-items></div>
+<section class="ni-slider" aria-label="New items strip" hidden><div class="ni-rail" id="ni-rail" tabindex="0" aria-label="Browse new items"></div></section>
 <main class="ni-wrap">
-<p class="ni-preview-banner">Latest inventory check: <time id="ni-updated">December 20</time>. Check current price and availability on BrickLink.</p>
-<section class="ni-slider" aria-labelledby="ni-rail-title"><div class="ni-rail-heading"><h2 id="ni-rail-title">Fresh on the shelf</h2><button type="button" id="ni-motion">Pause strip</button></div><div class="ni-rail" id="ni-rail" tabindex="0" aria-label="New items preview strip"></div></section>
-<section class="ni-hero" id="new"><div><span class="ni-hero-tag">Piece Pavilion · Shop inventory</span><h1>New Items</h1><p>Fresh in the shop. Checkout is on BrickLink.</p></div><span class="ni-hero-tag">Latest listings</span></section>
+<section class="ni-hero" id="new"><div><span class="ni-hero-tag">Piece Pavilion · Shop inventory</span><h1>New Items</h1><p>Fresh in the shop. Checkout is on BrickLink.</p><p class="ni-updated">Last update: <time id="ni-updated">December 20th</time></p></div></section>
 <section aria-label="Shop the latest items"><div class="ni-toolbar"><div class="ni-toolbar-group"><label>Category<select id="ni-category"><option value="any">All items</option><option value="PART">Parts</option><option value="MINIFIG">Minifigures</option><option value="SET">Sets</option><option value="GEAR">Gear</option><option value="OTHER">Other</option></select></label><label>Sort by<select id="ni-order"><option value="recent">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div><span id="ni-status" class="ni-status" role="status"></span></div><div id="ni-grid" class="ni-grid"></div></section>
 </main><script>const USD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
 const CATS = {PART:"Parts",MINIFIG:"Minifigures",SET:"Sets",GEAR:"Gear",OTHER:"Other"};
@@ -171,7 +167,7 @@ function start(host,{rows,cart,clock=Date.now}){
   const items=readItems(rows,clock(),true);
   const rail=host.querySelector("#ni-rail"), grid=host.querySelector("#ni-grid");
   const category=host.querySelector("#ni-category"), sort=host.querySelector("#ni-order");
-  const note=host.querySelector("#ni-status"), pause=host.querySelector("#ni-motion");
+  const note=host.querySelector("#ni-status");
   const add=row=>{
     if(!cart)return "The site cart isn’t available. Open on BrickLink.";
     if(cart.read().some(item=>String(item.lot)===row.lot))return "Already in your Piece Pavilion cart.";
@@ -233,21 +229,30 @@ function start(host,{rows,cart,clock=Date.now}){
   clone.inert=true;
   rail.replaceChildren(lane,clone);
   rail.closest(".ni-slider").hidden=!top.length;
-  const media=matchMedia("(prefers-reduced-motion: reduce)");
-  let stopped=false,last=0,x=0,frame=0;
-  function canMove(){return !stopped&&!media.matches&&!document.hidden&&!rail.matches(":hover")&&!rail.contains(document.activeElement)&&lane.scrollWidth>rail.clientWidth;}
-  function frameTick(t){
-    frame=0;
-    if(!canMove()){last=0;return;}
-    if(last)x=(x+Math.min(t-last,40)*.035)%(lane.offsetWidth+10);
-    last=t;rail.scrollLeft=x;frame=requestAnimationFrame(frameTick);
+  const motion=matchMedia("(prefers-reduced-motion: reduce)");
+  // One brief glide, then stay still. People can swipe or use arrow keys.
+  // No ongoing autoplay or separate pause control.
+  const started=performance.now();
+  let interrupted=false;
+  for(const event of ["focusin","pointerdown","wheel"])rail.addEventListener(event,()=>{interrupted=true;},{passive:true});
+  rail.addEventListener("keydown",e=>{
+    if(e.target!==rail||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+    e.preventDefault();
+    rail.scrollBy({left:e.key==="ArrowLeft"?-144:144,behavior:motion.matches?"instant":"smooth"});
+  });
+  function glide(t){
+    const dt=t-started;
+    if(interrupted||motion.matches||document.hidden||rail.matches(":hover")||dt>=4000||lane.offsetWidth<=rail.clientWidth)return;
+    rail.scrollLeft=dt*.038;
+    requestAnimationFrame(glide);
   }
-  function resume(){if(!frame&&canMove()){last=0;x=rail.scrollLeft;frame=requestAnimationFrame(frameTick);}}
-  for(const type of ["pointerleave","focusout"])rail.addEventListener(type,()=>queueMicrotask(resume));
-  document.addEventListener("visibilitychange",resume); window.addEventListener("resize",resume);
-  media.addEventListener?.("change",resume);
-  pause.addEventListener("click",()=>{stopped=!stopped;pause.textContent=stopped?"Play strip":"Pause strip";if(!stopped)resume();});
-  resume();
+  if(!motion.matches)requestAnimationFrame(glide);
+}
+function dateLabel(d){
+  const parts=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",timeZone:"America/New_York"}).formatToParts(d);
+  const day=Number(parts.find(p=>p.type==="day").value);
+  const suffix=day%100>=11&&day%100<=13?"th":({1:"st",2:"nd",3:"rd"}[day%10]||"th");
+  return parts.find(p=>p.type==="month").value+" "+day+suffix;
 }
 
 async function loadNewItems(){
@@ -261,7 +266,7 @@ async function loadNewItems(){
     if(data.version!==1||!Array.isArray(data.rows)||!Number.isFinite(day)||day>Date.now())throw Error("Invalid listings");
     const stamp=document.getElementById("ni-updated");
     stamp.dateTime=data.observedAt;
-    stamp.textContent=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",timeZone:"America/New_York"}).format(day);
+    stamp.textContent=dateLabel(day);
     start(document,{rows:data.rows,cart:window.ppCartItems});
   }catch{
     status.textContent="New items couldn’t load. You can still browse the BrickLink shop.";
