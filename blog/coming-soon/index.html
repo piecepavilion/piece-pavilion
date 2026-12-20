@@ -102,6 +102,7 @@
 .wish .wish-total{padding:8px 10px;background:#f8f1e9;border-radius:8px;color:#362a23;font-weight:750}
 .card .release-calendar{margin:5px 0 0 5px}.feature-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 </style>
+  <style>.release-sighting{margin:.3rem 0;color:#4c3619;font-weight:650}.release-sighting a{color:inherit;text-decoration:underline;text-underline-offset:.15em}</style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
 <link rel="stylesheet" href="/blog/coming-soon/early-shelf-note.css?v=1"><script defer src="/blog/coming-soon/early-shelf-note.js?v=1"></script><link rel="stylesheet" href="/public-navigation.css?v=20261219-cart-fixes" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/public-navigation.js?v=20261219-cart-fixes" data-pp-public-menu></script><script src="/blog/related-set-numbers.js?v=20261219a"></script></head>
 <body data-pp-nav-theme="releases">
@@ -973,6 +974,20 @@ function relatedArticleLink(item){
   link.setAttribute("aria-label","Read the blog post about "+item.title);
   return link;
 }
+// Dec. 18 retail sightings apply only to these verified exact set numbers.
+// A shop sighting never substitutes for LEGO’s U.S. release date.
+const kohlsDec18Sets=new Set(["11094","11515","11518","21604","31397","34102","42246","43308","43309","43313","43314","60517","60518","60519","60520","60521","60532","67022","67023","71054","71881","72055","72056","72057","75476","76481","76482"]);
+const kohlsDec18Article="/blog/kohls-january-lego-early/";
+function kohlsDec18Sighting(item){
+  const number=String(item.number??"").trim().replace(/-1$/,"");
+  if(item.kind==="gwp"||!kohlsDec18Sets.has(number))return null;
+  const note=el("p",null,"meta release-sighting");
+  const target=publishedArticlePaths.has(kohlsDec18Article)?el("a"):el("span");
+  if(target.tagName==="A")target.href=kohlsDec18Article;
+  const when=el("time","12/18/26");when.dateTime="2026-12-18";
+  target.append("Found at Kohl’s ",when);note.append(target);
+  return note;
+}
 function card(item,{flat=false}={}) {
   const box=el("article",null,"card");
   box.append(releasePhoto(item,true));
@@ -1010,8 +1025,9 @@ function card(item,{flat=false}={}) {
     }
   }
   if(item.early) text.append(el("span","Insiders: "+showDate(item.early),"early"));
+  const sighting=kohlsDec18Sighting(item);if(sighting)text.append(sighting);
   const article=relatedArticleLink(item);
-  if(article&&![...text.querySelectorAll("a.guide")].some(link=>link.href===article.href))text.append(article);
+  if(article&&![...text.querySelectorAll("a.guide,.release-sighting a")].some(link=>link.href===article.href))text.append(article);
   const badges=stockBadges(item);if(badges)text.append(badges);
   const save=addWishButton(releaseWishRow(item));if(save)text.append(save);
   const calendar=addCalendarButton(item);if(calendar)text.append(calendar);
@@ -1025,7 +1041,9 @@ function featureCard(item){
   if(item.price!==null)box.append(el("strong",priceFmt.format(item.price/100),"feature-price"));
   if(item.date)box.append(el("span",showDate(item.date),"feature-mini-date"));
   if(isReleased(item))box.append(el("strong","Already Released","release-status"));
-  const article=relatedArticleLink(item);if(article)box.append(article);
+  const sighting=kohlsDec18Sighting(item);if(sighting)box.append(sighting);
+  const article=relatedArticleLink(item);
+  if(article&&article.href!==sighting?.querySelector("a")?.href)box.append(article);
   const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
   if(save||calendar){const actions=el("div",null,"feature-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);box.append(actions);}
   return box;

@@ -32,6 +32,7 @@
 .pp-clearance-storefront .ppcl-counter span {color:#f3f7ff; font-size:.875rem; font-weight:650}
 .pp-clearance-storefront .ppcl-toolbar {margin:1rem 0 .9rem}
 .pp-clearance-storefront .ppcl-toolbar-controls {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.55rem 1rem}
+.pp-clearance-storefront .ppcl-toolbar-options {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;min-width:0}
 .pp-clearance-storefront .ppcl-sort {display:inline-flex; align-items:center; gap:.4rem; color:var(--cl-ink); font:700 .91rem/1.2 system-ui,sans-serif; white-space:nowrap}
 .pp-clearance-storefront .ppcl-sort-select {min-height:44px; border:1px solid #c7d3e3; border-radius:.65rem; padding:.48rem .52rem; background:#fff; color:var(--cl-ink); font:inherit}
 .pp-clearance-storefront .ppcl-filters {display:flex; flex-wrap:wrap; gap:.44rem; align-items:center}

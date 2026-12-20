@@ -322,7 +322,18 @@
       order.append(option);
     }
     sortLabel.append(el("span", "", "Sort deals"), order);
-    toolbarControls.append(filters, sortLabel);
+    const options = el("div", "ppcl-toolbar-options");
+    const priceLabel = el("label", "ppcl-sort");
+    const price = el("select", "ppcl-sort-select");
+    const budgets = new Map([["", "All prices"], ["500", "Under $5"], ["1000", "Under $10"]]);
+    for (const [value, label] of budgets) {
+      const option = el("option", "", label);
+      option.value = value;
+      price.append(option);
+    }
+    priceLabel.append(el("span", "", "Price"), price);
+    options.append(priceLabel, sortLabel);
+    toolbarControls.append(filters, options);
     const topline = el("p", "ppcl-terms", "Checkout is on BrickLink. Check the listing for its current price and availability.");
     toolbar.append(toolbarControls, topline);
     const catalog = el("section", "ppcl-catalog");
@@ -356,7 +367,9 @@
         phaseMap.set(item.id, phase);
       }
       const activeCount = visible.reduce((n, item) => n + Number(phaseMap.get(item.id) === "active"), 0);
-      const eligible = visible.filter(item => selected === "all" || selected === item.category);
+      const maxPrice = price.value === "" ? Infinity : Number(price.value);
+      const priced = visible.filter(item => item.saleCents < maxPrice);
+      const eligible = priced.filter(item => selected === "all" || selected === item.category);
       if (spotlight && track) {
         const key = JSON.stringify([Math.floor(now / spotlightPeriod), batch, visible.filter(item => phaseMap.get(item.id) === "active").map(item => item.id)]);
         if (key !== spotlightInput) {
@@ -374,7 +387,7 @@
       // normalize() already orders by expiry; only the default view mixes it.
       const featured = (order.value === "ending-soon" ? active : mixEndTimes(active))
         .concat(eligible.filter(item => phaseMap.get(item.id) === "over"));
-      const view = JSON.stringify([batch, selected, order.value, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
+      const view = JSON.stringify([batch, selected, order.value, price.value, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
       if (view !== lastView) {
         lastView = view;
         const dealFocus = document.activeElement?.closest?.("[data-deal-id]")?.dataset.dealId;
@@ -382,11 +395,11 @@
         deck.textContent = activeCount ? "Every clearance deal has its own countdown." : "Limited-time BrickLink deals from our store.";
         countNumber.textContent = error || fetching ? "—" : String(activeCount);
         countCaption.textContent = activeCount === 1 ? "Active deal" : "Active deals";
-        heading.textContent = names.get(selected);
+        heading.textContent = names.get(selected) + (price.value ? " · " + budgets.get(price.value) : "");
         summary.textContent = error ? "Unable to load deals right now." : fetching ? "Loading clearance deals…" :
           featured.length + (featured.length === 1 ? " item" : " items");
         for (const [key, button] of buttons) {
-          const qty = key === "all" ? visible.length : visible.filter(item => item.category === key).length;
+          const qty = key === "all" ? priced.length : priced.filter(item => item.category === key).length;
           button.textContent = names.get(key) + (fetching || error ? "" : " (" + qty + ")");
           button.setAttribute("aria-pressed", String(key === selected));
         }
@@ -399,12 +412,12 @@
         } else {
           nodes = [];
           const empty = el("div", "ppcl-empty");
-          empty.append(el("strong", "", error ? "Clearance didn’t load" : selected === "all" ? "No clearance deals right now" : "No deals in this category right now"),
-            el("p", "", error ? "Try again or shop our regular listings." : "Check back for the next clearance drop."));
-          if (error || selected !== "all") {
+          empty.append(el("strong", "", error ? "Clearance didn’t load" : price.value ? "No deals match this price filter" : selected === "all" ? "No clearance deals right now" : "No deals in this category right now"),
+            el("p", "", error ? "Try again or shop our regular listings." : price.value ? "Try another budget or view all deals." : "Check back for the next clearance drop."));
+          if (error || selected !== "all" || price.value) {
             const action = el("button", "ppcl-filter", error ? "Try again" : "View all deals");
             action.type = "button";
-            action.addEventListener("click", error ? read : () => setCategory("all"));
+            action.addEventListener("click", error ? read : () => { price.value = ""; setCategory("all"); buttons.get("all")?.focus(); });
             empty.append(action);
           }
           if (selected === "all") {
@@ -428,6 +441,7 @@
     }
 
     order.addEventListener("change", refreshView);
+    price.addEventListener("change", refreshView);
     function setCategory(key) { selected = key; refreshView(); }
     for (const [key, button] of buttons) button.addEventListener("click", () => setCategory(key));
     let revision = 0;
