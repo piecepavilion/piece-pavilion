@@ -54,8 +54,11 @@
     localStorage.setItem(key,JSON.stringify(items));
     window.dispatchEvent(new Event('pp:cart-changed'));
   }
-  function add(product, listing) {
-    const items=read(), existing=items.find(i=>sameLot(i,product));
+  // The marker owns exactly one unit, independent of quantities edited on /cart/.
+  function selected(product, items=read()) {
+    return items.some(row => sameLot(row,product) && row.storefrontUnit===true);
+  }
+  function mutateAdd(items, existing, product, listing) {
     const meta=listing && sameLot(listing,product) ? variant(listing) : details(existing||product);
     if(meta.stockLimit===0 || (existing && (meta.stockLimit===null || existing.qty>=meta.stockLimit))) {
       return meta.stockLimit===null ? 'Check stock on BrickLink' : 'Stock limit reached';
@@ -63,8 +66,43 @@
     const labels={color:meta.color,cond:meta.cond};
     if(existing) Object.assign(existing,labels,{qty:existing.qty+1});
     else items.push({...product,...labels,qty:1});
-    write(items);
     return '';
   }
-  window.ppCartItems = {read,write,add,details,loadSnapshot,key};
+  function add(product, listing) {
+    const items=read(), existing=items.find(i=>sameLot(i,product));
+    const notice=mutateAdd(items,existing,product,listing);
+    if(!notice) write(items);
+    return notice;
+  }
+  function toggle(product, listing) {
+    const items=read(), index=items.findIndex(i=>sameLot(i,product)), existing=items[index];
+    if(existing?.storefrontUnit===true) {
+      if(existing.qty===1) items.splice(index,1);
+      else { existing.qty-=1; delete existing.storefrontUnit; }
+      write(items);
+      return {selected:false,notice:''};
+    }
+    if(!/^\d{4,15}$/.test(String(product?.lot)) || !String(product?.no??'').trim()) {
+      return {selected:false,notice:'Listing not available'};
+    }
+    // The cart stores a single price per lot. Don't reprice units already saved.
+    if(existing && Number(existing.price)!==Number(product.price)) {
+      return {selected:false,notice:'This lot has a different saved price. Check your cart.'};
+    }
+    const notice=mutateAdd(items,existing,product,listing);
+    if(!notice) {
+      (existing || items[items.length-1]).storefrontUnit=true;
+      write(items);
+    }
+    return {selected:!notice,notice};
+  }
+  function paintButton(button, product, idle, items) {
+    const active=selected(product,items);
+    button.setAttribute('aria-pressed',String(active));
+    button.setAttribute('aria-label','One '+(product.name||product.no)+' in your Piece Pavilion cart');
+    button.title=active ? 'Remove one from your cart' : 'Add one to your cart';
+    button.classList.toggle('added',active);
+    if(!button._cartTimer) button.textContent=active ? 'In cart ✓' : idle;
+  }
+  window.ppCartItems = {read,write,add,details,loadSnapshot,key,toggle,selected,paintButton};
 })();

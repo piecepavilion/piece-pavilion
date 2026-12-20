@@ -159,6 +159,7 @@
 .pp-clearance-storefront .ppcl-cart-result {font-size:.74rem; color:var(--cl-muted); line-height:1.2}
 .pp-clearance-storefront .ppcl-cart-add {display:grid; place-items:center; width:44px; min-height:44px; background:#eaf0f7; color:#234e83; border:1px solid #bed0e4; border-radius:.7rem; cursor:pointer}
 .pp-clearance-storefront .ppcl-cart-add:hover {background:#dce9f7}
+.pp-clearance-storefront .ppcl-cart-add[aria-pressed="true"] {background:#dbeedf; color:#205b36; border-color:#86b49a}
 .pp-clearance-storefront .ppcl-cart-add:focus-visible,.pp-clearance-storefront .ppcl-view-cart:focus-visible {outline:3px solid #1d5fbe; outline-offset:2px}
 .pp-clearance-storefront .ppcl-cart-result:not(:empty),.pp-clearance-storefront .ppcl-view-cart:not([hidden]) {margin-top:.35rem}
 .pp-clearance-storefront .ppcl-view-cart {color:#234e83; font-size:.78rem; font-weight:750; white-space:nowrap}

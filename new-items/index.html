@@ -97,8 +97,9 @@ body{margin:0}
 @media(max-width:480px){body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav a{font-size:.72rem;overflow-wrap:anywhere}}
 /* One quiet bit of color, tied to the exact lot’s recorded listing date. */
 .ni-qty{margin:.18rem 0 0;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.ni-add[aria-pressed="true"]{background:#d4e5f6;border-color:#92aece}
 .ni-added-chip{grid-area:1/1;z-index:1;align-self:end;justify-self:start;margin:.38rem;padding:.22rem .4rem;border-radius:.4rem;background:#e1edfc;color:#234e83;font-size:.64rem;font-weight:800;line-height:1.2}
-</style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261219-verified-stock"></script><script defer src="/public-navigation.js?v=20261220-new-items-3" data-pp-public-menu></script></head>
+</style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261220-toggle"></script><script defer src="/public-navigation.js?v=20261220-new-items-3" data-pp-public-menu></script></head>
 <body data-pp-nav-theme="clearance">
 <div data-pp-nav-mount data-pp-nav-new-items></div>
 <section class="ni-slider" aria-label="New items strip" hidden><div class="ni-rail" id="ni-rail" tabindex="0" aria-label="Browse new items"></div></section>
@@ -171,10 +172,12 @@ function start(host,{rows,cart,clock=Date.now}){
   const rail=host.querySelector("#ni-rail"), grid=host.querySelector("#ni-grid");
   const category=host.querySelector("#ni-category"), sort=host.querySelector("#ni-order");
   const note=host.querySelector("#ni-status");
+  const productFor=row=>({lot:row.lot,no:row.no,name:row.name,price:row.cents/100,img:row.img,color:row.color,cond:row.cond});
+  const controls=new Map();
   const add=row=>{
     if(!cart)return "The site cart isn’t available. Open on BrickLink.";
     if(cart.read().some(item=>String(item.lot)===row.lot))return "Already in your Piece Pavilion cart.";
-    return cart.add({lot:row.lot,no:row.no,name:row.name,price:row.cents/100,img:row.img,color:row.color,cond:row.cond})||"Added to your Piece Pavilion cart.";
+    return cart.add(productFor(row))||"Added to your Piece Pavilion cart.";
   };
   const card=row=>{
     const box=el("article","ni-card");
@@ -198,13 +201,30 @@ function start(host,{rows,cart,clock=Date.now}){
     const copy=el("span","ni-cart-copy","Cart");
     action.append(svg,copy);
     action.type="button";
-    action.setAttribute("aria-label","Add one "+row.name+" to "+"your Piece Pavilion cart");
+    const product=productFor(row);
+    function updateButton(){
+      const toggleReady=typeof cart?.toggle==="function"&&typeof cart?.selected==="function";
+      const selected=toggleReady&&cart.selected(product);
+      action.setAttribute("aria-label",selected?"Undo adding one "+row.name+" to your Piece Pavilion cart":"Add one "+row.name+" to your Piece Pavilion cart");
+      if(toggleReady)action.setAttribute("aria-pressed",String(selected));
+      copy.textContent=selected?"In cart":"Cart";
+    }
+    controls.set(row.lot,updateButton);
+    updateButton();
     action.addEventListener("click",()=>{
       let result;
-      try{result=add(row);}catch{result="Couldn’t save the cart. Open on BrickLink instead.";}
-      const msg=box.querySelector(".ni-result");
-      msg.textContent=result;
-      copy.textContent=/^(Added|Already)/.test(result)?"In cart":"Cart";
+      try{
+        if(typeof cart?.toggle==="function"&&typeof cart?.selected==="function"){
+          const selectedBefore=cart.selected(product);
+          const next=cart.toggle(product);
+          result=next.notice||(selectedBefore?"Removed one from your Piece Pavilion cart.":"Added to your Piece Pavilion cart.");
+          updateButton();
+        }else{
+          result=add(row);
+          copy.textContent=/^(Added|Already)/.test(result)?"In cart":"Cart";
+        }
+      }catch{result="Couldn’t save the cart. Open on BrickLink instead.";}
+      box.querySelector(".ni-result").textContent=result;
     });
     foot.append(link("Shop on BrickLink",row,"ni-shop"),action);
     const status=el("span","ni-result");
@@ -214,6 +234,7 @@ function start(host,{rows,cart,clock=Date.now}){
   };
   const draw=()=>{
     const chosen=sortedItems(items,category.value,sort.value);
+    controls.clear();
     const list=chosen.map(card);
     if(!list.length)list.push(el("p","ni-empty",items.length?"No items in this category.":"No verified new listings to show yet."));
     grid.replaceChildren(...list);
@@ -221,6 +242,9 @@ function start(host,{rows,cart,clock=Date.now}){
   };
   category.addEventListener("change",draw);
   sort.addEventListener("change",draw);
+  const syncCart=()=>{ for(const update of controls.values())update(); };
+  window.addEventListener("pp:cart-changed",syncCart);
+  window.addEventListener("storage",e=>{if(e.key==="pp-cart"||e.key===null)syncCart();});
   draw();
   const top=items.slice(0,12);
   const lane=el("div","ni-lane");

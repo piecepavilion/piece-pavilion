@@ -787,27 +787,50 @@ cartBadge();
 window.addEventListener('pp:cart-changed', cartBadge);
 window.addEventListener('storage', e => { if(e.key === CART_KEY || e.key === null)cartBadge(); });
 
-// Add-to-cart buttons live INSIDE the product-card links — swallow the click.
+// These buttons live inside product links: a cart click must not open BrickLink.
+const cartProduct = ({lot,no,name,price,img}) => ({lot,no,name,price:parseFloat(price)||0,img});
+function paintHomeCartButtons() {
+  const cart=window.ppCartItems;
+  if(!cart?.paintButton) return;
+  const items=cart.read();
+  for(const btn of document.querySelectorAll('.add-cart-btn')) {
+    cart.paintButton(btn,cartProduct(btn.dataset),'+ Cart',items);
+  }
+}
+paintHomeCartButtons();
+window.addEventListener('pp:cart-buttons-rendered',paintHomeCartButtons);
+window.addEventListener('pp:cart-changed',paintHomeCartButtons);
+window.addEventListener('pageshow',paintHomeCartButtons);
+window.addEventListener('storage',e=>{if(e.key===CART_KEY||e.key===null)paintHomeCartButtons();});
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest('.add-cart-btn');
   if (!btn) return;
   e.preventDefault();
   e.stopPropagation();
-  const d = btn.dataset;
   if(btn.dataset.cartPending)return;
   const cart=window.ppCartItems;
-  if(!cart)return;
+  if(!cart?.toggle)return;
+  const product=cartProduct(btn.dataset);
   btn.dataset.cartPending='true';
+  let notice;
   try {
-    const product={lot:d.lot,no:d.no,name:d.name,price:parseFloat(d.price)||0,img:d.img};
-    await cart.loadSnapshot();
-    const notice=cart.add(product);
-    btn.textContent=notice||'Added ✓';
-    btn.classList.toggle('added',!notice);
-    clearTimeout(btn._cartTimer);
-    btn._cartTimer=setTimeout(()=>{btn.textContent='+ Cart';btn.classList.remove('added');},1700);
-    if(!notice && typeof gtag==='function')gtag('event','cart_add',{item_id:d.no,lot_id:d.lot,price:d.price});
-  } finally {delete btn.dataset.cartPending;}
+    const wasSelected=cart.selected(product);
+    if(!wasSelected) await cart.loadSnapshot();
+    if(cart.selected(product)!==wasSelected) return;
+    const result=cart.toggle(product);
+    notice=result.notice;
+    if(result.selected && !notice && typeof gtag==='function') {
+      gtag('event','cart_add',{item_id:product.no,lot_id:product.lot,price:product.price});
+    }
+  } catch (_) {notice="Couldn't save your cart";}
+  finally {delete btn.dataset.cartPending;}
+  clearTimeout(btn._cartTimer);
+  btn._cartTimer=null;
+  cart.paintButton(btn,product,'+ Cart');
+  if(notice) {
+    btn.textContent=notice;
+    btn._cartTimer=setTimeout(()=>{btn._cartTimer=null;cart.paintButton(btn,product,'+ Cart');},2000);
+  }
 }, true);
 
 // ----- cart page -----

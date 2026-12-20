@@ -1217,8 +1217,8 @@
 
   </div><!-- end .main-content -->
 
-  <script src="/cart-items.js?v=20261219-verified-stock"></script>
-  <script src="/script.js?v=20261219-cart-fixes"></script>
+  <script src="/cart-items.js?v=20261220-toggle"></script>
+  <script src="/script.js?v=20261220-toggle"></script>
   <script>
 (() => {
   const targets = [...document.querySelectorAll('[data-store-orders-count]')];
@@ -1329,6 +1329,7 @@
         if (!el) return;
         const re = new RegExp(`<!--${marker}-->[\\s\\S]*?<!--/${marker}-->`);
         el.innerHTML = el.innerHTML.replace(re, `<!--${marker}-->\n${cards}\n<!--/${marker}-->`);
+        window.dispatchEvent(new Event('pp:cart-buttons-rendered'));
       };
 
       // Custom picks replace only the product segment of the top ticker.

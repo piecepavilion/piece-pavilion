@@ -147,7 +147,7 @@
   <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">Browse the full store ↗</a>
 </footer>
 
-<script src="/cart-items.js?v=20261219-verified-stock"></script>
+<script src="/cart-items.js?v=20261220-toggle"></script>
 <script>
 const STORE="https://store.bricklink.com/PiecePavilion";
 const TLET={PART:"P",SET:"S",MINIFIG:"M",GEAR:"G",BOOK:"B",INSTRUCTION:"I"};
@@ -203,6 +203,7 @@ function run(){
         <button class="buy add" data-idx="${i}">+ Add to Cart &rarr;</button>
       </div>
     </div>`).join('');
+  syncCartButtons();
 }
 
 // Same browser-local cart as the store.
@@ -213,15 +214,39 @@ function updateBadge(){
 }
 window.addEventListener('pp:cart-changed',updateBadge);
 window.addEventListener('storage',e=>{if(e.key==='pp-cart'||e.key===null)updateBadge();});
+function syncCartButtons() {
+  const cart=window.ppCartItems;
+  if(!cart?.paintButton) return;
+  const items=cart.read();
+  for(const button of resEl.querySelectorAll('button.add[data-idx]')) {
+    const item=SHOWN[Number(button.dataset.idx)];
+    if(item) cart.paintButton(button,item,'+ Add to Cart →',items);
+  }
+}
+window.addEventListener('pp:cart-changed',syncCartButtons);
+window.addEventListener('pageshow',syncCartButtons);
+window.addEventListener('storage',e=>{if(e.key==='pp-cart'||e.key===null)syncCartButtons();});
+
+// Toggle one copy of the exact displayed lot using its snapshot quantity.
 function addToCart(it,btn){
   const cart=window.ppCartItems;
-  if(!cart)return;
-  const warning=cart.add({lot:it.lot,no:it.no,name:it.name,price:Number(it.price)||0,img:img(it)},it);
-  if(!warning && typeof gtag==='function')gtag('event','cart_add',{item_id:it.no,lot_id:it.lot,price:it.price});
-  btn.textContent=warning||'Added ✓';
-  btn.classList.toggle('added',!warning);
-  clearTimeout(btn._t);
-  btn._t=setTimeout(()=>{btn.textContent='+ Add to Cart →';btn.classList.remove('added');},1700);
+  if(!cart?.toggle)return;
+  let notice;
+  const product={lot:it.lot,no:it.no,name:it.name,price:Number(it.price)||0,img:img(it)};
+  try {
+    const result=cart.toggle(product,it);
+    notice=result.notice;
+    if(result.selected && !notice && typeof gtag==='function') {
+      gtag('event','cart_add',{item_id:it.no,lot_id:it.lot,price:it.price});
+    }
+  } catch (_) {notice="Couldn't save your cart";}
+  clearTimeout(btn._cartTimer);
+  btn._cartTimer=null;
+  cart.paintButton(btn,product,'+ Add to Cart →');
+  if(notice) {
+    btn.textContent=notice;
+    btn._cartTimer=setTimeout(()=>{btn._cartTimer=null;cart.paintButton(btn,product,'+ Add to Cart →');},2000);
+  }
 }
 resEl.addEventListener('click',e=>{
   const b=e.target.closest('.add'); if(!b) return;
