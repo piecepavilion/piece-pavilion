@@ -18,7 +18,7 @@
   const previewDuration = 5 * 60_000;
   // One bounded live test, separate from any real inventory/deal publication.
   const publicPreviewStart = Date.parse('2026-12-20T23:40:00Z');
-  const publicPreviewEnd = Date.parse('2026-12-20T23:55:00Z');
+  const publicPreviewEnd = Date.parse('2026-12-21T00:10:00Z');
   const monitoringRealDeals = !Number.isFinite(previewStart);
   const controls = document.createElement('div');
   controls.id = 'pp-highlight-controls';
