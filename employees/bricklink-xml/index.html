@@ -355,6 +355,7 @@
           <div class="d-actions">
             <button class="btn ghost" id="applyDefaultsBtn" type="button" style="padding:7px 14px;font-size:.85rem">Fill row 1</button>
             <button class="btn ghost" id="priceAvgBtn" type="button" style="padding:7px 14px;font-size:.85rem" title="Overwrite every row's Price with its BrickLink 6-month average sold price">Price at BL 6-mo avg</button>
+            <button class="btn ghost" id="retryMissingPricesBtn" type="button" style="padding:7px 14px;font-size:.85rem" title="Look up prices only for rows with a blank Price field">Fill missing prices</button>
             <button class="btn ghost" id="scanOneBtn" type="button" style="padding:7px 14px;font-size:.85rem" title="Open webcam (or camera on iPad) — take a photo of one part and auto-fill the Part ID">&#128247; Scan part</button>
             <button class="btn ghost" id="scanBulkBtn" type="button" style="padding:7px 14px;font-size:.85rem" title="One photo of a tray of parts laid out in a grid — identifies them all and fills rows">&#128247; Scan many</button>
             <button class="btn ghost" id="clearDefaultsBtn" type="button" style="padding:7px 14px;font-size:.85rem" title="Empty every field in the template">Clear template</button>
@@ -5478,6 +5479,70 @@
               (failed ? " (" + failed + " had no data)" : "") + ".");
     setTimeout(() => { GRID_MSG.className = "msg hidden"; }, 3200);
   }
+
+  // Explicit recovery for pasted/restored rows and interrupted lookups.
+  // Never reprice an existing entry or write a response after the row changes.
+  async function fillMissingPrices(){
+    const btn = document.getElementById("retryMissingPricesBtn");
+    if (btn.disabled) return;
+    const key = (tr) => {
+      const get = (k) => gridBit(tr,k).value.trim();
+      const no = get("ITEMID");
+      const cond = get("CONDITION");
+      const type = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(no) ? "M" : "P";
+      const color = colorNameToId(get("COLOR"));
+      if (!tr.isConnected || !GRID_BODY.contains(tr) || isSetImportRow(tr) ||
+          get("PRICE") || !no || !/^[NU]$/.test(cond) || (type === "P" && !color)) return "";
+      return new URLSearchParams({no,type,condition:cond,...(color ? {color_id:color} : {})}).toString();
+    };
+    const targets = Array.from(GRID_BODY.rows, (tr) => ({tr, qs:key(tr)})).filter(({qs}) => qs);
+    if (!targets.length){
+      gridMsg("warn", "No blank prices ready to fill. Check Part ID, Color and Condition. Existing prices were not changed.");
+      return;
+    }
+    btn.disabled = true;
+    snapshotGrid();
+    let updated = 0, unavailable = 0;
+    try {
+      for (const [i, {tr, qs}] of targets.entries()){
+        btn.textContent = "Checking " + (i + 1) + "/" + targets.length + "…";
+        if (key(tr) !== qs) continue;
+        const field = gridBit(tr, "PRICE");
+        try {
+          const reply = await fetch("/employees/api/colors/price?" + qs, {
+            credentials:"include", signal:AbortSignal.timeout(12000)
+          });
+          if (!reply.ok) throw Error("Price lookup unavailable");
+          const j = await reply.json();
+          const amount = Number(j.qty_avg_price) > 0 ? Number(j.qty_avg_price) : Number(j.avg_price);
+          const price = !j.error && Number.isFinite(amount) && amount > 0 ? amount.toFixed(2) : "";
+          if (key(tr) !== qs) continue;
+          if (!price || Number(price) <= 0){
+            field.placeholder = "No price found";
+            unavailable++;
+            continue;
+          }
+          field.value = price;
+          field.placeholder = "0.00";
+          field.title = j.source && j.source !== "sold" ? "BrickLink price: " + j.source : "BrickLink sold price";
+          flagRow(tr);
+          updated++;
+        } catch(_){
+          if (key(tr) === qs){
+            field.placeholder = "Lookup failed";
+            unavailable++;
+          }
+        }
+      }
+      if (updated){ recountGrid(); saveGrid(); }
+      gridMsg(unavailable ? "warn" : "ok", "Filled " + updated + " missing price" + (updated === 1 ? "" : "s") +
+        (unavailable ? "; " + unavailable + " still need a price" : "") + ". Existing prices were not changed.");
+    } finally {
+      btn.textContent = "Fill missing prices";
+      btn.disabled = false;
+    }
+  }
+  document.getElementById("retryMissingPricesBtn").addEventListener("click", fillMissingPrices);
 
   // ========== UNDO STACK ==========
   // Snapshots of the grid taken BEFORE any mutating action. Undo pops.
