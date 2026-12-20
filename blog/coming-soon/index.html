@@ -101,6 +101,9 @@
 .wish-group h3{color:#63222b;font-size:.9rem;margin:0}
 .wish .wish-total{padding:8px 10px;background:#f8f1e9;border-radius:8px;color:#362a23;font-weight:750}
 .card .release-calendar{margin:5px 0 0 5px}.feature-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+/* Separate the blog link from the next action and make it easier to tap. */
+.card .related-release-blog,.feature-banner .related-release-blog{display:table;max-width:100%;padding:.6rem .85rem;margin:.65rem 0 .72rem;line-height:1.35;min-height:44px;border-radius:.55rem;text-underline-offset:.18em}
+.feature-banner .related-release-blog{margin-inline:auto}
 </style>
   <style>.release-sighting{margin:.3rem 0;color:#4c3619;font-weight:650}.release-sighting a{color:inherit;text-decoration:underline;text-underline-offset:.15em}</style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
@@ -969,7 +972,7 @@ function lookupPublishedArticles(){
 function relatedArticleLink(item){
   const path=publishedArticlePaths.has(item.article)?item.article:articleBySet.get(window.ppBlogSetNumbers?.normalize(item.number));
   if(!path)return null;
-  const link=el("a","Read on the blog","guide");
+  const link=el("a","Read on the blog","guide related-release-blog");
   link.href=path;
   link.setAttribute("aria-label","Read the blog post about "+item.title);
   return link;

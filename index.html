@@ -19,6 +19,14 @@
     a.nav-new-releases.new-release-pulse .nav-release-new { color:#916704; animation:navReleaseSoft 4s ease-in-out infinite; }
     @keyframes navReleaseSoft { 0%,100% { opacity:1; } 50% { opacity:.76; } }
     @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse .nav-release-new { animation:none; } }
+    .site-header .header-new-items { display:none; }
+    @media (min-width:1161px) {
+      .site-header .header-new-items { display:inline-flex; align-items:center; min-height:44px; padding:0 7px; border-radius:8px; white-space:nowrap; color:#234e83; font-size:.83rem; font-weight:850; }
+      .site-header .header-new-items:hover { background:#edf3f9; }
+    }
+    @media (max-width:1160px) {
+      .site-header .pp-quick-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    }
   </style>
   <script src="/blog/coming-soon/releases-nav.js?v=20261203-10min" defer></script>
   <style id="pp-home-nav-fit">
@@ -152,6 +160,7 @@
     .newsletter-form button:disabled { opacity:.62; }
   </style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
+  <script defer src="/public-navigation.js?v=20261220-new-items" data-pp-public-menu></script>
 </head>
 <body class="pp-even-public-menu">
 
@@ -222,6 +231,7 @@
         <a href="/minifigure-scan/" class="nav-minifigure-scan">Minifigure Scan</a>
       </nav>
       <div class="header-actions">
+        <a href="/new-items/" class="header-new-items" data-pp-new-items>New Items</a>
         <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
            target="_blank" rel="noopener" class="header-rating"
            aria-label="View our BrickLink feedback and reviews">
@@ -248,6 +258,7 @@
       <a href="#featured">Shop Picks</a>
       <a href="/blog/">Blog</a>
       <a href="/minifigure-scan/">Minifigure Scan</a>
+      <a href="/new-items/">New Items</a>
     </nav>
   </header>
 

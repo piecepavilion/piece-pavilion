@@ -236,7 +236,62 @@
     return { bar,ticker };
   }
 
-  function card(deal, phase) {
+  function attachCartButton(article, deal, addAllowed) {
+    const url = new URL(deal.bricklinkUrl);
+    const cart = window.ppCartItems;
+    if (!cart || url.origin !== "https://store.bricklink.com" ||
+        url.pathname.toLowerCase() !== "/piecepavilion" ||
+        url.searchParams.getAll("itemID").length !== 1 ||
+        url.searchParams.get("itemID") !== deal.id || !/^\d{4,15}$/.test(deal.id) ||
+        !deal.no || !Number.isSafeInteger(deal.saleCents) ||
+        deal.saleCents <= 0 || deal.saleCents >= deal.regularCents) return;
+    const add = el("button", "ppcl-cart-add");
+    add.type = "button";
+    add.title = "Add one to your Piece Pavilion cart";
+    add.setAttribute("aria-label", "Add one " + deal.name + " to your Piece Pavilion cart");
+    const ns = "http://www.w3.org/2000/svg";
+    const icon = document.createElementNS(ns,"svg");
+    for (const [key,value] of Object.entries({viewBox:"0 0 24 24",width:"21",height:"21",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"})) icon.setAttribute(key,value);
+    const line = document.createElementNS(ns,"path");
+    line.setAttribute("d","M1 2h4l3 13h12l3-9H6m4 14h.01m9 0h.01");
+    icon.append(line);
+    add.append(icon);
+    const note = el("span", "ppcl-cart-result");
+    note.setAttribute("role","status");
+    const view = el("a", "ppcl-view-cart", "View cart");
+    view.href = "/cart/";
+    view.hidden = true;
+    add.addEventListener("click", () => {
+      if (!addAllowed()) {
+        note.textContent = "Deal no longer active.";
+        return;
+      }
+      try {
+        if (cart.read().some(row => String(row.lot) === deal.id)) {
+          note.textContent = "Already in your Piece Pavilion cart.";
+          view.hidden = false;
+          return;
+        }
+        const notice = cart.add({lot:deal.id, no:deal.no, name:deal.name,
+          price:deal.saleCents / 100, img:deal.imageUrl || "/logo-white.png"});
+        note.textContent = notice || "Added to your Piece Pavilion cart.";
+        view.hidden = Boolean(notice);
+      } catch (_) {
+        note.textContent = "Couldn't save your cart. Shop on BrickLink instead.";
+      }
+    });
+    const actions = el("div","ppcl-cart-actions");
+    const shop = el("a","ppcl-shop-hint","Shop on BrickLink");
+    shop.href = deal.bricklinkUrl;
+    shop.target = "_blank";
+    shop.rel = "noopener noreferrer";
+    actions.append(shop,add,note,view);
+    article.append(actions);
+    article.classList.add("ppcl-has-cart");
+    return true;
+  }
+
+  function card(deal, phase, addAllowed) {
     const article = el("article", "ppcl-card" + (phase === "over" ? " ppcl-ended" : ""));
     article.dataset.dealId = deal.id;
     const action = phase === "active" && deal.bricklinkUrl;
@@ -280,6 +335,7 @@
     body.append(hint);
     portion.append(bar, media, body);
     article.append(portion);
+    if (action && attachCartButton(article, deal, addAllowed)) hint.remove();
     return { article, ticker, end: deal.end };
   }
 
@@ -390,7 +446,8 @@
       const view = JSON.stringify([batch, selected, order.value, price.value, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
       if (view !== lastView) {
         lastView = view;
-        const dealFocus = document.activeElement?.closest?.("[data-deal-id]")?.dataset.dealId;
+        const focused = document.activeElement;
+        const dealFocus = focused?.closest?.("[data-deal-id]")?.dataset.dealId;
         counter.hidden = error || fetching || activeCount === 0;
         deck.textContent = activeCount ? "Every clearance deal has its own countdown." : "Limited-time BrickLink deals from our store.";
         countNumber.textContent = error || fetching ? "—" : String(activeCount);
@@ -404,7 +461,7 @@
           button.setAttribute("aria-pressed", String(key === selected));
         }
         if (featured.length) {
-          nodes = featured.map(item => card(item, phaseMap.get(item.id)));
+          nodes = featured.map(item => card(item, phaseMap.get(item.id), () => !disposed && api.phase(item, clock()) === "active"));
           grid.replaceChildren(...nodes.map(item => item.article));
         } else if (fetching) {
           nodes = [];
@@ -428,7 +485,7 @@
           grid.replaceChildren(empty);
         }
         if (dealFocus) {
-          const previous = nodes.find(n => n.article.dataset.dealId === dealFocus)?.article.querySelector("a");
+          const previous = nodes.find(n => n.article.dataset.dealId === dealFocus)?.article.querySelector(focused?.classList.contains("ppcl-cart-add") ? ".ppcl-cart-add" : ".ppcl-card-inner[href]");
           (previous || buttons.get(selected))?.focus({ preventScroll: true });
         }
       }

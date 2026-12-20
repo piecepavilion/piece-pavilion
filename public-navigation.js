@@ -90,7 +90,8 @@
   }
   function quickBar(header) {
     const nav=header.querySelector('.pp-quick-nav')||el('nav','pp-quick-nav');
-    nav.setAttribute('aria-label','Quick links');buildLinks(nav,quick,false);
+    nav.setAttribute('aria-label','Quick links');
+    buildLinks(nav, header.querySelector('[data-pp-new-items]') ? [...quick,['/new-items/','New Items']] : quick,false);
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
