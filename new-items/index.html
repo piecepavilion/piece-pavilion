@@ -95,6 +95,9 @@ body{margin:0}
 .ni-empty{border-color:#a9bbd0}
 @media(max-width:440px){.ni-photo{height:98px}.ni-strip-image{height:59px}}
 @media(max-width:480px){body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav a{font-size:.72rem;overflow-wrap:anywhere}}
+/* One quiet bit of color, tied to the exact lot’s recorded listing date. */
+.ni-qty{margin:.18rem 0 0;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.ni-added-chip{grid-area:1/1;z-index:1;align-self:end;justify-self:start;margin:.38rem;padding:.22rem .4rem;border-radius:.4rem;background:#e1edfc;color:#234e83;font-size:.64rem;font-weight:800;line-height:1.2}
 </style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261219-verified-stock"></script><script defer src="/public-navigation.js?v=20261220-new-items-3" data-pp-public-menu></script></head>
 <body data-pp-nav-theme="clearance">
 <div data-pp-nav-mount data-pp-nav-new-items></div>
@@ -178,10 +181,13 @@ function start(host,{rows,cart,clock=Date.now}){
     box.dataset.lot=row.lot;
     const main=link(null,row,"ni-card-main");
     main.setAttribute("aria-label",row.name+", "+price(row.cents)+" on BrickLink");
-    main.append(photo(row,"ni-photo"));
+    const media=photo(row,"ni-photo");
+    media.append(el("span","ni-added-chip","Added "+new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"America/New_York"}).format(row.added)));
+    main.append(media);
     const details=el("div","ni-detail");
     details.append(el("p","ni-type",[CATS[row.type], row.color, row.cond].filter(Boolean).join(" · ")),
-      el("h3",null,row.name),el("p","ni-lot",row.no));
+      el("h3",null,row.name),el("p","ni-lot",row.no),
+      el("p","ni-qty","Quantity: "+new Intl.NumberFormat("en-US").format(row.qty)));
     main.append(details);
     const foot=el("div","ni-card-actions");
     const action=el("button","ni-add");
@@ -229,25 +235,55 @@ function start(host,{rows,cart,clock=Date.now}){
   clone.inert=true;
   rail.replaceChildren(lane,clone);
   rail.closest(".ni-slider").hidden=!top.length;
+  connectRailMotion(rail,lane);
+}
+function connectRailMotion(rail,lane){
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
-  // One brief glide, then stay still. People can swipe or use arrow keys.
-  // No ongoing autoplay or separate pause control.
-  const started=performance.now();
-  let interrupted=false;
-  for(const event of ["focusin","pointerdown","wheel"])rail.addEventListener(event,()=>{interrupted=true;},{passive:true});
+  let frame=0,last=0,budget=4000,x=rail.scrollLeft,hovered=rail.matches(":hover"),blockedUntil=0;
+  let touchTimer=0;
+  function canMove(){
+    return budget>0&&!motion.matches&&!document.hidden&&!hovered&&
+      !rail.contains(document.activeElement)&&performance.now()>=blockedUntil&&lane.offsetWidth>rail.clientWidth;
+  }
+  function pause(){
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;last=0;
+  }
+  function resume(renew=false){
+    if(renew&&budget<=0)budget=4000;
+    if(frame||!canMove())return;
+    x=rail.scrollLeft;frame=requestAnimationFrame(glide);
+  }
+  function glide(t){
+    frame=0;
+    if(!canMove()){last=0;return;}
+    const dt=Math.min(last?Math.max(0,t-last):0,50,budget);
+    last=t;budget-=dt;
+    x=(x+dt*.038)%(lane.offsetWidth+10);
+    rail.scrollLeft=x;
+    if(budget>0)frame=requestAnimationFrame(glide);else last=0;
+  }
+  function waitForGesture(){
+    pause();blockedUntil=performance.now()+750;
+    clearTimeout(touchTimer);touchTimer=setTimeout(()=>resume(),760);
+  }
+  rail.addEventListener("pointerenter",e=>{if(e.pointerType!=="touch"){hovered=true;pause();}});
+  rail.addEventListener("pointerleave",e=>{if(e.pointerType!=="touch"){hovered=false;resume(true);}});
+  rail.addEventListener("focusin",pause);
+  rail.addEventListener("focusout",()=>queueMicrotask(()=>resume()));
+  rail.addEventListener("pointerdown",waitForGesture,{passive:true});
+  rail.addEventListener("wheel",waitForGesture,{passive:true});
   rail.addEventListener("keydown",e=>{
     if(e.target!==rail||!["ArrowLeft","ArrowRight"].includes(e.key))return;
-    e.preventDefault();
+    e.preventDefault();pause();
     rail.scrollBy({left:e.key==="ArrowLeft"?-144:144,behavior:motion.matches?"instant":"smooth"});
   });
-  function glide(t){
-    const dt=t-started;
-    if(interrupted||motion.matches||document.hidden||rail.matches(":hover")||dt>=4000||lane.offsetWidth<=rail.clientWidth)return;
-    rail.scrollLeft=dt*.038;
-    requestAnimationFrame(glide);
-  }
-  if(!motion.matches)requestAnimationFrame(glide);
+  document.addEventListener("visibilitychange",()=>document.hidden?pause():resume());
+  window.addEventListener("resize",()=>resume());
+  motion.addEventListener?.("change",()=>motion.matches?pause():resume());
+  resume();
 }
+
 function dateLabel(d){
   const parts=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",timeZone:"America/New_York"}).formatToParts(d);
   const day=Number(parts.find(p=>p.type==="day").value);
