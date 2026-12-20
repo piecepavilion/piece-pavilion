@@ -101,12 +101,16 @@
 .wish-group h3{color:#63222b;font-size:.9rem;margin:0}
 .wish .wish-total{padding:8px 10px;background:#f8f1e9;border-radius:8px;color:#362a23;font-weight:750}
 .card .release-calendar{margin:5px 0 0 5px}.feature-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
-/* Put the blog link on its own bottom-right row, after card actions. */
-.card .release-card-actions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.35rem 0 0}
+/* Keep the three release actions together and avoid a second blog row. */
+.card .release-card-actions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.3rem 0 0}
 .card .release-card-actions :is(.wish-add,.release-calendar){margin:0}
-.release-blog-footer{display:flex;justify-content:flex-end;grid-column:1/-1;align-self:stretch;width:100%;margin-top:.15rem;padding-top:.2rem}
-.release-blog-footer .related-release-blog{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:.5rem .72rem;line-height:1.3;text-align:right;border-radius:.55rem;text-underline-offset:.18em}
-.feature-banner .release-blog-footer{margin-top:.3rem}
+.card > .release-card-actions{grid-column:2/-1;margin-top:-.1rem}
+:is(.release-card-actions,.feature-actions) .related-release-blog{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.35rem .55rem;line-height:1.18;text-align:center;border-radius:.5rem;text-underline-offset:.18em;white-space:normal}
+.release-card-actions .related-release-blog{margin-inline-start:auto}
+@media(max-width:480px){
+  .card > .release-card-actions{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .card > .release-card-actions > :is(button,a){min-width:0;white-space:normal;justify-content:center;text-align:center;padding-inline:.3rem}
+}
 </style>
   <style>.release-sighting{margin:.3rem 0;color:#4c3619;font-weight:650}.release-sighting a{color:inherit;text-decoration:underline;text-underline-offset:.15em}</style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
@@ -975,16 +979,10 @@ function lookupPublishedArticles(){
 function relatedArticleLink(item){
   const path=publishedArticlePaths.has(item.article)?item.article:articleBySet.get(window.ppBlogSetNumbers?.normalize(item.number));
   if(!path)return null;
-  const link=el("a","Read on the blog","guide related-release-blog");
+  const link=el("a","Read the blog","guide related-release-blog");
   link.href=path;
-  link.setAttribute("aria-label","Read the blog post about "+item.title);
+  link.setAttribute("aria-label","Read the blog about "+item.title);
   return link;
-}
-function releaseBlogFooter(article){
-  if(!article)return null;
-  const footer=el("div",null,"release-blog-footer");
-  footer.append(article);
-  return footer;
 }
 // Dec. 18 retail sightings apply only to these verified exact set numbers.
 // A shop sighting never substitutes for LEGO’s U.S. release date.
@@ -1041,9 +1039,12 @@ function card(item,{flat=false}={}) {
   const article=relatedArticleLink(item);
   const badges=stockBadges(item);if(badges)text.append(badges);
   const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
-  if(save||calendar){const actions=el("div",null,"release-card-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);text.append(actions);}
+  const blogAction=article&&![...text.querySelectorAll("a.guide,.release-sighting a")].some(link=>link.href===article.href)?article:null;
+  const actions=el("div",null,"release-card-actions");
+  for(const action of [save,calendar,blogAction])if(action)actions.append(action);
+  if(!blogAction&&actions.childElementCount)text.append(actions);
   const arrow=el("span","›","arrow");arrow.setAttribute("aria-hidden","true");box.append(text,arrow);
-  if(article&&![...text.querySelectorAll("a.guide,.release-sighting a")].some(link=>link.href===article.href))box.append(releaseBlogFooter(article));
+  if(blogAction)box.append(actions);
   return box;
 }
 function featureCard(item){
@@ -1057,8 +1058,10 @@ function featureCard(item){
   const sighting=kohlsDec18Sighting(item);if(sighting)box.append(sighting);
   const article=relatedArticleLink(item);
   const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
-  if(save||calendar){const actions=el("div",null,"feature-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);box.append(actions);}
-  if(article&&article.href!==sighting?.querySelector("a")?.href)box.append(releaseBlogFooter(article));
+  const blogAction=article&&article.href!==sighting?.querySelector("a")?.href?article:null;
+  const actions=el("div",null,"feature-actions");
+  for(const action of [save,calendar,blogAction])if(action)actions.append(action);
+  if(actions.childElementCount)box.append(actions);
   return box;
 }
 function renderFeatures(){
