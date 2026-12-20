@@ -91,7 +91,7 @@
   function quickBar(header) {
     const nav=header.querySelector('.pp-quick-nav')||el('nav','pp-quick-nav');
     nav.setAttribute('aria-label','Quick links');
-    buildLinks(nav, header.querySelector('[data-pp-new-items]') ? [...quick,['/new-items/','New Items']] : quick,false);
+    buildLinks(nav, header.querySelector('[data-pp-new-items]') || header.hasAttribute('data-pp-nav-new-items') ? [...quick,['/new-items/','New Items']] : quick,false);
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
@@ -122,7 +122,9 @@
   const marker=document.querySelector('[data-pp-nav-mount]');
   if(!marker)return;
   root.dataset.ppPublicNavigation='standalone';addStyles();
+  const showNewItems=marker.hasAttribute('data-pp-nav-new-items');
   const bar=el('header','ppn-standalone'),inner=el('div','ppn-inner');
+  if(showNewItems)bar.setAttribute('data-pp-nav-new-items','');
   const brand=link(['/','']);brand.className='ppn-brand';brand.setAttribute('aria-label','Piece Pavilion home');
   const logo=el('img');logo.src='/logo-white.png';logo.alt='';logo.width=42;logo.height=42;
   brand.append(logo,el('span','','Piece\u200bPavilion'));
@@ -133,6 +135,11 @@
   visitShop.className='ppn-shop-now';visitShop.target='_blank';visitShop.rel='noopener noreferrer';
   const cartAction=action('/cart/','View cart','cart','ppn-action ppn-cart');
   attachCartBadge(cartAction);
+  if(showNewItems){
+    const newest=link(['/new-items/','New Items']);
+    newest.className='ppn-new-items';
+    actions.append(newest);
+  }
   actions.append(cartAction,visitShop,action('/employees/','Staff','lock','ppn-action'),burger);
   inner.append(brand,nav,actions);bar.append(inner);quickBar(bar);
   const drawer=el('dialog','ppn-drawer');drawer.id='ppn-drawer';drawer.setAttribute('aria-labelledby','ppn-drawer-label');
