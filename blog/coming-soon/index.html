@@ -101,9 +101,12 @@
 .wish-group h3{color:#63222b;font-size:.9rem;margin:0}
 .wish .wish-total{padding:8px 10px;background:#f8f1e9;border-radius:8px;color:#362a23;font-weight:750}
 .card .release-calendar{margin:5px 0 0 5px}.feature-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
-/* Separate the blog link from the next action and make it easier to tap. */
-.card .related-release-blog,.feature-banner .related-release-blog{display:table;max-width:100%;padding:.6rem .85rem;margin:.65rem 0 1rem;line-height:1.35;min-height:44px;border-radius:.55rem;text-underline-offset:.18em}
-.feature-banner .related-release-blog{margin-inline:auto}
+/* Put the blog link on its own bottom-right row, after card actions. */
+.card .release-card-actions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:.35rem 0 0}
+.card .release-card-actions :is(.wish-add,.release-calendar){margin:0}
+.release-blog-footer{display:flex;justify-content:flex-end;grid-column:1/-1;align-self:stretch;width:100%;margin-top:.15rem;padding-top:.2rem}
+.release-blog-footer .related-release-blog{display:inline-flex;align-items:center;max-width:100%;min-height:44px;padding:.5rem .72rem;line-height:1.3;text-align:right;border-radius:.55rem;text-underline-offset:.18em}
+.feature-banner .release-blog-footer{margin-top:.3rem}
 </style>
   <style>.release-sighting{margin:.3rem 0;color:#4c3619;font-weight:650}.release-sighting a{color:inherit;text-decoration:underline;text-underline-offset:.15em}</style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
@@ -977,6 +980,12 @@ function relatedArticleLink(item){
   link.setAttribute("aria-label","Read the blog post about "+item.title);
   return link;
 }
+function releaseBlogFooter(article){
+  if(!article)return null;
+  const footer=el("div",null,"release-blog-footer");
+  footer.append(article);
+  return footer;
+}
 // Dec. 18 retail sightings apply only to these verified exact set numbers.
 // A shop sighting never substitutes for LEGO’s U.S. release date.
 const kohlsDec18Sets=new Set(["11094","11515","11518","21604","31397","34102","42246","43308","43309","43313","43314","60517","60518","60519","60520","60521","60532","67022","67023","71054","71881","72055","72056","72057","75476","76481","76482"]);
@@ -1030,11 +1039,12 @@ function card(item,{flat=false}={}) {
   if(item.early) text.append(el("span","Insiders: "+showDate(item.early),"early"));
   const sighting=kohlsDec18Sighting(item);if(sighting)text.append(sighting);
   const article=relatedArticleLink(item);
-  if(article&&![...text.querySelectorAll("a.guide,.release-sighting a")].some(link=>link.href===article.href))text.append(article);
   const badges=stockBadges(item);if(badges)text.append(badges);
-  const save=addWishButton(releaseWishRow(item));if(save)text.append(save);
-  const calendar=addCalendarButton(item);if(calendar)text.append(calendar);
-  const arrow=el("span","›","arrow");arrow.setAttribute("aria-hidden","true");box.append(text,arrow);return box;
+  const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
+  if(save||calendar){const actions=el("div",null,"release-card-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);text.append(actions);}
+  const arrow=el("span","›","arrow");arrow.setAttribute("aria-hidden","true");box.append(text,arrow);
+  if(article&&![...text.querySelectorAll("a.guide,.release-sighting a")].some(link=>link.href===article.href))box.append(releaseBlogFooter(article));
+  return box;
 }
 function featureCard(item){
   const box=el("article",null,"feature-banner");
@@ -1046,9 +1056,9 @@ function featureCard(item){
   if(isReleased(item))box.append(el("strong","Already Released","release-status"));
   const sighting=kohlsDec18Sighting(item);if(sighting)box.append(sighting);
   const article=relatedArticleLink(item);
-  if(article&&article.href!==sighting?.querySelector("a")?.href)box.append(article);
   const save=addWishButton(releaseWishRow(item)), calendar=addCalendarButton(item);
   if(save||calendar){const actions=el("div",null,"feature-actions");if(save)actions.append(save);if(calendar)actions.append(calendar);box.append(actions);}
+  if(article&&article.href!==sighting?.querySelector("a")?.href)box.append(releaseBlogFooter(article));
   return box;
 }
 function renderFeatures(){
