@@ -21,8 +21,8 @@
     @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse .nav-release-new { animation:none; } }
     .site-header .header-new-items { display:none; }
     @media (min-width:1161px) {
-      .site-header .header-new-items { display:inline-flex; align-items:center; min-height:44px; padding:0 7px; border-radius:8px; white-space:nowrap; color:#234e83; font-size:.83rem; font-weight:850; }
-      .site-header .header-new-items:hover { background:#edf3f9; }
+      .site-header .header-new-items { display:inline-flex; align-items:center; min-height:44px; padding:0 7px; border-radius:8px; white-space:nowrap; color:inherit; font-size:clamp(.8rem,1vw,.93rem); font-weight:800; text-decoration:none; }
+      .site-header .header-new-items:hover { color:var(--red); }
     }
     @media (max-width:1160px) {
       #site-header .pp-quick-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
