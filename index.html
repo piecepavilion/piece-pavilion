@@ -29,10 +29,12 @@
     /* Highlight the lettering only, without tinting or resizing the links. */
     html[data-pp-new-items-fresh] :is(#site-header,#sidebar) a[href="/new-items/"] {--pp-highlight:#1555a2;color:var(--pp-highlight)}
     html[data-pp-clearance-fresh] :is(#site-header,#sidebar) a[href="/clearance/"] {--pp-highlight:#b0152a;color:var(--pp-highlight)}
+    html[data-pp-public-highlight-test] #nav-blog .nav-blog-new,
     #nav-blog:is(.is-fresh,.is-fresh-bl) .nav-blog-new {--pp-highlight:#b0152a;color:var(--pp-highlight);animation:none}
     @media(prefers-reduced-motion:no-preference){
       html[data-pp-new-items-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/new-items/"],
       html[data-pp-clearance-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/clearance/"],
+      html[data-pp-public-highlight-test]:not([data-pp-highlight-paused]) #nav-blog .nav-blog-new,
       html:not([data-pp-highlight-paused]) #nav-blog:is(.is-fresh,.is-fresh-bl) .nav-blog-new {
         animation:ppMenuWordPulse 2.4s ease-in-out infinite;
       }
