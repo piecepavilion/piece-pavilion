@@ -296,20 +296,17 @@
   }
 
   const endingSoonWindow = 24 * 60 * 60 * 1000;
-  function syncEndingBadge(entry, now, pulsed) {
-    if (!entry.badge) return;
-    const remaining = entry.end - now;
-    const soon = remaining > 0 && remaining < endingSoonWindow;
-    if (entry.soon === soon) return;
-    entry.soon = soon;
-    entry.soonLabel.hidden = !soon;
-    entry.badge.classList.toggle("ppcl-discount-soon", soon);
-    const key = entry.article.dataset.dealId + ":" + entry.end;
-    const pulse = soon && !pulsed.has(key);
-    if (pulse) pulsed.add(key);
-    entry.badge.classList.toggle("ppcl-discount-pulse", pulse);
-    if (entry.cardLabel) entry.portion.setAttribute("aria-label",
-      entry.cardLabel + (soon ? ". Ends soon." : ""));
+  function endsWithinDay(end, now) {
+    const remaining = end - now;
+    return remaining > 0 && remaining < endingSoonWindow;
+  }
+
+  function isVisibleDeal(item, now, api) {
+    return Boolean(item.bricklinkUrl) && now < item.end && api.phase(item, now) === "active";
+  }
+
+  function syncEndingBadge(entry, now) {
+    entry.badge?.classList.toggle("ppcl-discount-pulse", endsWithinDay(entry.end, now));
   }
 
   function card(deal, phase, addAllowed) {
@@ -341,12 +338,7 @@
       plate.append(img);
     }
     media.append(plate);
-    const soonLabel = badge ? el("span", "ppcl-soon-label", "Ends soon") : null;
-    if (badge) {
-      soonLabel.hidden = true;
-      badge.append(soonLabel);
-      media.append(badge);
-    }
+    if (badge) media.append(badge);
     const body = el("div", "ppcl-card-body");
     const meta = el("p", "ppcl-metadata", names.get(deal.category) + (deal.no ? "  ·  #" + deal.no : ""));
     const title = el("h3", "ppcl-name", deal.name);
@@ -364,7 +356,7 @@
     article.append(portion);
     const syncCart = action && attachCartButton(article, deal, addAllowed);
     if (syncCart) hint.remove();
-    return { article, ticker, end: deal.end, syncCart, badge, soonLabel, portion, cardLabel, soon: false };
+    return { article, ticker, end: deal.end, syncCart, badge };
   }
 
   async function mount(root, api) {
@@ -419,7 +411,14 @@
     options.append(priceLabel, sortLabel);
     toolbarControls.append(filters, options);
     const topline = el("p", "ppcl-terms", "Checkout is on BrickLink. Check the listing for its current price and availability.");
-    toolbar.append(toolbarControls, topline);
+    const motionToggle = el("button", "ppcl-discount-motion", "Pause discount animation");
+    motionToggle.type = "button";
+    motionToggle.hidden = true;
+    motionToggle.addEventListener("click", () => {
+      const paused = root.classList.toggle("ppcl-discount-motion-paused");
+      motionToggle.textContent = paused ? "Resume discount animation" : "Pause discount animation";
+    });
+    toolbar.append(toolbarControls, topline, motionToggle);
     const catalog = el("section", "ppcl-catalog");
     const heading = el("h2", "ppcl-grid-title", "All deals");
     const summary = el("p", "ppcl-summary", "Loading clearance deals…");
@@ -432,7 +431,6 @@
 
     let selected = "all", data = [], error = false, disposed = false, fetching = false;
     let batch = 0, lastView = null, nodes = [], phaseMap = new Map();
-    const pulsed = new Set();
     const spotlight = document.getElementById("ppcl-spotlight");
     const track = document.getElementById("ppcl-spotlight-track");
     const motionButton = document.getElementById("ppcl-spotlight-motion");
@@ -445,11 +443,9 @@
       const visible = [];
       phaseMap = new Map();
       for (const item of data) {
-        const phase = api.phase(item, now);
-        if (phase !== "active" && phase !== "over") continue;
-        if (phase === "active" && !item.bricklinkUrl) continue;
+        if (!isVisibleDeal(item, now, api)) continue;
         visible.push(item);
-        phaseMap.set(item.id, phase);
+        phaseMap.set(item.id, "active");
       }
       const activeCount = visible.reduce((n, item) => n + Number(phaseMap.get(item.id) === "active"), 0);
       const maxPrice = price.value === "" ? Infinity : Number(price.value);
@@ -470,8 +466,8 @@
       }
       const active = eligible.filter(item => phaseMap.get(item.id) === "active");
       // normalize() already orders by expiry; only the default view mixes it.
-      const featured = (order.value === "ending-soon" ? active : mixEndTimes(active))
-        .concat(eligible.filter(item => phaseMap.get(item.id) === "over"));
+      const featured = order.value === "ending-soon" ? active : mixEndTimes(active);
+      motionToggle.hidden = !featured.some(deal => endsWithinDay(deal.end, now));
       const view = JSON.stringify([batch, selected, order.value, price.value, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
       if (view !== lastView) {
         lastView = view;
@@ -490,7 +486,7 @@
           button.setAttribute("aria-pressed", String(key === selected));
         }
         if (featured.length) {
-          nodes = featured.map(item => card(item, phaseMap.get(item.id), () => !disposed && api.phase(item, clock()) === "active"));
+          nodes = featured.map(item => card(item, phaseMap.get(item.id), () => !disposed && isVisibleDeal(item, clock(), api)));
           grid.replaceChildren(...nodes.map(item => item.article));
         } else if (fetching) {
           nodes = [];
@@ -519,7 +515,7 @@
         }
       }
       for (const entry of nodes) {
-        syncEndingBadge(entry, now, pulsed);
+        syncEndingBadge(entry, now);
         if (!entry.ticker) continue;
         const value = clockText(entry.end - now);
         if (entry.ticker.textContent !== value) entry.ticker.textContent = value;
