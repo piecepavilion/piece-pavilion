@@ -295,16 +295,34 @@
     return syncCart;
   }
 
+  const endingSoonWindow = 24 * 60 * 60 * 1000;
+  function syncEndingBadge(entry, now, pulsed) {
+    if (!entry.badge) return;
+    const remaining = entry.end - now;
+    const soon = remaining > 0 && remaining < endingSoonWindow;
+    if (entry.soon === soon) return;
+    entry.soon = soon;
+    entry.soonLabel.hidden = !soon;
+    entry.badge.classList.toggle("ppcl-discount-soon", soon);
+    const key = entry.article.dataset.dealId + ":" + entry.end;
+    const pulse = soon && !pulsed.has(key);
+    if (pulse) pulsed.add(key);
+    entry.badge.classList.toggle("ppcl-discount-pulse", pulse);
+    if (entry.cardLabel) entry.portion.setAttribute("aria-label",
+      entry.cardLabel + (soon ? ". Ends soon." : ""));
+  }
+
   function card(deal, phase, addAllowed) {
     const article = el("article", "ppcl-card" + (phase === "over" ? " ppcl-ended" : ""));
     article.dataset.dealId = deal.id;
     const action = phase === "active" && deal.bricklinkUrl;
     const portion = el(action ? "a" : "div", "ppcl-card-inner");
+    const cardLabel = action ? deal.name + ", " + money(deal.saleCents) + " on BrickLink (opens in a new tab)" : "";
     if (action) {
       portion.href = deal.bricklinkUrl;
       portion.target = "_blank";
       portion.rel = "noopener noreferrer";
-      portion.setAttribute("aria-label", deal.name + ", " + money(deal.saleCents) + " on BrickLink (opens in a new tab)");
+      portion.setAttribute("aria-label", cardLabel);
     }
     const { bar, ticker } = timer(deal, phase);
     const media = el("div", "ppcl-media");
@@ -323,7 +341,12 @@
       plate.append(img);
     }
     media.append(plate);
-    if (badge) media.append(badge);
+    const soonLabel = badge ? el("span", "ppcl-soon-label", "Ends soon") : null;
+    if (badge) {
+      soonLabel.hidden = true;
+      badge.append(soonLabel);
+      media.append(badge);
+    }
     const body = el("div", "ppcl-card-body");
     const meta = el("p", "ppcl-metadata", names.get(deal.category) + (deal.no ? "  ·  #" + deal.no : ""));
     const title = el("h3", "ppcl-name", deal.name);
@@ -341,7 +364,7 @@
     article.append(portion);
     const syncCart = action && attachCartButton(article, deal, addAllowed);
     if (syncCart) hint.remove();
-    return { article, ticker, end: deal.end, syncCart };
+    return { article, ticker, end: deal.end, syncCart, badge, soonLabel, portion, cardLabel, soon: false };
   }
 
   async function mount(root, api) {
@@ -409,6 +432,7 @@
 
     let selected = "all", data = [], error = false, disposed = false, fetching = false;
     let batch = 0, lastView = null, nodes = [], phaseMap = new Map();
+    const pulsed = new Set();
     const spotlight = document.getElementById("ppcl-spotlight");
     const track = document.getElementById("ppcl-spotlight-track");
     const motionButton = document.getElementById("ppcl-spotlight-motion");
@@ -495,6 +519,7 @@
         }
       }
       for (const entry of nodes) {
+        syncEndingBadge(entry, now, pulsed);
         if (!entry.ticker) continue;
         const value = clockText(entry.end - now);
         if (entry.ticker.textContent !== value) entry.ticker.textContent = value;
