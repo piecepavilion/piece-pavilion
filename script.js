@@ -838,6 +838,46 @@ const cartRoot = document.getElementById('cart-root');
 if (cartRoot && window.ppCartItems) {
   const cart = window.ppCartItems;
   const money = (n) => '$' + n.toFixed(2);
+  const escapeText = value => esc(String(value??''));
+  const recentListingsMaxAge = 2*60*60*1000;
+  let recentListings=null, recentRequest=null;
+  function recentSnapshot() {
+    if(recentRequest) return recentRequest;
+    recentRequest=fetch('/new-items/latest.json',{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout?.(8000)})
+      .then(response=>{if(!response.ok)throw Error('Unavailable');return response.json();})
+      .then(payload=>{
+        const observed=Date.parse(payload.observedAt), now=Date.now();
+        if(payload.version!==1 || !Array.isArray(payload.rows) || payload.rows.length>30 ||
+          !Number.isFinite(observed) || observed>now || now-observed>=recentListingsMaxAge) throw Error('Stale snapshot');
+        const rows=new Map();
+        for(const item of payload.rows) {
+          const lot=String(item?.lot??'');
+          if(!/^\d{4,15}$/.test(lot)) continue;
+          rows.set(lot,rows.has(lot)?null:item);
+        }
+        recentListings={rows,expires:observed+recentListingsMaxAge};
+      })
+      .catch(()=>{recentListings=null;})
+      .finally(()=>{recentRequest=null;});
+    return recentRequest;
+  }
+  function stockFor(item) {
+    const primary=cart.details(item);
+    if(primary.stockState!=='absent' || !recentListings || Date.now()>=recentListings.expires) return primary;
+    const row=recentListings.rows.get(String(item.lot));
+    if(!row || typeof row.no!=='string' || row.no!==String(item.no) ||
+        !Number.isSafeInteger(row.qty) || row.qty<0 || !Number.isSafeInteger(row.cents) || row.cents<=0 ||
+        typeof row.color!=='string' || !['New','Used'].includes(row.cond) ||
+        row.color!==item.color || row.cond!==item.cond ||
+        row.cents!==Math.round(Number(item.price)*100)) return primary;
+    return {color:row.color,cond:row.cond,stockLimit:row.qty,stockState:'recent'};
+  }
+
+  const status = document.getElementById('cart-action-status');
+  const announce = message => { if(status)status.textContent=message; };
+  function sameRow(item, node) {
+    return node && String(item.lot)===node.dataset.cartLot && String(item.no)===node.dataset.cartNo;
+  }
 
   const reserveMailto = (items) => {
     const lines = items.map((i) =>
@@ -848,36 +888,42 @@ if (cartRoot && window.ppCartItems) {
       '&body=' + encodeURIComponent(body);
   };
 
-  const render = () => {
+  const render = (preferred=null) => {
+    const focused=document.activeElement;
+    const row=focused?.closest?.('[data-cart-lot]');
+    const action=focused?.dataset?.cartAction;
     const items = cart.read();
     if (!items.length) {
       cartRoot.innerHTML =
         '<div class="cart-empty"><div class="big">🧱</div>' +
         '<p>Your cart is empty &mdash; let’s fix that.</p><br>' +
         '<a class="btn-primary" href="/#featured">Browse the Store &rarr;</a></div>';
+      if(preferred || row)cartRoot.querySelector('.cart-empty a')?.focus({preventScroll:true});
       return;
     }
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
     const rows = items.map((i, idx) => {
-      const {color,cond,stockLimit,stockState} = cart.details(i);
+      const {color,cond,stockLimit,stockState} = stockFor(i);
       const stockText = stockState==='checking' ? 'Checking the inventory snapshot…'
-        : stockState==='absent' ? 'Not in our latest inventory snapshot'
-        : stockLimit===null ? 'Couldn’t verify stock. Check BrickLink.'
+        : stockState==='absent' || stockLimit===null ? 'Stock couldn’t be verified. Check BrickLink before adding more.'
         : stockLimit===0 ? 'Not available in our inventory snapshot'
         : i.qty>stockLimit ? 'Only '+stockLimit+' shown in stock. Lower the quantity.'
-        : stockLimit+' shown in stock';
-      return '<div class="cart-row">' +
-        '<img src="' + esc(i.img) + '" alt="" loading="lazy" />' +
-        '<div class="cart-row-info"><h4>' + esc(i.name) + '</h4>' +
-        '<span class="cart-row-id">' + esc([i.no,color,cond].filter(Boolean).join(' · ')) + '</span>' +
-        '<small class="cart-row-id" style="display:block">' + esc(stockText) + '</small>' +
-        '<button class="cart-save-wish" type="button" data-wish-save="' + idx + '">Save to wishlist</button></div>' +
-        '<span class="cart-qty"><button data-q="-1" data-i="' + idx + '" aria-label="Less">&minus;</button>' +
-        i.qty +
-        '<button data-q="1" data-i="' + idx + '" aria-label="More"' + (stockLimit===null||i.qty>=stockLimit?' disabled':'') + '>+</button></span>' +
+        : stockLimit+' shown in '+(stockState==='recent'?'the New Items snapshot':'stock');
+      return '<div class="cart-row" data-cart-lot="' + escapeText(i.lot) +
+        '" data-cart-no="' + escapeText(i.no) + '">' +
+        '<img src="' + escapeText(i.img) + '" alt="" loading="lazy" />' +
+        '<div class="cart-row-info"><h4>' + escapeText(i.name||i.no) + '</h4>' +
+        '<span class="cart-row-id">' + escapeText([i.no,color,cond].filter(Boolean).join(' · ')) + '</span>' +
+        '<small class="cart-row-id" id="cart-stock-' + idx + '" style="display:block">' + escapeText(stockText) + '</small>' +
+        '<button class="cart-save-wish" type="button" data-cart-action="wish">Save to wishlist</button></div>' +
+        '<span class="cart-qty" role="group" aria-label="Quantity for ' + escapeText(i.name||i.no) + '">' +
+        '<button type="button" data-cart-action="less" aria-label="' + (i.qty===1?'Remove last one':'Decrease quantity') + '">&minus;</button>' +
+        '<span data-cart-quantity data-cart-action="quantity" tabindex="-1" aria-label="Quantity: ' + i.qty + '">' + i.qty + '</span>' +
+        '<button type="button" data-cart-action="more" aria-label="Increase quantity" aria-describedby="cart-stock-' + idx + '"' +
+        (stockLimit===null||i.qty>=stockLimit?' disabled':'') + '>+</button></span>' +
         '<span class="cart-row-price">' + money(i.price * i.qty) + '</span>' +
         '<a class="cart-bl-link" href="' + STORE_URL + '?itemID=' + encodeURIComponent(i.lot) + '" target="_blank" rel="noopener">Open on BrickLink ↗</a>' +
-        '<button class="cart-remove" data-rm="' + idx + '" aria-label="Remove">&times;</button>' +
+        '<button type="button" class="cart-remove" data-cart-action="remove" aria-label="Remove ' + escapeText(i.name||i.no) + '" title="Remove item">&times;</button>' +
       '</div>';
     }).join('');
 
@@ -893,33 +939,58 @@ if (cartRoot && window.ppCartItems) {
         '<p>Send us this cart and we’ll reserve every item with your name on it — free, no deposit. <strong>We hold reserved items for up to 2 weeks</strong>; after that they go back on the shelf. Check out any time within your hold. (<a href="/blog/how-to-reserve-lego/" style="color:var(--red);font-weight:700;">How reserving works</a>)</p>' +
         '<a class="btn-secondary" id="reserve-cart" href="' + reserveMailto(items) + '">Reserve This Cart →</a>' +
       '</div>' +
-      '<button class="cart-clear" id="cart-clear">Empty cart</button>';
+      '<button type="button" class="cart-clear" id="cart-clear">Empty cart</button>';
+    if(preferred || row) {
+      const anchor = preferred || {row,action};
+      const matching = Array.from(cartRoot.querySelectorAll('[data-cart-lot]')).find(next=>
+        next.dataset.cartLot===anchor.row?.dataset.cartLot && next.dataset.cartNo===anchor.row?.dataset.cartNo);
+      const buttons = matching ? Array.from(matching.querySelectorAll('button[data-cart-action]')) : [];
+      const same = buttons.find(button=>button.dataset.cartAction===anchor.action&&!button.disabled);
+      const quantity=(anchor.action==='more'||anchor.action==='quantity') && matching?.querySelector('[data-cart-quantity]');
+      (same||quantity||buttons.find(button=>button.dataset.cartAction==='less')||
+        cartRoot.querySelector('[data-cart-action="less"]'))?.focus({preventScroll:true});
+    }
   };
 
   cartRoot.addEventListener('click', (e) => {
-    const rm = e.target.closest('[data-rm]');
-    const q = e.target.closest('[data-q]');
-    const wish = e.target.closest('[data-wish-save]');
-    const items = cart.read();
-    if (wish) {
-      const item = items[Number(wish.dataset.wishSave)];
-      if (item) window.dispatchEvent(new CustomEvent('pp:cart-wish-save', {detail: item}));
+    const button=e.target.closest('button[data-cart-action]');
+    const items=cart.read();
+    if(button) {
+      if(button.disabled) return;
+      const row=button.closest('[data-cart-lot]');
+      const action=button.dataset.cartAction;
+      const idx=items.findIndex(item=>sameRow(item,row));
+      if(idx<0) {render({row,action});return;}
+      const item=items[idx], name=item.name||item.no;
+      if(action==='wish') {
+        window.dispatchEvent(new CustomEvent('pp:cart-wish-save', {detail:item}));
+        return;
+      }
+      let message;
+      if(action==='remove' || (action==='less' && item.qty===1)) {
+        items.splice(idx,1);
+        message=name+' removed from your cart.';
+      } else if(action==='less') {
+        item.qty-=1;
+        message=name+': quantity '+item.qty+'.';
+      } else if(action==='more') {
+        const limit=stockFor(item).stockLimit;
+        if(limit===null || item.qty>=limit) {
+          render({row,action});
+          announce(limit===null?'Couldn’t verify stock. Open this item on BrickLink to check.':'No more shown in stock.');
+          return;
+        }
+        item.qty+=1;
+        message=name+': quantity '+item.qty+'.';
+      } else return;
+      try {cart.write(items);render({row,action});announce(message);}
+      catch (_) {announce('Couldn’t save the change. Try again.');}
       return;
     }
-    if (rm) {
-      items.splice(parseInt(rm.dataset.rm, 10), 1);
-      cart.write(items); render(); return;
-    }
-    if (q) {
-      const it = items[parseInt(q.dataset.i, 10)];
-      if(!it)return;
-      const step=Number(q.dataset.q), limit=cart.details(it).stockLimit;
-      if(step!==-1 && (step!==1 || limit===null || it.qty>=limit))return;
-      it.qty = Math.max(1, it.qty + step);
-      cart.write(items); render(); return;
-    }
     if (e.target.closest('#cart-clear')) {
-      cart.write([]); render(); return;
+      try {cart.write([]);render({});announce('Cart emptied.');}
+      catch (_) {announce('Couldn’t empty the cart. Try again.');}
+      return;
     }
     const bl = e.target.closest('.cart-bl-link');
     if (bl) {
@@ -933,7 +1004,10 @@ if (cartRoot && window.ppCartItems) {
   });
 
   function refreshCartStock(force=false) {
-    if(cart.read().length)cart.loadSnapshot(force).then(render);
+    if(cart.read().length) {
+      cart.loadSnapshot(force).then(()=>render());
+      recentSnapshot().then(()=>render());
+    }
     render();
   }
   refreshCartStock();
