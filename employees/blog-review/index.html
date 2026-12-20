@@ -517,18 +517,23 @@
           move.className = 'btn btn-primary';
           move.textContent = item.draftId ? 'Open Draft' : 'Put in Drafts';
           move.setAttribute('aria-label', move.textContent + ': ' + item.mainIdea);
-          move.addEventListener('click', async () => {
+          const blank = document.createElement('button');
+          blank.type = 'button';
+          blank.className = 'btn btn-ghost';
+          blank.textContent = 'Create Blank Draft';
+          blank.setAttribute('aria-label', 'Create blank draft: ' + item.mainIdea);
+          const saveToDrafts = async (manual = false) => {
             if (save.disabled || (state.editing && !confirm('Discard unsaved article edits?'))) return;
             const startingView = {tab: state.tab, request: listRequest, selected: state.selected, editing: state.editing};
-            move.disabled = true;
-            status.textContent = item.draftId ? 'Opening draft…' : 'Writing your article… This can take a minute or two.';
+            move.disabled = blank.disabled = true;
+            status.textContent = manual ? 'Opening a blank draft…' : item.draftId ? 'Opening draft…' : 'Writing your article… This can take a minute or two.';
             try {
-              const data = await api('POST', '/requests/' + keyFor(item) + '/draft');
+              const data = await api('POST', '/requests/' + keyFor(item) + (manual ? '/blank-draft' : '/draft'));
               if (!data?.draftId || !data.request || data.draft?.id !== data.draftId) throw Error('Draft not confirmed.');
               items.set(keyFor(data.request), data.request);
               occupied.drafts.add(data.draftId);
               renderRequests();
-              const savedStatus = data.needsArticle ? 'This draft still needs article text.' : 'Article saved in Drafts. Nothing was published.';
+              const savedStatus = data.needsArticle ? 'Blank draft saved. Use Edit to add your article.' : 'Article saved in Drafts. Nothing was published.';
               status.textContent = savedStatus;
               if (state.tab !== startingView.tab || listRequest !== startingView.request ||
                   state.selected !== startingView.selected || state.editing !== startingView.editing) return;
@@ -550,11 +555,15 @@
               renderPreview(data.draft);
               $('preview').scrollIntoView({block:'start'});
             } catch (e) {
-              move.disabled = false;
+              move.disabled = blank.disabled = false;
               status.textContent = e.message || 'Could not open the draft. Try again.';
             }
-          });
-          actions.append(move, edit, remove);
+          };
+          move.addEventListener('click', () => saveToDrafts());
+          blank.addEventListener('click', () => saveToDrafts(true));
+          actions.append(move);
+          if (!item.draftId && !item.heldDraftId) actions.append(blank);
+          actions.append(edit, remove);
           li.append(title);
           if (item.heldDraftId) {
             const scheduled = document.createElement('p');
