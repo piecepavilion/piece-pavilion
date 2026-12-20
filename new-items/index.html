@@ -1,32 +1,274 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>New Items | Piece Pavilion</title>
-<meta name="description" content="New arrivals from the Piece Pavilion shop. Coming soon.">
-<link rel="stylesheet" href="/public-navigation.css?v=20261219-cart-fixes" data-pp-nav-css>
-<link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a">
-<script defer src="/public-navigation.js?v=20261219-cart-fixes" data-pp-public-menu></script>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f8f5ef;color:#251e1b;font:1rem/1.5 system-ui,sans-serif}
-.new-items-shell{width:min(100% - 28px,720px);margin:clamp(24px,7vw,88px) auto}
-.new-items-card{background:#fff;border:1px solid #e3dacf;border-radius:20px;padding:clamp(25px,7vw,65px);text-align:center}
-.new-items-card h1{font-size:clamp(2.1rem,7vw,3.75rem);line-height:1.1;margin:.35em 0 .2em}
-.new-items-card p{margin:.6em 0 1.1em}
-.new-items-gold{display:block;width:clamp(145px,42vw,248px);height:auto;max-height:300px;object-fit:contain;margin:.9rem auto .35rem}
-.new-items-badge{display:inline-block;padding:.42rem .75rem;background:#fbe9dc;color:#753512;border-radius:1rem;font-size:.82rem;font-weight:800}
-.new-items-home{display:inline-flex;align-items:center;min-height:44px;color:#234e83;font-weight:750}
-</style>
-</head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New Items | Piece Pavilion</title>
+<meta name="description" content="The latest LEGO listings added to the Piece Pavilion BrickLink shop."><style>:root{--ink:#17332b;--muted:#526c61;--brand:#174f43;--page:#e9f1eb;--tile:#f9fcf9;--line:#cbdcd1;color:var(--ink);background:var(--page);font:16px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+.ni-nav{background:#f7fbf7;border-bottom:1px solid var(--line)}
+.ni-nav .ni-nav-inner{max-width:1420px;margin:auto;padding:.65rem clamp(.65rem,3vw,2rem);display:flex;align-items:center;gap:clamp(.35rem,2vw,1.4rem)}
+.ni-brand{display:inline-flex;gap:.48rem;align-items:center;color:var(--ink);font-weight:850;white-space:nowrap;text-decoration:none}
+.ni-brand img{width:42px;height:42px;object-fit:contain}
+.ni-nav-links{flex:1;display:flex;justify-content:space-evenly;gap:.4rem;flex-wrap:wrap}
+.ni-nav-links a,.ni-nav-cart{color:inherit;text-decoration:none;font-size:.87rem;font-weight:750;min-height:44px;display:inline-flex;align-items:center;padding:0 .38rem;border-radius:.55rem}
+.ni-nav-links a[aria-current=page]{background:#d7e9dd;color:#0c4938}
+.ni-nav-cart{flex:none;background:#edf6ed;padding:0 .7rem}
+.ni-wrap{width:min(100% - 26px,1360px);margin:0 auto;padding-bottom:2rem}
+.ni-preview-banner{margin:.7rem 0;padding:.55rem .8rem;border:1px solid #bad3c8;background:#f6faf7;border-radius:.6rem;font-size:.84rem}
+.ni-slider{margin:.7rem 0 1rem}
+.ni-rail-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:0 .1rem}
+.ni-rail-heading h2{margin:0;font-size:.9rem;color:var(--muted)}
+.ni-rail-heading button{border:0;background:none;color:var(--brand);padding:0 .35rem;min-height:36px;font-weight:750;cursor:pointer}
+.ni-rail{display:flex;overflow:auto;gap:10px;scrollbar-width:thin;padding:.1rem .1rem .45rem}
+.ni-lane{display:flex;gap:10px;flex:none}
+.ni-strip-card{width:132px;min-width:0;border:1px solid var(--line);border-radius:.8rem;background:var(--tile);color:var(--ink);text-decoration:none;padding:.34rem;display:grid;gap:.24rem;font-size:.73rem;font-weight:800}
+.ni-strip-card > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 .2rem}
+.ni-strip-image,.ni-photo{position:relative;background:#fff;border-radius:.68rem;display:grid;place-items:center;overflow:hidden}
+.ni-strip-image{height:73px}
+.ni-strip-image img,.ni-photo img{position:absolute;inset:0;width:100%;height:100%;padding:.44rem;object-fit:contain}
+.ni-price{z-index:1;align-self:start;justify-self:end;margin:.42rem;padding:.36rem .53rem;border-radius:.5rem;background:var(--brand);color:#fff;font-weight:850;font-size:.86rem}
+.ni-strip-image .ni-price{font-size:.7rem;margin:.24rem;padding:.2rem .27rem}
+.ni-image-fallback{grid-area:1/1;color:#809186;font-size:.78rem;font-weight:800}.ni-photo .ni-price,.ni-strip-image .ni-price{grid-area:1/1}
+.ni-hero{border:1px solid #bed3c3;background:linear-gradient(125deg,#f7fbf6,#dcebe1);border-radius:1rem;padding:clamp(16px,3vw,34px)}
+.ni-hero h1{margin:0;font-size:clamp(2rem,6vw,3.7rem);letter-spacing:-.045em;line-height:1.04}
+.ni-hero p{margin:.55rem 0 0;color:var(--muted)}
+.ni-toolbar{display:flex;gap:.7rem;align-items:end;justify-content:space-between;flex-wrap:wrap;margin:1rem 0 .7rem}
+.ni-toolbar-group{display:flex;gap:.55rem;flex-wrap:wrap}
+.ni-toolbar label{display:grid;gap:.25rem;font-size:.77rem;font-weight:800}
+.ni-toolbar select,.ni-add{font:inherit;min-height:44px;border:1px solid #adcdc0;border-radius:.65rem;background:#f9fcf9;color:var(--ink);padding:.45rem .68rem;cursor:pointer}
+.ni-status{color:var(--muted);font-size:.86rem}
+.ni-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:.76rem}
+.ni-card{background:var(--tile);border:1px solid var(--line);border-radius:.9rem;padding:.53rem;display:flex;flex-direction:column;min-width:0}
+.ni-card-main{display:block;text-decoration:none;color:inherit;flex:1}
+.ni-card-main:hover h3{text-decoration:underline;text-underline-offset:3px}
+.ni-photo{height:139px}
+.ni-detail{padding:.35rem .25rem .22rem}
+.ni-detail h3{font-size:.92rem;line-height:1.24;margin:.22rem 0 .35rem;overflow-wrap:anywhere}
+.ni-type,.ni-lot{margin:0;color:var(--muted);font-size:.71rem}
+.ni-card-actions{display:flex;justify-content:space-between;align-items:center;gap:.34rem;margin-top:.2rem}
+.ni-shop{display:inline-flex;align-items:center;min-height:44px;color:var(--brand);font-size:.74rem;font-weight:750}
+.ni-add{font-size:.78rem;font-weight:800;background:#e5f0e8;white-space:nowrap}
+.ni-result{font-size:.72rem;color:#345c4d}
+.ni-empty{grid-column:1/-1;text-align:center;padding:2rem;border:1px dashed #9fbaab;border-radius:.85rem}
+:focus-visible{outline:3px solid #2359a0;outline-offset:2px}
+@media(max-width:680px){.ni-nav .ni-nav-inner{display:grid;grid-template-columns:1fr auto}.ni-nav-links{grid-column:1/-1;grid-row:2;justify-content:space-between}.ni-nav-cart{grid-column:2;grid-row:1}.ni-nav-links a{padding:0 .24rem;font-size:.77rem}}
+@media(max-width:440px){.ni-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.ni-photo{height:110px}.ni-card-actions{gap:.27rem}.ni-shop{font-size:.7rem}.ni-add{padding-inline:.36rem}}
+/* Refined storefront: darker masthead, quiet surfaces, more consistent type. */
+:root{--ink:#172d26;--brand:#173f36;--page:#edf2ee;--tile:#fff;--line:#d4e0d7;--muted:#52665e}
+.ni-nav{background:#18382f;color:#f7fffa;border-color:#294c3f}
+.ni-nav-links a{font-weight:650}
+.ni-nav-links a[aria-current=page]{background:#d9f0e0;color:#18382f}
+.ni-nav-cart{background:#274d41;color:#f7fffa}
+.ni-preview-banner{background:transparent;border:0;padding:.2rem 0 .02rem;margin:.6rem 0 .4rem;color:#4b6257;font-size:.78rem}
+.ni-rail-heading h2{text-transform:uppercase;letter-spacing:.13em;font-size:.72rem;color:#3c574b}
+.ni-strip-card{box-shadow:0 1px 2px #18382f0b}
+.ni-hero{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:.75rem;padding:clamp(18px,3vw,36px);border:0;background:#18382f;color:#fff}
+.ni-hero h1{font-size:clamp(2rem,5vw,3.45rem);line-height:.98}
+.ni-hero p{color:#dae8de}
+.ni-hero-tag{font-size:.73rem;text-transform:uppercase;letter-spacing:.12em;color:#c9e1d3;font-weight:800}
+.ni-card{padding:.5rem;box-shadow:0 1px 3px #18382f0a;border-radius:.84rem}
+.ni-detail{padding:.45rem .3rem .22rem}
+.ni-photo{background:#f2f6f2}
+.ni-price{background:#143e32;color:white;border-radius:.45rem;font-size:.83rem;font-variant-numeric:tabular-nums}
+.ni-shop{font-weight:700}
+.ni-add{min-width:62px;border-color:#c8ddd0;background:#edf4ef}
+.ni-add:hover{background:#deeee4}
+.ni-card-actions{border-top:1px solid #ebf0ec;padding-top:.24rem;margin-top:.25rem}
+.ni-cart-icon{width:17px;height:17px;display:block}.ni-add{display:inline-flex;align-items:center;justify-content:center;gap:.32rem}
+@media(max-width:440px){.ni-add{min-width:42px}.ni-add .ni-cart-copy{display:none}.ni-shop{line-height:1.2}}
+
+/* A very light peach-sherbet wash; preserve the tested layout. */
+:root{--ink:#332622;--muted:#69544d;--brand:#6d3c31;--page:#fff5ee;--tile:#fffefd;--line:#f0dcd2}
+.ni-nav{background:#fffaf7;color:var(--ink);border-color:#f1dbce}
+.ni-nav-links a[aria-current=page]{background:#ffeadd;color:#653729}
+.ni-nav-cart{background:#ffefe5;color:#653729}
+.ni-preview-banner{color:var(--muted)}
+.ni-rail-heading h2{color:#745147}
+.ni-hero{background:#ffe6d8;color:#332622}
+.ni-hero p{color:#645048}
+.ni-hero-tag{color:#754839}
+.ni-photo{background:#fff4ee}
+.ni-price{background:#ffe2d2;color:#603426}
+.ni-card-actions{border-color:#f2e7e1}
+.ni-toolbar select,.ni-add{border-color:#efd4c7;background:#fffaf7}
+.ni-add{background:#ffefe5;color:#653729}
+.ni-add:hover{background:#ffdfcf}
+.ni-result{color:#745147}
+.ni-empty{border-color:#ddaa96}
+
+
+/* Match the storefront's existing evenly spaced header, with a peach tint. */
+body[data-pp-nav-theme="releases"]{--ppn-theme-paper:#fff7f1;--ppn-theme-tile:#fff0e7;--ppn-theme-selected:#ffe3d3}
+@media(max-width:480px){body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav a{font-size:.72rem;overflow-wrap:anywhere}}
+</style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261219-verified-stock"></script><script defer src="/public-navigation.js?v=20261220-new-items-3" data-pp-public-menu></script></head>
 <body data-pp-nav-theme="releases">
-<div data-pp-nav-mount></div>
-<main class="new-items-shell"><section class="new-items-card">
-<span class="new-items-badge">Coming Soon</span>
-<h1>New Items</h1>
-<p>See what’s just been added to the Piece Pavilion shop.</p>
-<img class="new-items-gold" src="/minifigure-scan/mr-gold-teaser.webp" alt="LEGO Mr. Gold minifigure" decoding="async">
-<a class="new-items-home" href="/">Back to Piece Pavilion</a>
-</section></main>
-</body>
-</html>
+<div data-pp-nav-mount data-pp-nav-new-items></div>
+<main class="ni-wrap">
+<p class="ni-preview-banner">Latest inventory check: <time id="ni-updated">December 20</time>. Check current price and availability on BrickLink.</p>
+<section class="ni-slider" aria-labelledby="ni-rail-title"><div class="ni-rail-heading"><h2 id="ni-rail-title">Fresh on the shelf</h2><button type="button" id="ni-motion">Pause strip</button></div><div class="ni-rail" id="ni-rail" tabindex="0" aria-label="New items preview strip"></div></section>
+<section class="ni-hero" id="new"><div><span class="ni-hero-tag">Piece Pavilion · Shop inventory</span><h1>New Items</h1><p>Fresh in the shop. Checkout is on BrickLink.</p></div><span class="ni-hero-tag">Latest listings</span></section>
+<section aria-label="Shop the latest items"><div class="ni-toolbar"><div class="ni-toolbar-group"><label>Category<select id="ni-category"><option value="any">All items</option><option value="PART">Parts</option><option value="MINIFIG">Minifigures</option><option value="SET">Sets</option><option value="GEAR">Gear</option><option value="OTHER">Other</option></select></label><label>Sort by<select id="ni-order"><option value="recent">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div><span id="ni-status" class="ni-status" role="status"></span></div><div id="ni-grid" class="ni-grid"></div></section>
+</main><script>const USD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+const CATS = {PART:"Parts",MINIFIG:"Minifigures",SET:"Sets",GEAR:"Gear",OTHER:"Other"};
+const lotPattern = /^\d{4,15}$/;
+const catalogPattern = /^[a-z0-9][a-z0-9._+-]{0,63}$/i;
+const trim = (s,max) => typeof s === "string" ? s.trim().slice(0,max) : "";
+const exact = lot => "https://store.bricklink.com/PiecePavilion?itemID="+encodeURIComponent(lot);
+const typeCode = {PART:"P",MINIFIG:"M",SET:"S",GEAR:"G"};
+const price = cents => USD.format(cents/100);
+function readItems(input, now=Date.now(), allowDatedSnapshot=false){
+  if(!Array.isArray(input)) return [];
+  const rows=new Map(), ambiguous=new Set();
+  for(const raw of input){
+    if(!raw || typeof raw!=="object")continue;
+    const lot=String(raw.lot), no=String(raw.no), name=trim(raw.name,160);
+    const cents=raw.cents, qty=raw.qty, added=Date.parse(raw.addedAt), verified=Date.parse(raw.verifiedUntil);
+    if(!lotPattern.test(lot)||!catalogPattern.test(no)||!name||!Number.isSafeInteger(cents)||cents<=0||
+       !Number.isSafeInteger(qty)||qty<=0||!Number.isFinite(added)||(added>now||(!allowDatedSnapshot&&!(verified>now))))continue;
+    const type=Object.hasOwn(typeCode,raw.type)?raw.type:"OTHER", color=trim(raw.color,50);
+    const kind=raw.cond==="U"||raw.cond==="Used"?"Used":raw.cond==="N"||raw.cond==="New"?"New":"";
+    const id=raw.color_id, safeColor=type==="PART"&&Number.isSafeInteger(Number(id))&&Number(id)>=0&&Number(id)<=9999?Number(id):0;
+    const img=type==="OTHER"?"":"https://img.bricklink.com/ItemImage/"+typeCode[type]+"N/"+safeColor+"/"+encodeURIComponent(no)+".png";
+    if(rows.has(lot)){ambiguous.add(lot);continue;}
+    rows.set(lot,{lot,no,name,qty,cents,added,verified,type,color,cond:kind,img,href:exact(lot)});
+  }
+  return [...rows.values()].filter(row=>!ambiguous.has(row.lot)).sort((a,b)=>b.added-a.added||Number(b.lot)-Number(a.lot)).slice(0,30);
+}
+function sortedItems(rows,selected,sort){
+  const out=rows.filter(row=>selected==="any"||row.type===selected);
+  if(sort==="low")out.sort((a,b)=>a.cents-b.cents||b.added-a.added);
+  if(sort==="high")out.sort((a,b)=>b.cents-a.cents||b.added-a.added);
+  return out;
+}
+const el=(tag,cls,copy)=>{
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  if(copy!=null)node.textContent=copy;
+  return node;
+};
+function link(label,row,cls){
+  const a=el("a",cls,label);
+  a.href=row.href;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  return a;
+}
+function photo(row,cls){
+  const wrap=el("div",cls), fallback=el("span","ni-image-fallback",row.no);
+  fallback.setAttribute("aria-hidden","true");
+  wrap.append(fallback);
+  if(row.img){
+    const img=el("img");
+    img.alt="";
+    img.loading="lazy";
+    img.decoding="async";
+    img.addEventListener("error",()=>img.hidden=true,{once:true});
+    img.src=row.img;
+    wrap.append(img);
+  }
+  wrap.append(el("span","ni-price",price(row.cents)));
+  return wrap;
+}
+function start(host,{rows,cart,clock=Date.now}){
+  const items=readItems(rows,clock(),true);
+  const rail=host.querySelector("#ni-rail"), grid=host.querySelector("#ni-grid");
+  const category=host.querySelector("#ni-category"), sort=host.querySelector("#ni-order");
+  const note=host.querySelector("#ni-status"), pause=host.querySelector("#ni-motion");
+  const add=row=>{
+    if(!cart)return "The site cart isn’t available. Open on BrickLink.";
+    if(cart.read().some(item=>String(item.lot)===row.lot))return "Already in your Piece Pavilion cart.";
+    return cart.add({lot:row.lot,no:row.no,name:row.name,price:row.cents/100,img:row.img,color:row.color,cond:row.cond})||"Added to your Piece Pavilion cart.";
+  };
+  const card=row=>{
+    const box=el("article","ni-card");
+    box.dataset.lot=row.lot;
+    const main=link(null,row,"ni-card-main");
+    main.setAttribute("aria-label",row.name+", "+price(row.cents)+" on BrickLink");
+    main.append(photo(row,"ni-photo"));
+    const details=el("div","ni-detail");
+    details.append(el("p","ni-type",[CATS[row.type], row.color, row.cond].filter(Boolean).join(" · ")),
+      el("h3",null,row.name),el("p","ni-lot",row.no));
+    main.append(details);
+    const foot=el("div","ni-card-actions");
+    const action=el("button","ni-add");
+    const space="http://www.w3.org/2000/svg", svg=document.createElementNS(space,"svg"), line=document.createElementNS(space,"path");
+    for(const [k,v] of Object.entries({class:"ni-cart-icon",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}))svg.setAttribute(k,v);
+    line.setAttribute("d","M1 2h4l3 13h12l3-9H6m4 14h.01m9 0h.01");
+    svg.append(line);
+    const copy=el("span","ni-cart-copy","Cart");
+    action.append(svg,copy);
+    action.type="button";
+    action.setAttribute("aria-label","Add one "+row.name+" to "+"your Piece Pavilion cart");
+    action.addEventListener("click",()=>{
+      let result;
+      try{result=add(row);}catch{result="Couldn’t save the cart. Open on BrickLink instead.";}
+      const msg=box.querySelector(".ni-result");
+      msg.textContent=result;
+      copy.textContent=/^(Added|Already)/.test(result)?"In cart":"Cart";
+    });
+    foot.append(link("Shop on BrickLink",row,"ni-shop"),action);
+    const status=el("span","ni-result");
+    status.setAttribute("role","status");
+    box.append(main,foot,status);
+    return box;
+  };
+  const draw=()=>{
+    const chosen=sortedItems(items,category.value,sort.value);
+    const list=chosen.map(card);
+    if(!list.length)list.push(el("p","ni-empty",items.length?"No items in this category.":"No verified new listings to show yet."));
+    grid.replaceChildren(...list);
+    note.textContent=chosen.length+" of "+items.length+" item"+(items.length===1?"":"s");
+  };
+  category.addEventListener("change",draw);
+  sort.addEventListener("change",draw);
+  draw();
+  const top=items.slice(0,12);
+  const lane=el("div","ni-lane");
+  const strip=top.map(row=>{
+    const a=link(null,row,"ni-strip-card");
+    a.append(photo(row,"ni-strip-image"),el("span",null,row.name));
+    return a;
+  });
+  lane.append(...strip);
+  const clone=lane.cloneNode(true);
+  clone.setAttribute("aria-hidden","true");
+  clone.inert=true;
+  rail.replaceChildren(lane,clone);
+  rail.closest(".ni-slider").hidden=!top.length;
+  const media=matchMedia("(prefers-reduced-motion: reduce)");
+  let stopped=false,last=0,x=0,frame=0;
+  function canMove(){return !stopped&&!media.matches&&!document.hidden&&!rail.matches(":hover")&&!rail.contains(document.activeElement)&&lane.scrollWidth>rail.clientWidth;}
+  function frameTick(t){
+    frame=0;
+    if(!canMove()){last=0;return;}
+    if(last)x=(x+Math.min(t-last,40)*.035)%(lane.offsetWidth+10);
+    last=t;rail.scrollLeft=x;frame=requestAnimationFrame(frameTick);
+  }
+  function resume(){if(!frame&&canMove()){last=0;x=rail.scrollLeft;frame=requestAnimationFrame(frameTick);}}
+  for(const type of ["pointerleave","focusout"])rail.addEventListener(type,()=>queueMicrotask(resume));
+  document.addEventListener("visibilitychange",resume); window.addEventListener("resize",resume);
+  media.addEventListener?.("change",resume);
+  pause.addEventListener("click",()=>{stopped=!stopped;pause.textContent=stopped?"Play strip":"Pause strip";if(!stopped)resume();});
+  resume();
+}
+
+async function loadNewItems(){
+  const status=document.getElementById("ni-status");
+  status.textContent="Loading the latest listings…";
+  try{
+    const response=await fetch("/new-items/latest.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error("Listings unavailable");
+    const data=await response.json();
+    const day=Date.parse(data.observedAt);
+    if(data.version!==1||!Array.isArray(data.rows)||!Number.isFinite(day)||day>Date.now())throw Error("Invalid listings");
+    const stamp=document.getElementById("ni-updated");
+    stamp.dateTime=data.observedAt;
+    stamp.textContent=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",timeZone:"America/New_York"}).format(day);
+    start(document,{rows:data.rows,cart:window.ppCartItems});
+  }catch{
+    status.textContent="New items couldn’t load. You can still browse the BrickLink shop.";
+    const shop=el("a","ni-shop","Shop on BrickLink");
+    shop.href="https://store.bricklink.com/PiecePavilion#/shop";
+    document.getElementById("ni-grid").append(shop);
+    document.querySelector(".ni-slider").hidden=true;
+  }
+}
+window.addEventListener("DOMContentLoaded",loadNewItems,{once:true});</script></body></html>
