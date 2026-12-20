@@ -1,0 +1,28 @@
+/* Match the homepage's spacing on Blog, Clearance, and New Releases. */
+@media (min-width:1161px) {
+  body.pp-compact-public-menu .site-header .header-inner,
+  body[data-pp-nav-theme] .ppn-standalone .ppn-inner {
+    max-width:1440px;
+    padding-inline:clamp(16px,1.5vw,24px);
+  }
+  body.pp-compact-public-menu .site-header .header-nav,
+  body[data-pp-nav-theme] .ppn-standalone .ppn-main {
+    flex:1 1 auto;
+    min-width:0;
+    max-width:none;
+    margin-inline:0;
+    justify-content:space-evenly;
+    gap:clamp(10px,1vw,16px);
+  }
+}
+@media (max-width:1160px) {
+  body.pp-compact-public-menu .site-header .pp-quick-nav,
+  body[data-pp-nav-theme] .ppn-standalone .pp-quick-nav {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:clamp(5px,1.5vw,10px);
+    max-width:760px;
+    padding-inline:12px;
+  }
+  body.pp-compact-public-menu .sidebar-links,
+  body[data-pp-nav-theme] .ppn-drawer ul { display:grid; gap:4px; }
+}
