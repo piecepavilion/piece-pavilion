@@ -239,7 +239,7 @@
   function attachCartButton(article, deal, addAllowed) {
     const url = new URL(deal.bricklinkUrl);
     const cart = window.ppCartItems;
-    if (!cart || url.origin !== "https://store.bricklink.com" ||
+    if (!cart?.toggle || url.origin !== "https://store.bricklink.com" ||
         url.pathname.toLowerCase() !== "/piecepavilion" ||
         url.searchParams.getAll("itemID").length !== 1 ||
         url.searchParams.get("itemID") !== deal.id || !/^\d{4,15}$/.test(deal.id) ||
@@ -247,8 +247,7 @@
         deal.saleCents <= 0 || deal.saleCents >= deal.regularCents) return;
     const add = el("button", "ppcl-cart-add");
     add.type = "button";
-    add.title = "Add one to your Piece Pavilion cart";
-    add.setAttribute("aria-label", "Add one " + deal.name + " to your Piece Pavilion cart");
+    add.setAttribute("aria-label", "One " + deal.name + " in your Piece Pavilion cart");
     const ns = "http://www.w3.org/2000/svg";
     const icon = document.createElementNS(ns,"svg");
     for (const [key,value] of Object.entries({viewBox:"0 0 24 24",width:"21",height:"21",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"})) icon.setAttribute(key,value);
@@ -260,22 +259,27 @@
     note.setAttribute("role","status");
     const view = el("a", "ppcl-view-cart", "View cart");
     view.href = "/cart/";
-    view.hidden = true;
+    const product = {lot:deal.id, no:deal.no, name:deal.name,
+      price:deal.saleCents / 100, img:deal.imageUrl || "/logo-white.png"};
+    function syncCart(items) {
+      const active = cart.selected(product, items);
+      add.setAttribute("aria-pressed", String(active));
+      add.title = active ? "Remove one from your cart" : "Add one to your cart";
+      line.setAttribute("d", active ? "m5 12 5 5L20 7" : "M1 2h4l3 13h12l3-9H6m4 14h.01m9 0h.01");
+      view.hidden = !active;
+    }
+    syncCart();
     add.addEventListener("click", () => {
-      if (!addAllowed()) {
+      if (!addAllowed() && !cart.selected(product)) {
         note.textContent = "Deal no longer active.";
         return;
       }
       try {
-        if (cart.read().some(row => String(row.lot) === deal.id)) {
-          note.textContent = "Already in your Piece Pavilion cart.";
-          view.hidden = false;
-          return;
-        }
-        const notice = cart.add({lot:deal.id, no:deal.no, name:deal.name,
-          price:deal.saleCents / 100, img:deal.imageUrl || "/logo-white.png"});
-        note.textContent = notice || "Added to your Piece Pavilion cart.";
-        view.hidden = Boolean(notice);
+        const result = cart.toggle(product);
+        note.textContent = result.notice || (result.selected
+          ? "Added one to your Piece Pavilion cart." : "Removed one from your Piece Pavilion cart.");
+        syncCart();
+        if (result.notice && cart.read().some(row => String(row.lot) === deal.id)) view.hidden = false;
       } catch (_) {
         note.textContent = "Couldn't save your cart. Shop on BrickLink instead.";
       }
@@ -288,7 +292,7 @@
     actions.append(shop,add,note,view);
     article.append(actions);
     article.classList.add("ppcl-has-cart");
-    return true;
+    return syncCart;
   }
 
   function card(deal, phase, addAllowed) {
@@ -335,8 +339,9 @@
     body.append(hint);
     portion.append(bar, media, body);
     article.append(portion);
-    if (action && attachCartButton(article, deal, addAllowed)) hint.remove();
-    return { article, ticker, end: deal.end };
+    const syncCart = action && attachCartButton(article, deal, addAllowed);
+    if (syncCart) hint.remove();
+    return { article, ticker, end: deal.end, syncCart };
   }
 
   async function mount(root, api) {
@@ -521,12 +526,25 @@
       batch += 1;
       refreshView();
     }
+    function syncCartButtons() {
+      const items = window.ppCartItems?.read();
+      for (const entry of nodes) if (entry.syncCart) entry.syncCart(items);
+    }
+    function syncCartStorage(e) {
+      if (e.key === window.ppCartItems?.key || e.key === null) syncCartButtons();
+    }
+    window.addEventListener("pp:cart-changed", syncCartButtons);
+    window.addEventListener("pageshow", syncCartButtons);
+    window.addEventListener("storage", syncCartStorage);
     const heartbeat = setInterval(refreshView, 1000);
     const detach = typeof api.subscribe === "function" ? api.subscribe(read) : null;
     function dispose() {
       if (disposed) return;
       disposed = true;
       clearInterval(heartbeat);
+      window.removeEventListener("pp:cart-changed", syncCartButtons);
+      window.removeEventListener("pageshow", syncCartButtons);
+      window.removeEventListener("storage", syncCartStorage);
       ticker?.dispose();
       if (typeof detach === "function") detach();
       if (instances.get(root) === dispose) instances.delete(root);
