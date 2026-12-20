@@ -46,7 +46,6 @@ body{margin:0}
 .ni-card-actions{display:flex;justify-content:space-between;align-items:center;gap:.34rem;margin-top:.2rem}
 .ni-shop{display:inline-flex;align-items:center;min-height:44px;color:var(--brand);font-size:.74rem;font-weight:750}
 .ni-add{font-size:.78rem;font-weight:800;background:#e5f0e8;white-space:nowrap}
-.ni-result{font-size:.72rem;color:#345c4d}
 .ni-empty{grid-column:1/-1;text-align:center;padding:2rem;border:1px dashed #9fbaab;border-radius:.85rem}
 :focus-visible{outline:3px solid #2359a0;outline-offset:2px}
 @media(max-width:680px){.ni-nav .ni-nav-inner{display:grid;grid-template-columns:1fr auto}.ni-nav-links{grid-column:1/-1;grid-row:2;justify-content:space-between}.ni-nav-cart{grid-column:2;grid-row:1}.ni-nav-links a{padding:0 .24rem;font-size:.77rem}}
@@ -91,7 +90,6 @@ body{margin:0}
 .ni-toolbar select,.ni-add{border-color:#bfcedc;background:#f6f9fc}
 .ni-add{background:#e7eff8;color:#234e83}
 .ni-add:hover{background:#d4e5f6}
-.ni-result{color:#365674}
 .ni-empty{border-color:#a9bbd0}
 @media(max-width:440px){.ni-photo{height:98px}.ni-strip-image{height:59px}}
 @media(max-width:480px){body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav a{font-size:.72rem;overflow-wrap:anywhere}}
@@ -99,6 +97,15 @@ body{margin:0}
 .ni-qty{margin:.18rem 0 0;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .ni-add[aria-pressed="true"]{background:#d4e5f6;border-color:#92aece}
 .ni-added-chip{grid-area:1/1;z-index:1;align-self:end;justify-self:start;margin:.38rem;padding:.22rem .4rem;border-radius:.4rem;background:#e1edfc;color:#234e83;font-size:.64rem;font-weight:800;line-height:1.2}
+/* Cart feedback is shared by the page; it never takes space inside a card. */
+.ni-card-actions{display:grid;grid-template-columns:minmax(0,1fr) 5.25rem;gap:.4rem}
+.ni-card-actions .ni-add{width:100%;min-width:0;height:44px;min-height:44px;box-sizing:border-box;padding:0 .3rem}
+.ni-card-actions .ni-cart-icon{flex:0 0 17px}
+.ni-card-actions .ni-shop{line-height:1.2}
+.ni-add:focus-visible{outline:2px solid #234e83;outline-offset:2px}
+.ni-cart-feedback{position:fixed;z-index:80;inset:auto auto max(1rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);padding:.58rem 1rem;border:1px solid #506884;border-radius:.75rem;background:#21364e;color:#fff;font:700 .88rem/1.35 system-ui,sans-serif;max-width:calc(100% - 2rem);width:max-content;box-sizing:border-box;text-align:center;box-shadow:0 4px 18px #172d4940;pointer-events:none}
+.ni-cart-feedback:empty{opacity:0}
+@media(max-width:560px){.ni-card-actions{grid-template-columns:minmax(0,1fr) 44px}.ni-add .ni-cart-copy{display:none}}
 </style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261220-toggle"></script><script defer src="/public-navigation.js?v=20261220-centered" data-pp-public-menu></script></head>
 <body data-pp-nav-theme="clearance">
 <div data-pp-nav-mount data-pp-nav-new-items></div>
@@ -106,7 +113,7 @@ body{margin:0}
 <main class="ni-wrap">
 <section class="ni-hero" id="new"><div><span class="ni-hero-tag">Piece Pavilion · Shop inventory</span><h1>New Items</h1><p>Fresh in the shop. Checkout is on BrickLink.</p><p class="ni-updated">Last update: <time id="ni-updated">December 20th</time></p></div></section>
 <section aria-label="Shop the latest items"><div class="ni-toolbar"><div class="ni-toolbar-group"><label>Category<select id="ni-category"><option value="any">All items</option><option value="PART">Parts</option><option value="MINIFIG">Minifigures</option><option value="SET">Sets</option><option value="GEAR">Gear</option><option value="OTHER">Other</option></select></label><label>Sort by<select id="ni-order"><option value="recent">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div><span id="ni-status" class="ni-status" role="status"></span></div><div id="ni-grid" class="ni-grid"></div></section>
-</main><script>const USD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+</main><div id="ni-cart-feedback" class="ni-cart-feedback" role="status" aria-atomic="true"></div><script>const USD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
 const CATS = {PART:"Parts",MINIFIG:"Minifigures",SET:"Sets",GEAR:"Gear",OTHER:"Other"};
 const lotPattern = /^\d{4,15}$/;
 const catalogPattern = /^[a-z0-9][a-z0-9._+-]{0,63}$/i;
@@ -172,6 +179,13 @@ function start(host,{rows,cart,clock=Date.now}){
   const rail=host.querySelector("#ni-rail"), grid=host.querySelector("#ni-grid");
   const category=host.querySelector("#ni-category"), sort=host.querySelector("#ni-order");
   const note=host.querySelector("#ni-status");
+  const feedback=host.querySelector("#ni-cart-feedback");
+  let feedbackTimer=0;
+  const announce=message=>{
+    clearTimeout(feedbackTimer);
+    feedback.textContent=message;
+    feedbackTimer=setTimeout(()=>{feedback.textContent="";},2800);
+  };
   const productFor=row=>({lot:row.lot,no:row.no,name:row.name,price:row.cents/100,img:row.img,color:row.color,cond:row.cond});
   const controls=new Map();
   const add=row=>{
@@ -208,6 +222,7 @@ function start(host,{rows,cart,clock=Date.now}){
       action.setAttribute("aria-label",selected?"Undo adding one "+row.name+" to your Piece Pavilion cart":"Add one "+row.name+" to your Piece Pavilion cart");
       if(toggleReady)action.setAttribute("aria-pressed",String(selected));
       copy.textContent=selected?"In cart":"Cart";
+      line.setAttribute("d",selected?"M4 12l5 5L20 6":"M1 2h4l3 13h12l3-9H6m4 14h.01m9 0h.01");
     }
     controls.set(row.lot,updateButton);
     updateButton();
@@ -217,19 +232,17 @@ function start(host,{rows,cart,clock=Date.now}){
         if(typeof cart?.toggle==="function"&&typeof cart?.selected==="function"){
           const selectedBefore=cart.selected(product);
           const next=cart.toggle(product);
-          result=next.notice||(selectedBefore?"Removed one from your Piece Pavilion cart.":"Added to your Piece Pavilion cart.");
+          result=next.notice||(selectedBefore?"Removed from cart":"Added to cart");
           updateButton();
         }else{
           result=add(row);
           copy.textContent=/^(Added|Already)/.test(result)?"In cart":"Cart";
         }
       }catch{result="Couldn’t save the cart. Open on BrickLink instead.";}
-      box.querySelector(".ni-result").textContent=result;
+      announce(result);
     });
     foot.append(link("Shop on BrickLink",row,"ni-shop"),action);
-    const status=el("span","ni-result");
-    status.setAttribute("role","status");
-    box.append(main,foot,status);
+    box.append(main,foot);
     return box;
   };
   const draw=()=>{
