@@ -10,6 +10,54 @@
   });
   const sameLot = (left,right) => String(left.lot) === String(right.lot) && String(left.no) === String(right.no);
   let pending, snapshot, state='unchecked';
+  let offerRequest, offers=null, offersObserved=0, offersServerTime=0;
+  const cents = value => typeof value==='number' && Number.isFinite(value) && value>=0 &&
+    Number.isSafeInteger(Math.round(value*100)) ? Math.round(value*100) : null;
+  const time = value => typeof value==='string' ? Date.parse(value) : NaN;
+  const maxOfferAge = 60_000;
+  const offerTime = () => offersServerTime + Math.max(0, performance.now()-offersObserved);
+  function loadOffers(force=false) {
+    if(offerRequest) return offerRequest;
+    if(!force && offers && performance.now()-offersObserved<maxOfferAge) return Promise.resolve();
+    const requested=performance.now();
+    offerRequest=fetch('/spotlight/data.json?section=clearance',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout?.(8000)})
+      .then(r=>{if(!r.ok)throw Error('Clearance unavailable');return r.json();})
+      .then(data=>{
+        if(!Array.isArray(data.deals)||data.deals.length>100||
+           !Number.isSafeInteger(data.serverNow)||data.serverNow<=0) throw Error('Invalid Clearance data');
+        const next=new Map();
+        for(const row of data.deals) {
+          const lot=String(row?.id??'');
+          if(!/^\d{4,15}$/.test(lot))continue;
+          if(next.has(lot)){next.set(lot,null);continue;}
+          let link; try {link=new URL(row.bricklinkUrl);} catch (_) {next.set(lot,null);continue;}
+          const pct=row.discountPct, regular=row.regularCents;
+          const until=Math.min(time(row.endsAt),time(row.verifiedUntil),time(row.hideAt));
+          if(row.status!=='active'||typeof row.no!=='string'||!row.no||
+             !Number.isSafeInteger(regular)||regular<=0||
+             !Number.isFinite(pct)||pct<=0||pct>100||!Number.isFinite(until)||
+             link.origin!=='https://store.bricklink.com'||link.username||link.password||
+             link.pathname.toLowerCase()!=='/piecepavilion'||
+             link.searchParams.getAll('itemID').length!==1||link.searchParams.get('itemID')!==lot) {
+            next.set(lot,null);continue;
+          }
+          const reduced=Number.isSafeInteger(row.saleCents)&&row.saleCents>=0&&row.saleCents<regular
+            ? row.saleCents : Math.round(regular*(100-pct)/100);
+          next.set(lot,reduced>=0&&reduced<regular?{lot,no:row.no,cents:reduced,until}:null);
+        }
+        offers=next;
+        // Elapsed request time biases toward ending offers early, never late.
+        offersObserved=requested; offersServerTime=data.serverNow;
+      }).catch(()=>{offers=null;}).finally(()=>{offerRequest=null;});
+    return offerRequest;
+  }
+  function estimatedCents(item, recentCents=null) {
+    const offer=offers?.get(String(item.lot));
+    if(offer && performance.now()-offersObserved<maxOfferAge &&
+       sameLot(offer,item) && offerTime()<offer.until) return offer.cents;
+    const row=snapshot?.get(String(item.lot));
+    return (row && sameLot(row,item)?cents(row.price):null) ?? recentCents ?? cents(item.price) ?? 0;
+  }
   function loadSnapshot(refresh=false) {
     if (pending) return pending;
     if (state==='ready' && !refresh) return Promise.resolve();
@@ -85,10 +133,7 @@
     if(!/^\d{4,15}$/.test(String(product?.lot)) || !String(product?.no??'').trim()) {
       return {selected:false,notice:'Listing not available'};
     }
-    // The cart stores a single price per lot. Don't reprice units already saved.
-    if(existing && Number(existing.price)!==Number(product.price)) {
-      return {selected:false,notice:'This lot has a different saved price. Check your cart.'};
-    }
+    // Price estimates can change; exact lot identity and stock determine whether another unit fits.
     const notice=mutateAdd(items,existing,product,listing);
     if(!notice) {
       (existing || items[items.length-1]).storefrontUnit=true;
@@ -104,5 +149,5 @@
     button.classList.toggle('added',active);
     if(!button._cartTimer) button.textContent=active ? 'In cart ✓' : idle;
   }
-  window.ppCartItems = {read,write,add,details,loadSnapshot,key,toggle,selected,paintButton};
+  window.ppCartItems = {read,write,add,details,loadSnapshot,loadOffers,estimatedCents,key,toggle,selected,paintButton};
 })();

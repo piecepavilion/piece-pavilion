@@ -42,7 +42,7 @@
       '<div><label for="pps-price">Regular price ($)</label><input id="pps-price" type="number" inputmode="decimal" min="0.01" step="0.01" required></div>' +
       '<div><label for="pps-end">Ends (New York time)</label><input id="pps-end" type="datetime-local" required></div></div>' +
       '<p class="pps-small">Enter the price this lot normally sells for, not the price you just set on BrickLink.</p><div class="pps-price-strip"><span>Deal price</span><strong id="pps-deal-price">—</strong></div>' +
-      '<p class="pps-small">The card says “Over” when its clock runs out and drops off at the next midnight Eastern.</p>' +
+      '<p class="pps-small">The deal disappears from public Clearance as soon as its timer ends.</p>' +
       '<label class="pps-confirm-price" for="pps-confirm-price"><input id="pps-confirm-price" type="checkbox" required><span>I matched this deal price on the exact BrickLink lot and verified the regular price above is accurate.</span></label><div class="pps-actions"><button id="pps-save" class="pps-button pps-primary" type="submit">Save Clearance Deal</button><button id="pps-cancel" class="pps-button" type="button">Cancel</button></div></form></section>' +
       '<section class="pps-panel" aria-labelledby="pps-list-title"><h2 id="pps-list-title">Manage deals</h2><p class="pps-small">Aim for 20–30 active deals. Ended deals don’t count toward the limit.</p><p id="pps-list-error" class="pps-status" role="status"></p><div id="pps-list"></div></section></div></section>';
     const get = id => root.querySelector('#pps-' + id);
