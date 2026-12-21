@@ -85,7 +85,7 @@
       if(r[0]==='/blog/coming-soon/'&&old.querySelector('.nav-release-new')){
         old.replaceChildren(el('span','nav-release-new','New'),document.createTextNode(' Releases'));
         old.setAttribute('aria-label','New Releases');
-      }else if(r[0]===blog[0]&&old.id==='nav-blog'&&old.querySelector('.nav-blog-new')){
+      }else if(home&&r[0]===blog[0]&&old.id==='nav-blog'&&old.querySelector('.nav-blog-new')){
         // Preserve the word-level animation and its existing freshness state.
         old.setAttribute('aria-label',blog[1]);
       }else{old.textContent=r[1];}
