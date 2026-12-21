@@ -115,7 +115,8 @@
     const toggle=section.querySelector('.cart-pair-switch');
     const signal=window.ppCartRecommendationSignals;
     const status=section.querySelector('.cart-pair-state');
-    if(!signal||!status)return null;
+    const explainer=section.querySelector('.cart-pair-explainer');
+    if(!signal||!status||!explainer)return null;
     let interacted=false;
     function optedIn(){
       try{return localStorage.getItem('pp-cart-recommendations')==='on';}catch(_){return false;}
@@ -133,7 +134,7 @@
       section.hidden=!(interacted||off||optedIn()||hasSignals);
       toggle.textContent=off?'Turn on recommendations':'Turn off recommendations';
       grid.hidden=off||!next.length;
-      section.querySelector('#cart-pair-explainer').hidden=off||!next.length;
+      explainer.hidden=off||!next.length;
       status.hidden=!off&&next.length>0;
       const message=off?'Recommendations are off. Your recent item views were cleared.':
         hasSignals?'No in-stock matches to show yet. Try another item.':
