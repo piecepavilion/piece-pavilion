@@ -110,17 +110,22 @@
 
   function spotlightMotion(track, button) {
     const abort = new AbortController(), motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let paused = motion.matches, hover = false, frame = 0, previous = 0, position = 0, distance = 0;
+    const touches = new Set();
+    let paused = motion.matches, hover = matchMedia("(hover: hover)").matches && track.matches(":hover");
+    let frame = 0, previous = null, position = 0, distance = 0;
     let resumeTimer = 0, swiping = false;
-    const stop = () => { cancelAnimationFrame(frame); frame = 0; previous = 0; };
+    const stop = () => { if (frame) cancelAnimationFrame(frame); frame = 0; previous = null; };
     function canMove() {
-      return distance && !paused && !hover && !swiping && !document.hidden && !track.contains(document.activeElement);
+      const focused = document.activeElement;
+      const keyboardFocus = track.contains(focused) && focused.matches(":focus-visible");
+      return distance > 0 && !paused && !hover && !swiping && !touches.size &&
+        !document.hidden && !keyboardFocus;
     }
     function step(ts) {
       frame = 0;
-      if (!canMove()) return;
-      if (previous) {
-        position = (position + Math.min(ts - previous, 50) * .038) % distance;
+      if (!canMove()) { previous = null; return; }
+      if (previous !== null) {
+        position = (position + Math.min(Math.max(ts - previous, 0), 50) * .038) % distance;
         track.scrollLeft = position;
       }
       previous = ts;
@@ -128,15 +133,24 @@
     }
     function sync() {
       if (!canMove()) { stop(); return; }
-      if (!frame) { position = track.scrollLeft % distance; frame = requestAnimationFrame(step); }
+      if (!frame) {
+        position = ((track.scrollLeft % distance) + distance) % distance;
+        frame = requestAnimationFrame(step);
+      }
     }
+    let observedPrimary = null;
     function remeasure() {
       const primary = track.querySelector(".ppcl-spotlight-set");
       const copy = track.querySelector(".ppcl-spotlight-copy");
+      if (observedPrimary !== primary) {
+        if (observedPrimary) resize.unobserve(observedPrimary);
+        if (primary) resize.observe(primary);
+        observedPrimary = primary;
+      }
       const scrollable = !!(primary && copy && primary.offsetWidth > track.clientWidth);
       if (copy) copy.hidden = !scrollable;
       distance = scrollable ? copy.offsetLeft - primary.offsetLeft : 0;
-      button.hidden = !distance;
+      button.hidden = distance <= 0;
       sync();
     }
     function updateLabel() {
@@ -146,18 +160,29 @@
     function deferMotion() {
       swiping = true; sync();
       clearTimeout(resumeTimer);
-      resumeTimer = setTimeout(() => { swiping = false; sync(); }, 2200);
+      resumeTimer = setTimeout(() => { swiping = false; sync(); }, 750);
     }
     const listen = (el, type, fn) => el.addEventListener(type, fn, {signal: abort.signal});
     listen(button, "click", () => { paused = !paused; updateLabel(); sync(); });
     listen(track, "pointerenter", e => { if (e.pointerType === "mouse") { hover = true; sync(); } });
     listen(track, "pointerleave", e => { if (e.pointerType === "mouse") { hover = false; sync(); } });
-    listen(track, "pointerdown", deferMotion);
-    listen(track, "pointerup", deferMotion);
+    listen(track, "pointerdown", e => {
+      if (e.pointerType === "mouse") return;
+      touches.add(e.pointerId);
+      deferMotion();
+    });
+    const release = e => { if (touches.delete(e.pointerId)) deferMotion(); };
+    listen(window, "pointerup", release);
+    listen(window, "pointercancel", release);
     listen(track, "wheel", deferMotion);
+    listen(track, "scroll", () => { if (swiping && !frame) deferMotion(); });
     listen(track, "focusin", sync);
     listen(track, "focusout", () => queueMicrotask(sync));
-    listen(document, "visibilitychange", sync);
+    listen(document, "visibilitychange", () => {
+      if (document.hidden) { touches.clear(); hover = false; }
+      else { hover = matchMedia("(hover: hover)").matches && track.matches(":hover"); }
+      sync();
+    });
     listen(motion, "change", () => { paused = motion.matches; updateLabel(); sync(); });
     const resize = new ResizeObserver(remeasure);
     resize.observe(track);
