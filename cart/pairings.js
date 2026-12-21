@@ -28,8 +28,7 @@
     'Black':11,'Lime':34,'Light Bluish Gray':86
   }));
   const norm = value => String(value||'').trim().toLowerCase();
-  const shape = name => norm(name).split(/\s+with\s+/)[0].replace(/[^a-z0-9]+/g,' ').trim();
-  const family = name => shape(name).replace(/\b\d+(?:\s*x\s*\d+)+\b/g,'').replace(/\s+/g,' ').trim();
+  const family = name => norm(name).replace(/\b\d+(?:\s*[x×]\s*\d+)+\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
   const typeSet = new Set(['PART','MINIFIG','SET','GEAR']);
   function picks(items, snapshot, catalog, recent=[], now=Date.now()) {
     if ((!items.length&&!recent.length) || !snapshot || snapshot.observed>now || now>=snapshot.expires || !Array.isArray(catalog)) return [];
