@@ -149,5 +149,50 @@
     button.classList.toggle('added',active);
     if(!button._cartTimer) button.textContent=active ? 'In cart ✓' : idle;
   }
-  window.ppCartItems = {read,write,add,details,loadSnapshot,loadOffers,estimatedCents,key,toggle,selected,paintButton};
+  // Session-local listing clicks only. No calls out and no cross-tab shopper ID.
+  const recPref='pp-cart-recommendations', recRecent='pp-cart-recent-listings', maxRecAge=2*60*60*1000;
+  let fallbackPref=false;
+  function recDisabled(){
+    try{return localStorage.getItem(recPref)==='off'||fallbackPref;}catch(_){return true;}
+  }
+  function recClear(){try{sessionStorage.removeItem(recRecent);}catch(_){}}
+  function recSet(isOff){
+    fallbackPref=isOff;
+    try{localStorage.setItem(recPref,isOff?'off':'on');}catch(_){}
+    if(isOff)recClear();
+  }
+  function recRead(now=Date.now()){
+    if(recDisabled()){recClear();return [];}
+    try{
+      const data=JSON.parse(sessionStorage.getItem(recRecent));
+      if(!Array.isArray(data)||data.length>24)return [];
+      return data.filter(e=>e&&/^\d{4,15}$/.test(e.lot)&&Number.isInteger(e.at)&&e.at<=now&&
+        now-e.at<maxRecAge&&Number.isInteger(e.clicks)&&e.clicks>=1&&e.clicks<=3);
+    }catch(_){return [];}
+  }
+  function captureListing(event){
+    if(recDisabled()||event.defaultPrevented)return;
+    const link=event.target?.closest?.('a[href]');
+    if(!link||link.closest('#cart-pairings'))return;
+    let url;
+    try{url=new URL(link.href);}catch(_){return;}
+    if(url.origin!=='https://store.bricklink.com'||!/^\/PiecePavilion\/?$/i.test(url.pathname))return;
+    const lot=url.searchParams.get('itemID');
+    if(!lot||!/^\d{4,15}$/.test(lot))return;
+    const now=Date.now(), history=recRead(now), prev=history.find(e=>e.lot===lot);
+    try{
+      sessionStorage.setItem(recRecent,JSON.stringify([{lot,at:now,clicks:Math.min(3,(prev?.clicks||0)+1)},
+        ...history.filter(e=>e.lot!==lot)].slice(0,24)));
+      window.dispatchEvent(new Event('pp:cart-recommendation-change'));
+    }catch(_){}
+  }
+  if(!/^\/employees(?:\/|$)/.test(location.pathname)){
+    document.addEventListener('click',captureListing);
+    window.addEventListener('storage',e=>{
+      if(e.key===recPref||e.key===null){fallbackPref=false;if(recDisabled())recClear();
+        window.dispatchEvent(new Event('pp:cart-recommendation-change'));}
+    });
+  }
+  window.ppCartRecommendationSignals={off:recDisabled,setOff:recSet,recent:recRead};
+  window.ppCartItems = {catalog:()=>snapshot?[...snapshot.values()].filter(Boolean):[],read,write,add,details,loadSnapshot,loadOffers,estimatedCents,key,toggle,selected,paintButton};
 })();
