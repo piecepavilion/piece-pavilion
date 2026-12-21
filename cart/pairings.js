@@ -169,6 +169,67 @@
     });
     return {render,eligible};
   }
-  window.ppCartPairs={mount};
-  if(typeof module==='object'&&module.exports)module.exports={picks,mount};
+  if (typeof module==='object'&&module.exports) module.exports={picks,mount};
+  else if (window.ppCartItems && document.getElementById('cart-pairings')) {
+    const cart=window.ppCartItems;
+    let exact=null, pending=null, attempted=0;
+    const maxAge=6*60*60*1000;
+    const announce=message=>{
+      const status=document.getElementById('cart-action-status');
+      if(status) status.textContent=message;
+    };
+    async function update(){
+      panel?.render();
+      if(!panel?.eligible()||document.hidden)return;
+      if(!pending&&Date.now()-attempted>=60_000){
+        attempted=Date.now();
+        pending=Promise.all([
+          cart.loadSnapshot(),
+          cart.loadOffers(),
+          fetch('/cart/stock.json',{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout?.(8000)})
+           .then(r=>{if(!r.ok)throw Error('Stock unavailable');return r.json();})
+           .then(data=>{
+             const observed=Date.parse(data?.observedAt), now=Date.now();
+             if(data?.version!==1||!Array.isArray(data.rows)||data.rows.length>8000||
+                !Number.isFinite(observed)||observed>now||now-observed>=maxAge)throw Error('Stale stock');
+             const rows=new Map();
+             for(const r of data.rows){
+               const lot=r?.lot;
+               if(typeof lot!=='string'||!/^\d{4,15}$/.test(lot))throw Error('Invalid lot');
+               const valid=typeof r.no==='string'&&r.no.length>0&&r.no.length<=64&&
+                 typeof r.color==='string'&&r.color.length<=80&&['New','Used'].includes(r.cond)&&
+                 Number.isSafeInteger(r.qty)&&r.qty>0&&Number.isSafeInteger(r.cents)&&r.cents>0;
+               rows.set(lot,rows.has(lot)||!valid?null:r);
+             }
+             exact={rows,observed,expires:observed+maxAge};
+           }).catch(()=>{exact=null;})
+        ]).finally(()=>{pending=null;panel?.render();});
+      }
+      await pending;
+      panel?.render();
+    }
+    const panel=mount({
+      cart,stock:()=>exact,onEnable:()=>{
+        attempted=0;
+        update();
+      },onAdd:()=>{
+        // Reload the cart normally after a deliberate add. The existing cart and checkout
+        // renderer stays untouched and reads the saved quantity on the new load.
+        try{sessionStorage.setItem('pp-cart-pair-added','1');}catch(_){}
+        location.reload();
+      },announce
+    });
+    try{
+      if(sessionStorage.getItem('pp-cart-pair-added')==='1'){
+        sessionStorage.removeItem('pp-cart-pair-added');
+        queueMicrotask(()=>announce('One item added to your Piece Pavilion cart.'));
+      }
+    }catch(_){}
+    window.addEventListener('pp:cart-changed',update);
+    window.addEventListener('pp:cart-recommendation-change',update);
+    document.addEventListener('visibilitychange',update);
+    window.addEventListener('pageshow',event=>{if(event.persisted){attempted=0;update();}});
+    setInterval(update,15000);
+    update();
+  }
 })();
