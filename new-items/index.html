@@ -259,7 +259,9 @@ function start(host,{rows,cart,clock=Date.now}){
   window.addEventListener("pp:cart-changed",syncCart);
   window.addEventListener("storage",e=>{if(e.key==="pp-cart"||e.key===null)syncCart();});
   draw();
-  const top=items.slice(0,12);
+  // Feature standout stock without changing the newest-first inventory grid.
+  const top=items.map(item=>({item,rank:stripRank(item.type,item.name)}))
+    .sort((a,b)=>a.rank-b.rank).slice(0,12).map(entry=>entry.item);
   const lane=el("div","ni-lane");
   const strip=top.map(row=>{
     const a=link(null,row,"ni-strip-card");
@@ -274,6 +276,14 @@ function start(host,{rows,cart,clock=Date.now}){
   rail.closest(".ni-slider").hidden=!top.length;
   connectRailMotion(rail,lane);
 }
+function stripRank(type, name) {
+  if (type === "MINIFIG" || type === "SET") return 0;
+  if (type === "PART" && /\b(?:pattern(?:ed)?|print(?:ed)?)\b/i.test(name)) {
+    return /^tile\b/i.test(name.trim()) ? 0 : 1;
+  }
+  return 2;
+}
+
 function connectRailMotion(rail,lane){
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
   let frame=0,last=0,budget=4000,x=rail.scrollLeft,hovered=rail.matches(":hover"),blockedUntil=0;
