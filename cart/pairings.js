@@ -124,14 +124,14 @@
     for(const item of items){
       const row=snapshot.rows.get(String(item.lot));
       if(!row||row.no!==String(item.no)||row.qty<item.qty||(item.cond&&row.cond!==item.cond)||(item.color&&row.color!==item.color))continue;
-      const desc=byLot.get(row.lot)||byNo.get(row.no)?.[0];
-      anchors.set(row.lot,{...row,...(desc?{cat:desc.cat,type:desc.type,name:desc.name}:{}),cart:true,score:50});
+      const desc=byLot.get(row.lot);
+      anchors.set(row.lot,{...row,cat:desc?.cat,type:desc?.type,name:desc?.name,cart:true,score:50});
     }
     for(const [index,visit] of recent.slice(0,12).entries()){
       const row=byLot.get(visit.lot)||snapshot.rows.get(visit.lot);
       if(!row||anchors.has(row.lot))continue;
-      const desc=byLot.get(row.lot)||byNo.get(row.no)?.[0];
-      anchors.set(row.lot,{...row,...(desc?{cat:desc.cat,type:desc.type,name:desc.name}:{}),cart:false,score:Math.max(4,26-index*2)+Math.min(3,visit.clicks||1)});
+      const desc=byLot.get(row.lot);
+      anchors.set(row.lot,{...row,cat:desc?.cat,type:desc?.type,name:desc?.name,cart:false,score:Math.max(4,26-index*2)+Math.min(3,visit.clicks||1)});
     }
     for(const anchor of anchors.values()){
       const place=anchor.cart?'in your cart':'you viewed';
