@@ -1,0 +1,174 @@
+/* Cart-only compatibility suggestions. No recommendation tracking or order history. */
+(() => {
+  'use strict';
+  // Catalog inventories: 10048-1 (2926/6014b/30027bc01), 4024-23 (4600/30027bc01),
+  // 11208c01 (11208/11209), 4202682 (3741/3742), coltlm2-1 (tlm148/88646),
+  // and hp354 (standard legs) with the 88646 display base.
+  const links = new Map([
+    ['2926', [['30027bc01','Wheel and tire for this holder'],['6014b','Wheel rim for this holder']]],
+    ['4600', [['30027bc01','Wheel and tire for this holder']]],
+    ['30027bc01', [['2926','Holder for this wheel and tire'],['4600','Smaller holder for this wheel and tire']]],
+    ['6014b', [['2926','Holder for this wheel rim']]],
+    ['11208', [['11209','Tire that fits this wheel']]],
+    ['11209', [['11208','Wheel that fits this tire']]],
+    ['3741', [['3742','Flower that fits this stem']]],
+    ['3742', [['3741','Stem for this flower']]],
+    ['tlm148', [['88646','Display stand for this figure']]],
+    ['hp354', [['88646','Display stand for this figure']]]
+  ]);
+  const names = {
+    '30027bc01':'Small slick wheel with tire', '6014b':'Notched 11 mm wheel rim',
+    '2926':'1 × 4 wheel holder', '4600':'2 × 2 wheel holder',
+    '11208':'14 mm six-spoke wheel', '11209':'21 × 9.9 mm tire',
+    '3741':'Three-stem flower holder', '3742':'Small flower',
+    '88646':'3 × 4 minifigure display stand'
+  };
+  const colors = new Map(Object.entries({
+    'White':1,'Yellow':3,'Red':5,'Green':6,'Blue':7,'Light Gray':9,
+    'Black':11,'Lime':34,'Light Bluish Gray':86
+  }));
+  const norm = value => String(value||'').trim().toLowerCase();
+  const shape = name => norm(name).split(/\s+with\s+/)[0].replace(/[^a-z0-9]+/g,' ').trim();
+  const typeSet = new Set(['PART','MINIFIG','SET','GEAR']);
+  function picks(items, snapshot, catalog, recent=[], now=Date.now()) {
+    if ((!items.length&&!recent.length) || !snapshot || snapshot.observed>now || now>=snapshot.expires || !Array.isArray(catalog)) return [];
+    const found=new Map(), byNo=new Map(), byFamily=new Map();
+    const haveLots=new Set(items.map(item=>String(item.lot)));
+    const haveVariants=new Set(items.flatMap(i=>{
+      const blankOrColor=i.color || snapshot.rows.get(String(i.lot))?.color || '';
+      return [i.no+'|'+blankOrColor];
+    }));
+    const offer=(row,score,reason,fromCart)=>{
+      if(!row || haveLots.has(row.lot) || haveVariants.has(row.no+'|'+row.color) || !reason)return;
+      const key=row.no+'|'+row.color;
+      const previous=found.get(key);
+      if(previous && (previous.score>score || (previous.score===score&&previous.cents<=row.cents)))return;
+      found.set(key,{...row,score,reason,fromCart});
+    };
+    const parse=(r)=>{
+      const lot=String(r?.lot||''), row=snapshot.rows.get(lot);
+      if(!row || row.no!==r.no || row.color!==String(r.color||'') ||
+        row.cond!==r.cond || !typeSet.has(r.type) || !r.name ||
+        !/^[a-z0-9][\w.\-*+]{0,63}$/i.test(row.no) || !/^\d+$/.test(String(r.color_id||'0'))) return null;
+      const id=r.type==='PART'?String(r.color_id||'0'):'0';
+      const img='https://img.bricklink.com/ItemImage/'+{PART:'P',MINIFIG:'M',SET:'S',GEAR:'G'}[r.type]+'N/'+id+'/'+encodeURIComponent(row.no)+'.png';
+      return {...row,name:String(r.name),img,type:r.type,cat:String(r.cat||'')};
+    };
+    const byLot=new Map();
+    for (const r of catalog){
+      const v=parse(r);
+      if(!v)continue;
+      byLot.set(v.lot,v);
+      if(!byNo.has(v.no))byNo.set(v.no,[]);
+      byNo.get(v.no).push(v);
+      if(v.type==='PART'&&v.cat&&v.cat!=='(Other)'){
+        const key=v.cat+'|'+shape(v.name);
+        if(!byFamily.has(key))byFamily.set(key,[]);
+        byFamily.get(key).push(v);
+      }
+    }
+    const anchors=new Map();
+    for(const item of items){
+      const row=snapshot.rows.get(String(item.lot));
+      if(!row||row.no!==String(item.no)||row.qty<item.qty||(item.cond&&row.cond!==item.cond)||(item.color&&row.color!==item.color))continue;
+      const desc=byLot.get(row.lot)||byNo.get(row.no)?.[0];
+      anchors.set(row.lot,{...row,...(desc?{cat:desc.cat,type:desc.type,name:desc.name}:{}),cart:true,score:50});
+    }
+    for(const [index,visit] of recent.slice(0,12).entries()){
+      const row=byLot.get(visit.lot)||snapshot.rows.get(visit.lot);
+      if(!row||anchors.has(row.lot))continue;
+      const desc=byLot.get(row.lot)||byNo.get(row.no)?.[0];
+      anchors.set(row.lot,{...row,...(desc?{cat:desc.cat,type:desc.type,name:desc.name}:{}),cart:false,score:Math.max(4,26-index*2)+Math.min(3,visit.clicks||1)});
+    }
+    for(const anchor of anchors.values()){
+      const place=anchor.cart?'in your cart':'you viewed';
+      for(const [target,why] of links.get(anchor.no)||[]){
+        for(const row of byNo.get(target)||[])offer(row,80+anchor.score,why+' '+place,anchor.cart);
+        // Canonical color and catalog ID are enough for a verified pairing
+        // when the main finder picked a different lot for this exact variant.
+        for(const raw of snapshot.rows.values()){
+          if(raw?.no!==target || byLot.has(raw.lot)||!colors.has(raw.color))continue;
+          offer({...raw,name:names[target],
+            img:'https://img.bricklink.com/ItemImage/PN/'+colors.get(raw.color)+'/'+target+'.png'},80+anchor.score,why+' '+place,anchor.cart);
+        }
+      }
+      for(const row of byNo.get(anchor.no)||[])
+        if(row.color!==anchor.color)offer(row,40+anchor.score,'Another color of an item '+place,anchor.cart);
+      const relatives=anchor.type==='PART'&&anchor.cat&&anchor.name?byFamily.get(anchor.cat+'|'+shape(anchor.name)):[];
+      for(const row of relatives||[])if(row.no!==anchor.no)offer(row,22+anchor.score,'Similar to a part '+place,anchor.cart);
+    }
+    const ranked=[...found.values()].sort((a,b)=>b.score-a.score||a.cents-b.cents||a.lot.localeCompare(b.lot));
+    const selected=[], counts=new Map(), used=new Set(), viewed=ranked.filter(r=>!r.fromCart);
+    for(const limit of [1,2,3]){
+      while(selected.length<7){
+        const available=row=>!used.has(row.lot)&&(counts.get(row.no)||0)<limit;
+        // Keep strong cart matches up front, while allowing recent interest into a full row.
+        const next=(selected.length===3||selected.length===6 ? viewed.find(available) : null)
+          ||ranked.find(available);
+        if(!next)break;
+        selected.push(next);used.add(next.lot);counts.set(next.no,(counts.get(next.no)||0)+1);
+      }
+    }
+    return selected;
+  }
+  function mount({cart,stock,onAdd,onEnable,announce}) {
+    const section=document.getElementById('cart-pairings');
+    if(!section)return null;
+    const grid=section.querySelector('.cart-pair-grid');
+    const toggle=section.querySelector('.cart-pair-switch');
+    const signal=window.ppCartRecommendationSignals;
+    if(!signal)return null;
+    function eligible(){return !signal.off()&&(cart.read().length>0||signal.recent().length>0);}
+    const get=()=>signal.off()?[]:picks(cart.read(),stock(),cart.catalog(),signal.recent());
+    let signature='', current=new Map();
+    const el=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!=null)n.textContent=label;return n;};
+    const price=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+    function render(){
+      const off=signal.off();
+      const next=get().map(row=>({...row, estimate:cart.estimatedCents({...row,price:row.cents/100},row.cents)}));
+      const sig=JSON.stringify(next.map(row=>[row.lot,row.estimate,row.qty,row.name,row.color,row.cond,row.reason]));
+      const show=off||next.length>0||cart.read().length>0||signal.recent().length>0;
+      section.hidden=!show;
+      toggle.textContent=off?'Turn on recommendations':'Turn off recommendations';
+      grid.hidden=off||!next.length;
+      section.querySelector('#cart-pair-heading').hidden=off||!next.length;
+      section.querySelector('.cart-pair-explainer').hidden=off||!next.length;
+      if(sig===signature)return;
+      signature=sig;current=new Map(next.map(row=>[row.lot,row]));
+      grid.replaceChildren(...next.map(row=>{
+        const item=el('li','cart-pair-item'),pic=el('img'),info=el('div','cart-pair-info');
+        pic.src=row.img;pic.alt='';pic.width=64;pic.height=53;pic.loading='lazy';
+        info.append(el('strong','',row.name),el('small','',row.reason),
+          el('small','',[row.color,row.cond,price.format(row.estimate/100)].join(' · ')));
+        const btn=el('button','cart-pair-add','Add one');btn.type='button';btn.dataset.pairLot=row.lot;
+        btn.setAttribute('aria-label','Add one '+row.color+' '+row.name+' to your Piece Pavilion cart');
+        item.append(pic,info,btn);return item;
+      }));
+    }
+    toggle.addEventListener('click',()=>{
+      signal.setOff(!signal.off());
+      if(eligible()) onEnable();
+      render();
+    });
+    grid.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-pair-lot]');
+      if(!button||button.disabled)return;
+      const row=get().find(item=>item.lot===button.dataset.pairLot);
+      const shown=current.get(button.dataset.pairLot);
+      if(!row||!shown||row.cents!==shown.cents||row.no!==shown.no||row.cond!==shown.cond||row.color!==shown.color||cart.estimatedCents({...row,price:row.cents/100},row.cents)!==shown.estimate){
+        render();announce('That suggestion changed. No item was added.');return;
+      }
+      button.disabled=true;
+      try{
+        const notice=cart.add({lot:row.lot,no:row.no,name:row.name,price:row.cents/100,img:row.img,color:row.color,cond:row.cond},row);
+        if(notice){announce(notice);button.disabled=false;return;}
+        onAdd(row);render();
+        (grid.querySelector('button')||document.querySelector('#cart-root .cart-bl-link'))?.focus({preventScroll:true});
+        announce(row.name+' added to your Piece Pavilion cart.');
+      }catch(_){button.disabled=false;announce('Couldn’t add the item. Try again.');}
+    });
+    return {render,eligible};
+  }
+  window.ppCartPairs={mount};
+  if(typeof module==='object'&&module.exports)module.exports={picks,mount};
+})();
