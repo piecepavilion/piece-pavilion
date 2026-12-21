@@ -870,7 +870,7 @@ if (cartRoot && window.ppCartItems) {
         typeof row.color!=='string' || !['New','Used'].includes(row.cond) ||
         row.color!==item.color || row.cond!==item.cond ||
         row.cents!==Math.round(Number(item.price)*100)) return primary;
-    return {color:row.color,cond:row.cond,stockLimit:row.qty,stockState:'recent'};
+    return {color:row.color,cond:row.cond,stockLimit:row.qty,stockState:'recent',unitCents:row.cents};
   }
 
   const status = document.getElementById('cart-action-status');
@@ -888,22 +888,27 @@ if (cartRoot && window.ppCartItems) {
       '&body=' + encodeURIComponent(body);
   };
 
+  let renderedCartMarkup=null;
   const render = (preferred=null) => {
     const focused=document.activeElement;
     const row=focused?.closest?.('[data-cart-lot]');
     const action=focused?.dataset?.cartAction;
     const items = cart.read();
     if (!items.length) {
-      cartRoot.innerHTML =
+      const emptyMarkup=
         '<div class="cart-empty"><div class="big">🧱</div>' +
         '<p>Your cart is empty &mdash; let’s fix that.</p><br>' +
         '<a class="btn-primary" href="/#featured">Browse the Store &rarr;</a></div>';
+      if(emptyMarkup===renderedCartMarkup) return;
+      cartRoot.innerHTML=renderedCartMarkup=emptyMarkup;
       if(preferred || row)cartRoot.querySelector('.cart-empty a')?.focus({preventScroll:true});
       return;
     }
-    const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+    let totalCents=0;
     const rows = items.map((i, idx) => {
-      const {color,cond,stockLimit,stockState} = stockFor(i);
+      const {color,cond,stockLimit,stockState,unitCents} = stockFor(i);
+      const lineCents=cart.estimatedCents(i,unitCents)*i.qty;
+      totalCents+=lineCents;
       const stockText = stockState==='checking' ? 'Checking the inventory snapshot…'
         : stockState==='absent' || stockLimit===null ? 'Stock couldn’t be verified. Check BrickLink before adding more.'
         : stockLimit===0 ? 'Not available in our inventory snapshot'
@@ -921,15 +926,15 @@ if (cartRoot && window.ppCartItems) {
         '<span data-cart-quantity data-cart-action="quantity" tabindex="-1" aria-label="Quantity: ' + i.qty + '">' + i.qty + '</span>' +
         '<button type="button" data-cart-action="more" aria-label="Increase quantity" aria-describedby="cart-stock-' + idx + '"' +
         (stockLimit===null||i.qty>=stockLimit?' disabled':'') + '>+</button></span>' +
-        '<span class="cart-row-price">' + money(i.price * i.qty) + '</span>' +
+        '<span class="cart-row-price">' + money(lineCents/100) + '</span>' +
         '<a class="cart-bl-link" href="' + STORE_URL + '?itemID=' + encodeURIComponent(i.lot) + '" target="_blank" rel="noopener">Open on BrickLink ↗</a>' +
         '<button type="button" class="cart-remove" data-cart-action="remove" aria-label="Remove ' + escapeText(i.name||i.no) + '" title="Remove item">&times;</button>' +
       '</div>';
     }).join('');
 
-    cartRoot.innerHTML = rows +
+    const markup=rows +
       '<div class="cart-summary"><span>' + items.length + ' item' + (items.length > 1 ? 's' : '') +
-      '</span><span class="total">' + money(total) + '</span></div>' +
+      '</span><span class="total">' + money(totalCents/100) + '</span></div>' +
       '<div class="cart-checkout">' +
         '<h3>Ready to check out?</h3>' +
         '<p>Open each item on BrickLink. Enter the quantity you want and check available stock before adding it there. Review shipping and the final total before paying on BrickLink.</p>' +
@@ -940,6 +945,8 @@ if (cartRoot && window.ppCartItems) {
         '<a class="btn-secondary" id="reserve-cart" href="' + reserveMailto(items) + '">Reserve This Cart →</a>' +
       '</div>' +
       '<button type="button" class="cart-clear" id="cart-clear">Empty cart</button>';
+    if(markup===renderedCartMarkup) return;
+    cartRoot.innerHTML=renderedCartMarkup=markup;
     if(preferred || row) {
       const anchor = preferred || {row,action};
       const matching = Array.from(cartRoot.querySelectorAll('[data-cart-lot]')).find(next=>
@@ -1007,10 +1014,15 @@ if (cartRoot && window.ppCartItems) {
     if(cart.read().length) {
       cart.loadSnapshot(force).then(()=>render());
       recentSnapshot().then(()=>render());
+      cart.loadOffers(force).then(()=>render());
     }
     render();
   }
   refreshCartStock();
+  // Refresh independently of the inventory snapshot, including when an open cart crosses an expiry.
+  function refreshOffers() { if(!document.hidden&&cart.read().length) cart.loadOffers().then(()=>render()); }
+  setInterval(refreshOffers,15000);
+  document.addEventListener('visibilitychange',refreshOffers);
   window.addEventListener('storage',e=>{if(e.key===cart.key||e.key===null)refreshCartStock();});
   window.addEventListener('pageshow',e=>{if(e.persisted)refreshCartStock(true);});
 }
