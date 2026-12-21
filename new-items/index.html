@@ -106,7 +106,7 @@ body{margin:0}
 .ni-cart-feedback{position:fixed;z-index:80;inset:auto auto max(1rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);padding:.58rem 1rem;border:1px solid #506884;border-radius:.75rem;background:#21364e;color:#fff;font:700 .88rem/1.35 system-ui,sans-serif;max-width:calc(100% - 2rem);width:max-content;box-sizing:border-box;text-align:center;box-shadow:0 4px 18px #172d4940;pointer-events:none}
 .ni-cart-feedback:empty{opacity:0}
 @media(max-width:560px){.ni-card-actions{grid-template-columns:minmax(0,1fr) 44px}.ni-add .ni-cart-copy{display:none}}
-</style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261220-toggle"></script><script defer src="/public-navigation.js?v=20261220-new-blog-label" data-pp-public-menu></script></head>
+</style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261220-exact-estimate"></script><script defer src="/public-navigation.js?v=20261220-new-blog-label" data-pp-public-menu></script></head>
 <body data-pp-nav-theme="clearance">
 <div data-pp-nav-mount data-pp-nav-new-items></div>
 <section class="ni-slider" aria-label="New items strip" hidden><div class="ni-rail" id="ni-rail" tabindex="0" aria-label="Browse new items"></div></section>
@@ -226,11 +226,13 @@ function start(host,{rows,cart,clock=Date.now}){
     }
     controls.set(row.lot,updateButton);
     updateButton();
-    action.addEventListener("click",()=>{
+    action.addEventListener("click",async()=>{
       let result;
       try{
         if(typeof cart?.toggle==="function"&&typeof cart?.selected==="function"){
           const selectedBefore=cart.selected(product);
+          if(!selectedBefore && cart.read().some(item=>String(item.lot)===row.lot)) await cart.loadExactStock?.();
+          if(selectedBefore!==cart.selected(product)) return;
           const next=cart.toggle(product);
           result=next.notice||(selectedBefore?"Removed from cart":"Added to cart");
           updateButton();

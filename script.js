@@ -815,7 +815,7 @@ document.addEventListener('click', async (e) => {
   let notice;
   try {
     const wasSelected=cart.selected(product);
-    if(!wasSelected) await cart.loadSnapshot();
+    if(!wasSelected) await Promise.all([cart.loadSnapshot(),cart.read().some(row=>String(row.lot)===String(product.lot)) ? cart.loadExactStock?.() : null]);
     if(cart.selected(product)!==wasSelected) return;
     const result=cart.toggle(product);
     notice=result.notice;
@@ -839,39 +839,8 @@ if (cartRoot && window.ppCartItems) {
   const cart = window.ppCartItems;
   const money = (n) => '$' + n.toFixed(2);
   const escapeText = value => esc(String(value??''));
-  const recentListingsMaxAge = 2*60*60*1000;
-  let recentListings=null, recentRequest=null;
-  function recentSnapshot() {
-    if(recentRequest) return recentRequest;
-    recentRequest=fetch('/new-items/latest.json',{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout?.(8000)})
-      .then(response=>{if(!response.ok)throw Error('Unavailable');return response.json();})
-      .then(payload=>{
-        const observed=Date.parse(payload.observedAt), now=Date.now();
-        if(payload.version!==1 || !Array.isArray(payload.rows) || payload.rows.length>30 ||
-          !Number.isFinite(observed) || observed>now || now-observed>=recentListingsMaxAge) throw Error('Stale snapshot');
-        const rows=new Map();
-        for(const item of payload.rows) {
-          const lot=String(item?.lot??'');
-          if(!/^\d{4,15}$/.test(lot)) continue;
-          rows.set(lot,rows.has(lot)?null:item);
-        }
-        recentListings={rows,expires:observed+recentListingsMaxAge};
-      })
-      .catch(()=>{recentListings=null;})
-      .finally(()=>{recentRequest=null;});
-    return recentRequest;
-  }
-  function stockFor(item) {
-    const primary=cart.details(item);
-    if(primary.stockState!=='absent' || !recentListings || Date.now()>=recentListings.expires) return primary;
-    const row=recentListings.rows.get(String(item.lot));
-    if(!row || typeof row.no!=='string' || row.no!==String(item.no) ||
-        !Number.isSafeInteger(row.qty) || row.qty<0 || !Number.isSafeInteger(row.cents) || row.cents<=0 ||
-        typeof row.color!=='string' || !['New','Used'].includes(row.cond) ||
-        row.color!==item.color || row.cond!==item.cond ||
-        row.cents!==Math.round(Number(item.price)*100)) return primary;
-    return {color:row.color,cond:row.cond,stockLimit:row.qty,stockState:'recent',unitCents:row.cents};
-  }
+  const stockFor = cart.stock;
+  const stockStamp=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 
   const status = document.getElementById('cart-action-status');
   const announce = message => { if(status)status.textContent=message; };
@@ -906,14 +875,14 @@ if (cartRoot && window.ppCartItems) {
     }
     let totalCents=0;
     const rows = items.map((i, idx) => {
-      const {color,cond,stockLimit,stockState,unitCents} = stockFor(i);
+      const {color,cond,stockLimit,stockState,unitCents,observed} = stockFor(i);
       const lineCents=cart.estimatedCents(i,unitCents)*i.qty;
       totalCents+=lineCents;
       const stockText = stockState==='checking' ? 'Checking the inventory snapshot…'
         : stockState==='absent' || stockLimit===null ? 'Stock couldn’t be verified. Check BrickLink before adding more.'
         : stockLimit===0 ? 'Not available in our inventory snapshot'
         : i.qty>stockLimit ? 'Only '+stockLimit+' shown in stock. Lower the quantity.'
-        : stockLimit+' shown in '+(stockState==='recent'?'the New Items snapshot':'stock');
+        : stockLimit+' shown in stock as of '+stockStamp.format(observed);
       return '<div class="cart-row" data-cart-lot="' + escapeText(i.lot) +
         '" data-cart-no="' + escapeText(i.no) + '">' +
         '<img src="' + escapeText(i.img) + '" alt="" loading="lazy" />' +
@@ -1013,14 +982,19 @@ if (cartRoot && window.ppCartItems) {
   function refreshCartStock(force=false) {
     if(cart.read().length) {
       cart.loadSnapshot(force).then(()=>render());
-      recentSnapshot().then(()=>render());
+      cart.loadExactStock(force).then(()=>render());
       cart.loadOffers(force).then(()=>render());
     }
     render();
   }
   refreshCartStock();
   // Refresh independently of the inventory snapshot, including when an open cart crosses an expiry.
-  function refreshOffers() { if(!document.hidden&&cart.read().length) cart.loadOffers().then(()=>render()); }
+  function refreshOffers() {
+    if(!document.hidden&&cart.read().length) {
+      cart.loadOffers().then(()=>render());
+      cart.loadExactStock().then(()=>render());
+    }
+  }
   setInterval(refreshOffers,15000);
   document.addEventListener('visibilitychange',refreshOffers);
   window.addEventListener('storage',e=>{if(e.key===cart.key||e.key===null)refreshCartStock();});

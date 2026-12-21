@@ -269,12 +269,15 @@
       view.hidden = !active;
     }
     syncCart();
-    add.addEventListener("click", () => {
+    add.addEventListener("click", async () => {
       if (!addAllowed() && !cart.selected(product)) {
         note.textContent = "Deal no longer active.";
         return;
       }
       try {
+        const selectedBefore=cart.selected(product);
+        if(!selectedBefore && cart.read().some(item=>String(item.lot)===deal.id)) await cart.loadExactStock?.();
+        if(selectedBefore!==cart.selected(product) || (!selectedBefore && !addAllowed())) return;
         const result = cart.toggle(product);
         note.textContent = result.notice || (result.selected
           ? "Added one to your Piece Pavilion cart." : "Removed one from your Piece Pavilion cart.");

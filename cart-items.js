@@ -10,6 +10,42 @@
   });
   const sameLot = (left,right) => String(left.lot) === String(right.lot) && String(left.no) === String(right.no);
   let pending, snapshot, state='unchecked';
+  let exactRequest, exactStock=null, exactState='unchecked', stockAttempt=0;
+  // This is a timestamped BrickLink snapshot, not reserved stock. Normal
+  // Actions refreshes sometimes arrive hours apart; never use a snapshot over 6h old.
+  const maxStockAge=6*60*60*1000;
+  function loadExactStock(force=false) {
+    if(exactRequest) return exactRequest;
+    if(!force && exactState!=='unchecked' && Date.now()-stockAttempt<60_000) return Promise.resolve();
+    stockAttempt=Date.now(); exactState='checking';
+    exactRequest=fetch('/cart/stock.json',{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout?.(8000)})
+      .then(r=>{if(!r.ok)throw Error('Stock unavailable');return r.json();})
+      .then(data=>{
+        const observed=time(data.observedAt), now=Date.now();
+        if(data.version!==1 || !Array.isArray(data.rows) || data.rows.length>8000 ||
+          !Number.isFinite(observed)||observed>now||now-observed>=maxStockAge)throw Error('Stale stock');
+        const rows=new Map();
+        for(const row of data.rows) {
+          const lot=row?.lot;
+          if(typeof lot!=='string'||!/^\d{4,15}$/.test(lot))throw Error('Invalid lot');
+          if(rows.has(lot)){rows.set(lot,null);continue;}
+          const valid=typeof row.no==='string'&&row.no.length>0&&row.no.length<=64&&
+            typeof row.color==='string'&&row.color.length<=80&&['New','Used'].includes(row.cond)&&
+            Number.isSafeInteger(row.qty)&&row.qty>0&&Number.isSafeInteger(row.cents)&&row.cents>0;
+          rows.set(lot,valid?row:null);
+        }
+        exactStock={rows,observed,expires:observed+maxStockAge};exactState='ready';
+      }).catch(()=>{exactState='failed';}).finally(()=>{exactRequest=null;});
+    return exactRequest;
+  }
+  function stock(item) {
+    const base=variant(item);
+    const row=exactStock && Date.now()<exactStock.expires ? exactStock.rows.get(String(item.lot)) : null;
+    if(row && sameLot(row,item) && (!base.cond||row.cond===base.cond) && (!base.color||row.color===base.color)) {
+      return {color:row.color,cond:row.cond,stockLimit:row.qty,stockState:'exact',unitCents:row.cents,observed:exactStock.observed};
+    }
+    return {color:base.color,cond:base.cond,stockLimit:null,stockState:exactState==='checking'?'checking':'unverified'};
+  }
   let offerRequest, offers=null, offersObserved=0, offersServerTime=0;
   const cents = value => typeof value==='number' && Number.isFinite(value) && value>=0 &&
     Number.isSafeInteger(Math.round(value*100)) ? Math.round(value*100) : null;
@@ -56,7 +92,7 @@
     if(offer && performance.now()-offersObserved<maxOfferAge &&
        sameLot(offer,item) && offerTime()<offer.until) return offer.cents;
     const row=snapshot?.get(String(item.lot));
-    return (row && sameLot(row,item)?cents(row.price):null) ?? recentCents ?? cents(item.price) ?? 0;
+    return recentCents ?? (row && sameLot(row,item)?cents(row.price):null) ?? cents(item.price) ?? 0;
   }
   function loadSnapshot(refresh=false) {
     if (pending) return pending;
@@ -107,13 +143,15 @@
     return items.some(row => sameLot(row,product) && row.storefrontUnit===true);
   }
   function mutateAdd(items, existing, product, listing) {
-    const meta=listing && sameLot(listing,product) ? variant(listing) : details(existing||product);
+    const labels=listing && sameLot(listing,product) ? variant(listing) : details(existing||product);
+    const checked=stock({...product,color:existing?.color||labels.color,cond:existing?.cond||labels.cond});
+    const meta={color:checked.color||labels.color,cond:checked.cond||labels.cond,stockLimit:checked.stockLimit};
     if(meta.stockLimit===0 || (existing && (meta.stockLimit===null || existing.qty>=meta.stockLimit))) {
       return meta.stockLimit===null ? 'Check stock on BrickLink' : 'Stock limit reached';
     }
-    const labels={color:meta.color,cond:meta.cond};
-    if(existing) Object.assign(existing,labels,{qty:existing.qty+1});
-    else items.push({...product,...labels,qty:1});
+    const labelsForCart={color:meta.color,cond:meta.cond};
+    if(existing) Object.assign(existing,labelsForCart,{qty:existing.qty+1});
+    else items.push({...product,...labelsForCart,qty:1});
     return '';
   }
   function add(product, listing) {
@@ -149,5 +187,5 @@
     button.classList.toggle('added',active);
     if(!button._cartTimer) button.textContent=active ? 'In cart ✓' : idle;
   }
-  window.ppCartItems = {read,write,add,details,loadSnapshot,loadOffers,estimatedCents,key,toggle,selected,paintButton};
+  window.ppCartItems = {read,write,add,details,loadSnapshot,loadExactStock,stock,loadOffers,estimatedCents,key,toggle,selected,paintButton};
 })();

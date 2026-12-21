@@ -796,7 +796,7 @@
   </footer>
   </div>
 
-  <script src="/cart-items.js?v=20261220-toggle"></script>
+  <script src="/cart-items.js?v=20261220-exact-estimate"></script>
   <script src="/script.js?v=20261219-cart-fixes"></script>
   <script src="/parts/part-compare.js?v=1" defer></script>
   <script>
@@ -1106,12 +1106,15 @@
     window.addEventListener('storage',e=>{if(e.key==='pp-cart'||e.key===null)syncCartButtons();});
 
     // Toggle one copy of the exact displayed lot using its snapshot quantity.
-    function addToCart(it,btn){
+    async function addToCart(it,btn){
       const cart=window.ppCartItems;
       if(!cart?.toggle)return;
       let notice;
       const product={lot:it.lot,no:it.no,name:it.name,price:Number(it.price)||0,img:img(it)};
       try {
+        const wasSelected=cart.selected(product);
+        if(!wasSelected && cart.read().some(row=>String(row.lot)===String(product.lot))) await cart.loadExactStock?.();
+        if(wasSelected!==cart.selected(product)) return;
         const result=cart.toggle(product,it);
         notice=result.notice;
         if(result.selected && !notice && typeof gtag==='function') {
