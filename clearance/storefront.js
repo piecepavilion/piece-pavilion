@@ -97,6 +97,26 @@
     return mixed;
   }
 
+  function stripRank(type, name) {
+    if (type === "MINIFIG" || type === "SET") return 0;
+    if (type === "PART" && /\b(?:pattern(?:ed)?|print(?:ed)?)\b/i.test(name)) {
+      return /^tile\b/i.test(name.trim()) ? 0 : 1;
+    }
+    return 2;
+  }
+
+  function spotlightType(item) {
+    // Exact-lot generated catalog image; a display category may be overridden.
+    if (!item.imageUrl || !item.no) return "";
+    try {
+      const url = new URL(item.imageUrl);
+      if (url.origin !== "https://img.bricklink.com") return "";
+      const match = url.pathname.match(/^\/ItemImage\/([SMP])N\/\d+\/([^/]+)\.png$/i);
+      if (!match || decodeURIComponent(match[2]).toLowerCase() !== item.no.toLowerCase()) return "";
+      return { S: "SET", M: "MINIFIG", P: "PART" }[match[1].toUpperCase()] || "";
+    } catch (_) { return ""; }
+  }
+
   const spotlightPeriod = 6 * 60 * 60 * 1000;
   function spotlightPicks(items, now) {
     // A stable, mixed deck so the same six-hour block looks the same on every visit.
@@ -105,7 +125,10 @@
     if (!deck.length) return [];
     const step = deck.length > 15 ? 7 : 1;
     const start = (Math.floor(now / spotlightPeriod) * step) % deck.length;
-    return deck.slice(start).concat(deck.slice(0, start)).slice(0, 15);
+    // Keep the six-hour rotation as the tie-breaker within each priority.
+    return deck.slice(start).concat(deck.slice(0, start))
+      .map(item => ({ item, rank: stripRank(spotlightType(item), item.name) }))
+      .sort((a, b) => a.rank - b.rank).slice(0, 15).map(entry => entry.item);
   }
 
   function spotlightMotion(track, button) {
