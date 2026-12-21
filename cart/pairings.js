@@ -28,19 +28,20 @@
     'Black':11,'Lime':34,'Light Bluish Gray':86
   }));
   const norm = value => String(value||'').trim().toLowerCase();
-  const shape = name => norm(name).split(/\s+with\s+/)[0].replace(/[^a-z0-9]+/g,' ').trim();
+  const family = name => norm(name).replace(/\b\d+(?:\s*[x×]\s*\d+)+\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
   const typeSet = new Set(['PART','MINIFIG','SET','GEAR']);
   function picks(items, snapshot, catalog, recent=[], now=Date.now()) {
     if ((!items.length&&!recent.length) || !snapshot || snapshot.observed>now || now>=snapshot.expires || !Array.isArray(catalog)) return [];
     const found=new Map(), byNo=new Map(), byFamily=new Map();
-    const haveLots=new Set(items.map(item=>String(item.lot)));
-    const haveVariants=new Set(items.flatMap(i=>{
-      const blankOrColor=i.color || snapshot.rows.get(String(i.lot))?.color || '';
-      return [i.no+'|'+blankOrColor];
-    }));
+    const seenLots=new Set([...items,...recent].map(item=>String(item.lot)));
+    const seenDesigns=new Set(items.map(item=>String(item.no||'').toLowerCase()));
+    for(const lot of seenLots){
+      const row=snapshot.rows.get(lot);
+      if(row)seenDesigns.add(row.no.toLowerCase());
+    }
     const offer=(row,score,reason,fromCart)=>{
-      if(!row || haveLots.has(row.lot) || haveVariants.has(row.no+'|'+row.color) || !reason)return;
-      const key=row.no+'|'+row.color;
+      if(!row || seenLots.has(row.lot) || seenDesigns.has(row.no.toLowerCase()) || !reason)return;
+      const key=row.no.toLowerCase();
       const previous=found.get(key);
       if(previous && (previous.score>score || (previous.score===score&&previous.cents<=row.cents)))return;
       found.set(key,{...row,score,reason,fromCart});
@@ -59,10 +60,11 @@
       const v=parse(r);
       if(!v)continue;
       byLot.set(v.lot,v);
+      if(seenLots.has(v.lot))seenDesigns.add(v.no.toLowerCase());
       if(!byNo.has(v.no))byNo.set(v.no,[]);
       byNo.get(v.no).push(v);
       if(v.type==='PART'&&v.cat&&v.cat!=='(Other)'){
-        const key=v.cat+'|'+shape(v.name);
+        const key=v.cat+'|'+family(v.name);
         if(!byFamily.has(key))byFamily.set(key,[]);
         byFamily.get(key).push(v);
       }
@@ -92,22 +94,16 @@
             img:'https://img.bricklink.com/ItemImage/PN/'+colors.get(raw.color)+'/'+target+'.png'},80+anchor.score,why+' '+place,anchor.cart);
         }
       }
-      for(const row of byNo.get(anchor.no)||[])
-        if(row.color!==anchor.color)offer(row,40+anchor.score,'Another color of an item '+place,anchor.cart);
-      const relatives=anchor.type==='PART'&&anchor.cat&&anchor.name?byFamily.get(anchor.cat+'|'+shape(anchor.name)):[];
+      const relatives=anchor.type==='PART'&&anchor.cat&&anchor.name?byFamily.get(anchor.cat+'|'+family(anchor.name)):[];
       for(const row of relatives||[])if(row.no!==anchor.no)offer(row,22+anchor.score,'Similar to a part '+place,anchor.cart);
     }
     const ranked=[...found.values()].sort((a,b)=>b.score-a.score||a.cents-b.cents||a.lot.localeCompare(b.lot));
-    const selected=[], counts=new Map(), used=new Set(), viewed=ranked.filter(r=>!r.fromCart);
-    for(const limit of [1,2,3]){
-      while(selected.length<7){
-        const available=row=>!used.has(row.lot)&&(counts.get(row.no)||0)<limit;
-        // Keep strong cart matches up front, while allowing recent interest into a full row.
-        const next=(selected.length===3||selected.length===6 ? viewed.find(available) : null)
-          ||ranked.find(available);
-        if(!next)break;
-        selected.push(next);used.add(next.lot);counts.set(next.no,(counts.get(next.no)||0)+1);
-      }
+    const selected=[], viewed=ranked.filter(row=>!row.fromCart);
+    while(selected.length<7){
+      const available=row=>!selected.includes(row);
+      const next=((selected.length===3||selected.length===6)?viewed.find(available):null)||ranked.find(available);
+      if(!next)break;
+      selected.push(next);
     }
     return selected;
   }
@@ -117,7 +113,13 @@
     const grid=section.querySelector('.cart-pair-grid');
     const toggle=section.querySelector('.cart-pair-switch');
     const signal=window.ppCartRecommendationSignals;
-    if(!signal)return null;
+    const status=section.querySelector('.cart-pair-state');
+    const explainer=section.querySelector('.cart-pair-explainer');
+    if(!signal||!status||!explainer)return null;
+    let interacted=false;
+    function optedIn(){
+      try{return localStorage.getItem('pp-cart-recommendations')==='on';}catch(_){return false;}
+    }
     function eligible(){return !signal.off()&&(cart.read().length>0||signal.recent().length>0);}
     const get=()=>signal.off()?[]:picks(cart.read(),stock(),cart.catalog(),signal.recent());
     let signature='', current=new Map();
@@ -127,25 +129,33 @@
       const off=signal.off();
       const next=get().map(row=>({...row, estimate:cart.estimatedCents({...row,price:row.cents/100},row.cents)}));
       const sig=JSON.stringify(next.map(row=>[row.lot,row.estimate,row.qty,row.name,row.color,row.cond,row.reason]));
-      const show=off||next.length>0||cart.read().length>0||signal.recent().length>0;
-      section.hidden=!show;
+      const hasSignals=cart.read().length>0||signal.recent().length>0;
+      section.hidden=!(interacted||off||optedIn()||hasSignals);
       toggle.textContent=off?'Turn on recommendations':'Turn off recommendations';
       grid.hidden=off||!next.length;
-      section.querySelector('#cart-pair-heading').hidden=off||!next.length;
-      section.querySelector('.cart-pair-explainer').hidden=off||!next.length;
+      explainer.hidden=off||!next.length;
+      status.hidden=!off&&next.length>0;
+      const message=off?'Recommendations are off. Your recent item views were cleared.':
+        hasSignals?'No in-stock matches to show yet. Try another item.':
+        'Recommendations are on. Browse or add an item to see matches here.';
+      if(status.textContent!==message)status.textContent=message;
       if(sig===signature)return;
       signature=sig;current=new Map(next.map(row=>[row.lot,row]));
       grid.replaceChildren(...next.map(row=>{
         const item=el('li','cart-pair-item'),pic=el('img'),info=el('div','cart-pair-info');
         pic.src=row.img;pic.alt='';pic.width=64;pic.height=53;pic.loading='lazy';
-        info.append(el('strong','',row.name),el('small','',row.reason),
-          el('small','',[row.color,row.cond,price.format(row.estimate/100)].join(' · ')));
+        info.append(el('strong','cart-pair-name',row.name),el('small','cart-pair-reason',row.reason),
+          el('small','cart-pair-details',[row.color,row.cond].filter(Boolean).join(' · ')));
+        const foot=el('div','cart-pair-foot');
+        foot.append(el('strong','cart-pair-price',price.format(row.estimate/100)));
         const btn=el('button','cart-pair-add','Add one');btn.type='button';btn.dataset.pairLot=row.lot;
         btn.setAttribute('aria-label','Add one '+row.color+' '+row.name+' to your Piece Pavilion cart');
-        item.append(pic,info,btn);return item;
+        foot.append(btn);
+        item.append(pic,info,foot);return item;
       }));
     }
     toggle.addEventListener('click',()=>{
+      interacted=true;
       signal.setOff(!signal.off());
       if(eligible()) onEnable();
       render();
