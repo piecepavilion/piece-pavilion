@@ -23,6 +23,14 @@
   <style>.announcement-banner{visibility:hidden}.announcement-banner.is-ready{visibility:visible}  #cart-pairings{margin:1.6rem 0 2rem;padding:1rem;border:1px solid #d9e2eb;border-radius:.8rem;background:#f6f9fc;color:#20344e}
   #cart-pairings[hidden]{display:none}
   #cart-pairings h2{font-size:1.13rem;margin:0 0 .65rem;color:inherit}
+  .cart-duo,.cart-browse-empty{padding:.85rem;border:1px solid #d9e2eb;border-radius:.75rem;background:#fff}
+  .cart-duo{margin-bottom:.75rem}
+  .cart-browse-empty{margin:1rem 0 1.25rem}
+  .cart-duo[hidden],.cart-browse-empty[hidden]{display:none}
+  .cart-duo h3,.cart-browse-empty h2{font-size:1rem;margin:0 0 .4rem}
+  .cart-duo-details,.cart-browse-empty p{font-size:.83rem;margin:.25rem 0 .65rem}
+  .cart-browse-links{display:flex;gap:.8rem 1rem;flex-wrap:wrap;font-size:.9rem}
+  .cart-browse-links a{color:#284c74;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;font-weight:700}
   .cart-pair-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem .8rem}
   .cart-pair-switch{border:1px solid #b8cadb;background:#fff;border-radius:99px;color:#344d69;cursor:pointer;padding:.3rem .7rem;min-height:44px;font:650 .75rem system-ui}
   .cart-pair-explainer,.cart-pair-state{margin:.2rem 0 .75rem;font-size:.83rem;color:#42576e}
@@ -182,6 +190,11 @@
       <div id="cart-root"></div>
       <p id="cart-action-status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 
+      <section id="cart-browse-empty" class="cart-browse-empty" aria-labelledby="cart-browse-heading" hidden>
+        <h2 id="cart-browse-heading">Find something for your cart</h2>
+        <p>See what just arrived or browse current deals.</p>
+        <div class="cart-browse-links"><a href="/new-items/">Shop New Items</a><a href="/clearance/">Browse Clearance</a></div>
+      </section>
       <section id="cart-pairings" aria-labelledby="cart-pair-heading" hidden>
         <div class="cart-pair-head">
           <h2 id="cart-pair-heading">Goes with what you picked</h2>
@@ -189,6 +202,11 @@
         </div>
         <p class="cart-pair-state" role="status" hidden></p>
         <p class="cart-pair-explainer">Based on your cart and item links you open on this site in this tab.</p>
+        <section id="cart-compatible-pair" class="cart-duo" aria-labelledby="cart-duo-heading" hidden>
+          <h3 id="cart-duo-heading">Better together: wheel + tire</h3>
+          <p class="cart-duo-details"></p>
+          <button type="button" class="cart-pair-add">Add one of each</button>
+        </section>
         <ul class="cart-pair-grid" id="cart-pair-grid"></ul>
       </section>
 
@@ -239,7 +257,7 @@
 
   </div><!-- end .main-content -->
   <script src="/cart-items.js?v=20261221-cart-pairings"></script>
-  <script src="/cart/pairings.js?v=20261221b"></script>
+  <script src="/cart/pairings.js?v=20261221c"></script>
   <script src="/script.js?v=20261220-exact-cart-stock"></script>
   <script src="/cart/wishlist.js?v=20261204b"></script>
 </body>
