@@ -26,3 +26,17 @@
 .series-jump-control select{max-width:100%;width:min(100%,17rem);min-height:44px;padding:.4rem .65rem;border:1px solid #92a9bf;border-radius:.55rem;background:#fff;color:var(--ink);font:inherit}
 .series-jump-control select:focus-visible{outline:3px solid #a45408;outline-offset:2px}
 .series-checklist summary{scroll-margin-top:.75rem}
+
+/* Make the expanded figure list shorter without squeezing phone screens. */
+@media (min-width:700px){
+  .series-checklist-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.4rem;
+    align-items:start;
+  }
+}
+@media (min-width:1040px){
+  .hub-grid:has(.series-checklist[open]){
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.58fr) minmax(0,1.75fr);
+  }
+}
