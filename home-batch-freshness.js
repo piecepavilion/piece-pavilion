@@ -6,8 +6,10 @@
   const feeds = [
     { kind: 'new-items', attr: 'data-pp-new-items-fresh', minimum: 2 },
     { kind: 'clearance', attr: 'data-pp-clearance-fresh', minimum: 1 },
+    { kind: 'blog', attr: 'data-pp-blog-fresh', hours: 6, path: '/blog/latest.json' },
   ].map(feed => ({ ...feed, published: NaN }));
-  const duration = 2 * 60 * 60 * 1000;
+  const hour = 60 * 60 * 1000;
+  const duration = 3 * hour;
   const interval = 60_000;
   const root = document.documentElement;
   const stamped = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -36,10 +38,12 @@
   document.body.append(controls);
 
   function publishedAt(record, feed) {
-    if (record?.version !== 1 || record.kind !== feed.kind ||
+    if (feed.kind === 'blog') {
+      if (typeof record?.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(record.slug)) return NaN;
+    } else if (record?.version !== 1 || record.kind !== feed.kind ||
         typeof record.batchId !== 'string' || !batchId.test(record.batchId) ||
         !Number.isSafeInteger(record.itemCount) || record.itemCount < feed.minimum) return NaN;
-    const value = record.publishedAt;
+    const value = feed.kind === 'blog' ? record.published : record.publishedAt;
     if (typeof value !== 'string' || !stamped.test(value)) return NaN;
     const wall = Date.parse(value.slice(0, 19) + 'Z');
     if (!Number.isFinite(wall) || new Date(wall).toISOString().slice(0, 19) !== value.slice(0, 19)) return NaN;
@@ -59,7 +63,7 @@
     let showing = false;
     for (const feed of feeds) {
       const age = now - (isTest ? testStarted : feed.published);
-      const windowLength = publicPreview ? publicPreviewEnd - publicPreviewStart : isTest ? previewDuration : duration;
+      const windowLength = publicPreview ? publicPreviewEnd - publicPreviewStart : isTest ? previewDuration : (feed.hours ? feed.hours * hour : duration);
       const fresh = age >= 0 && age < windowLength;
       root.toggleAttribute(feed.attr, fresh);
       if (fresh) {
@@ -75,7 +79,7 @@
     try {
       const opts = { cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } };
       if (typeof globalThis.AbortSignal?.timeout === 'function') opts.signal = AbortSignal.timeout(8000);
-      const response = await fetch('/' + feed.kind + '/latest-batch.json', opts);
+      const response = await fetch(feed.path || '/' + feed.kind + '/latest-batch.json', opts);
       return publishedAt(response.ok ? await response.json() : null, feed);
     } catch (_) {
       return NaN;
@@ -95,6 +99,16 @@
       pending = false;
     }
   }
+  // The shared menu builds its phone links during its deferred script run.
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const link of document.querySelectorAll(':is(#site-header,#sidebar) a[href="/blog/"]')) {
+      if (link.querySelector('.nav-blog-new') || !/^New\s+Blog$/i.test(link.textContent.trim())) continue;
+      const word = document.createElement('span');
+      word.className = 'nav-blog-new';
+      word.textContent = 'New';
+      link.replaceChildren(word, document.createTextNode(' Blog'));
+    }
+  }, { once: true });
   check();
   if (monitoringRealDeals) setInterval(check, interval);
   document.addEventListener('visibilitychange', check);
