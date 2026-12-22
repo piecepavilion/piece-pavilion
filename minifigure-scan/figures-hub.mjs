@@ -82,7 +82,7 @@ function waveList(waves,expanded,category){
     // Keep two disclosure states for Series 14, but one collection keyed by its wave ID.
     const viewKey='checklist:'+w.id+(w.id===halloweenId&&category==='Series 11–20'?':numbered':'');
     const checklist=attachChecklist(w,expanded.has(viewKey));
-    if(checklist)checklist.dataset.key=viewKey;
+    if(checklist){checklist.dataset.key=viewKey;checklist.dataset.waveId=w.id;}
     const link=el('a',checklist?'View on BrickLink ↗':w.name);
     link.href=catalogURL(w.id);
     link.target='_blank';
@@ -96,6 +96,38 @@ function waveList(waves,expanded,category){
   }
   return list;
 }
+const picker=by('series-jump');
+function refreshPicker(root,available){
+  if(!picker)return;
+  const ids=new Set([...root.querySelectorAll('.series-checklist[data-wave-id]')].map(node=>node.dataset.waveId));
+  const options=available.filter(w=>ids.has(w.id)).sort((a,b)=>
+    (seriesBoxes[a.id]??99)-(seriesBoxes[b.id]??99)||a.name.localeCompare(b.name));
+  picker.replaceChildren(new Option('Choose a series',''),...options.map(w=>{
+    const n=seriesBoxes[w.id];
+    const label=n&&!w.name.startsWith('Series '+n+' ')&&w.name!=='Series '+n
+      ? 'Series '+n+' · '+w.name : w.name;
+    return new Option(label,w.id);
+  }));
+  by('series-jump-control').hidden=!options.length;
+}
+picker?.addEventListener('change',()=>{
+  const id=picker.value;
+  picker.value='';
+  if(!id)return;
+  const details=[...by('figure-groups').querySelectorAll('.series-checklist[data-wave-id]')];
+  const target=details.find(node=>node.dataset.waveId===id);
+  if(!target)return;
+  for(const node of details)if(node!==target)node.open=false;
+  for(let parent=target.parentElement;parent&&parent.id!=='figure-groups';parent=parent.parentElement){
+    if(parent.tagName==='DETAILS')parent.open=true;
+  }
+  target.open=true;
+  const summary=target.firstElementChild;
+  requestAnimationFrame(()=>{
+    summary.focus({preventScroll:true});
+    summary.scrollIntoView({block:'start',behavior:'instant'});
+  });
+});
 let last;
 function render(now=new Date()){
   const today=scannerDay(now);
@@ -153,6 +185,7 @@ function render(now=new Date()){
       return [group];
     });
     root.replaceChildren(...groups);
+    refreshPicker(root,today.available);
   }
   last=today.day;
 }
