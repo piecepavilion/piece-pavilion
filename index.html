@@ -29,8 +29,7 @@
     /* Highlight the lettering only, without tinting or resizing the links. */
     html[data-pp-new-items-fresh] :is(#site-header,#sidebar) a[href="/new-items/"] {--pp-highlight:#034dcc;color:var(--pp-highlight)}
     html[data-pp-clearance-fresh] :is(#site-header,#sidebar) a[href="/clearance/"] {--pp-highlight:#d60826;color:var(--pp-highlight)}
-    html[data-pp-public-highlight-test] #nav-blog .nav-blog-new,
-    #nav-blog:is(.is-fresh,.is-fresh-bl) .nav-blog-new {--pp-highlight:#d60826;color:var(--pp-highlight);animation:none}
+    html:is([data-pp-public-highlight-test],[data-pp-blog-fresh]) :is(#site-header,#sidebar) .nav-blog-new {--pp-highlight:#d60826;color:var(--pp-highlight);animation:none}
     @media(prefers-reduced-motion:no-preference){
       html[data-pp-clearance-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/clearance/"] {
         animation:ppClearanceWord .95s steps(1,end) -.08s infinite;
@@ -38,8 +37,7 @@
       html[data-pp-new-items-fresh]:not([data-pp-highlight-paused]) :is(#site-header,#sidebar) a[href="/new-items/"] {
         animation:ppNewItemsWord 1.18s steps(1,end) -.42s infinite;
       }
-      html[data-pp-public-highlight-test]:not([data-pp-highlight-paused]) #nav-blog .nav-blog-new,
-      html:not([data-pp-highlight-paused]) #nav-blog:is(.is-fresh,.is-fresh-bl) .nav-blog-new {
+      html:is([data-pp-public-highlight-test],[data-pp-blog-fresh]):not([data-pp-highlight-paused]) :is(#site-header,#sidebar) .nav-blog-new {
         animation:ppBlogNewWord 1.43s steps(1,end) -.82s infinite;
       }
       @keyframes ppClearanceWord{0%,68%,100%{color:var(--pp-highlight)}38%{color:#283344}}
@@ -51,7 +49,7 @@
     #pp-highlight-controls button{font:inherit;padding:.38rem;color:inherit;border:0;background:none;cursor:pointer;text-decoration:underline}
     @media(prefers-reduced-motion:reduce){#pp-highlight-controls button{display:none}}
   </style>
-  <script defer src="/home-batch-freshness.js?v=20261220-public-710"></script>
+  <script defer src="/home-batch-freshness.js?v=20261222-three-hours"></script>
   <script src="/blog/coming-soon/releases-nav.js?v=20261203-10min" defer></script>
   <style id="pp-home-nav-fit">
     .site-header .header-staff-lock { display:inline-grid; place-items:center; width:44px; height:44px; flex:0 0 44px; border-radius:10px; color:var(--ink); }
