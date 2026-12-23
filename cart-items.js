@@ -43,13 +43,20 @@
           }
           const reduced=Number.isSafeInteger(row.saleCents)&&row.saleCents>=0&&row.saleCents<regular
             ? row.saleCents : Math.round(regular*(100-pct)/100);
-          next.set(lot,reduced>=0&&reduced<regular?{lot,no:row.no,cents:reduced,until}:null);
+          next.set(lot,reduced>=0&&reduced<regular?{lot,no:row.no,cents:reduced,regular,until}:null);
         }
         offers=next;
         // Elapsed request time biases toward ending offers early, never late.
         offersObserved=requested; offersServerTime=data.serverNow;
       }).catch(()=>{offers=null;}).finally(()=>{offerRequest=null;});
     return offerRequest;
+  }
+  function activeOfferCents(item) {
+    const offer=offers?.get(String(item.lot));
+    const regular=cents(item.price);
+    return offer && performance.now()-offersObserved<maxOfferAge &&
+       sameLot(offer,item) && offerTime()<offer.until && regular===offer.regular
+      ? offer.cents : null;
   }
   function estimatedCents(item, recentCents=null) {
     const offer=offers?.get(String(item.lot));
@@ -194,5 +201,5 @@
     });
   }
   window.ppCartRecommendationSignals={off:recDisabled,setOff:recSet,recent:recRead};
-  window.ppCartItems = {catalog:()=>snapshot?[...snapshot.values()].filter(Boolean):[],read,write,add,details,loadSnapshot,loadOffers,estimatedCents,key,toggle,selected,paintButton};
+  window.ppCartItems = {catalog:()=>snapshot?[...snapshot.values()].filter(Boolean):[],read,write,add,details,loadSnapshot,loadOffers,estimatedCents,activeOfferCents,key,toggle,selected,paintButton};
 })();

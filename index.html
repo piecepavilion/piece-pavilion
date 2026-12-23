@@ -1239,8 +1239,46 @@
 
   </div><!-- end .main-content -->
 
-  <script src="/cart-items.js?v=20261220-toggle"></script>
+  <script src="/cart-items.js?v=20261223-home-offers"></script>
   <script src="/script.js?v=20261220-toggle"></script>
+  <script>
+  (() => {
+    const cart=window.ppCartItems;
+    if(!cart?.activeOfferCents) return;
+    // Reuse the cart's exact-lot, catalog, server clock and verified-offer checks.
+    // Leave the button's underlying regular price intact for expired-cart fallback.
+    const paint=()=>{
+      for(const card of document.querySelectorAll('#featured-grid .featured-item, #newest .featured-item')) {
+        const btn=card.querySelector('.add-cart-btn');
+        const label=card.querySelector('.featured-price');
+        if(!btn||!label) continue;
+        const {lot,no,price}=btn.dataset;
+        let url; try{url=new URL(card.href);}catch(_){continue;}
+        if(url.origin!=='https://store.bricklink.com'||url.username||url.password||
+           url.pathname.toLowerCase()!=='/piecepavilion'||
+           url.searchParams.getAll('itemID').length!==1||url.searchParams.get('itemID')!==lot||
+           !/^\d{4,15}$/.test(lot)||!no||!price||!/^\d+(?:\.\d{1,2})?$/.test(price)) continue;
+        const base=Number(price);
+        if(!Number.isFinite(base)||base<=0)continue;
+        const sale=cart.activeOfferCents({lot,no,price:base});
+        const shown='$'+(sale===null?base:sale/100).toFixed(2);
+        if(label.textContent!==shown)label.textContent=shown;
+      }
+    };
+    const refresh=async()=>{
+      if(document.hidden)return;
+      await cart.loadOffers(true);
+      paint();
+    };
+    window.addEventListener('pp:cart-buttons-rendered',paint);
+    window.addEventListener('pageshow',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    // End an offer in an already-open tab, even between refreshes.
+    setInterval(paint,1000);
+    setInterval(refresh,30000);
+    refresh();
+  })();
+  </script>
   <script>
 (() => {
   const targets = [...document.querySelectorAll('[data-store-orders-count]')];
