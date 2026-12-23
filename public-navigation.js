@@ -7,7 +7,7 @@
   const newest = ['/new-items/', 'New Items'];
   const blog = ['/blog/', 'New Blog'];
   const routes = [
-    ['/#shop', 'Shop'], ['/parts/', 'LEGO Database'], blog, ['/#sell', 'Sell'],
+    ['/#shop', 'Shop'], ['/parts/', 'LEGO Database'], blog, ['/sell/', 'Sell'],
     ['/blog/coming-soon/', 'New Releases'], ['/clearance/', 'Clearance'], ['/minifigure-scan/', 'Minifigure Scan']
   ];
   const quick = [['/#product-finder','Find Parts'],['/#featured','Shop Picks'],blog,['/minifigure-scan/','Minifigure Scan']];
@@ -17,7 +17,7 @@
     ['https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop','All Products on BrickLink →']
   ];
   const active = path.startsWith('/blog/coming-soon/') ? '/blog/coming-soon/' : path.startsWith('/blog/') ? '/blog/' :
-    /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : '';
+    /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : path === '/sell/' ? '/sell/' : '';
   const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls;if(text)n.textContent=text;return n; };
   function link([href,label]) {
     const a=el('a','',label);a.setAttribute('href',home&&href.startsWith('/#')?href.slice(1):href);
@@ -107,6 +107,10 @@
       const css=el('link');css.rel='stylesheet';css.href='/public-navigation.css?v=20261219-cart-fixes';css.dataset.ppNavCss='';document.head.append(css);
     }
   }
+  // Route legacy Sell navigation/footer links to the dedicated page. Keep the home section for incoming bookmarks.
+  document.querySelectorAll('a[href="/#sell"], a[href="#sell"]').forEach(a=>{
+    if(/^sell(?:\s*\/\s*consign)?$/i.test(a.textContent.trim())) a.setAttribute('href','/sell/');
+  });
   const header=document.querySelector('#site-header');
   if(header && header.querySelector('.header-inner')) {
     root.dataset.ppPublicNavigation='shared';addStyles();
