@@ -189,6 +189,7 @@
 
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
   <script defer src="/public-navigation.js?v=20261223-sell-page" data-pp-public-menu></script>
+<link rel="stylesheet" href="/parts/db-tools.css?v=20261223-collector-tools">
 </head>
 <body class="pp-compact-public-menu">
 
@@ -323,6 +324,13 @@
       </form>
     </div>
 
+    <section id="pp-db-tools" aria-label="LEGO collector tools">
+      <h2>Build, browse &amp; collect</h2>
+      <p class="db-tools-intro">Four new ways to find what you need in our LEGO Database.</p>
+      <div class="db-tools-buttons"></div>
+      <div class="db-tools-panels"></div>
+      <p class="db-tools-freshness" role="status"></p>
+    </section>
     <div id="status" aria-live="polite">Loading our inventory snapshot&hellip;</div>
     <p id="inventory-freshness" class="inventory-freshness" hidden></p>
     <div id="landing-spotlight"></div>
@@ -799,6 +807,11 @@
   <script src="/cart-items.js?v=20261220-toggle"></script>
   <script src="/script.js?v=20261219-cart-fixes"></script>
   <script src="/parts/part-compare.js?v=1" defer></script>
+  <script src="/parts/db-build-list.js?v=20261223-collector-tools"></script>
+  <script src="/parts/db-shop-theme.js?v=20261223-collector-tools"></script>
+  <script src="/parts/db-minifig-builder.js?v=20261223-collector-tools"></script>
+  <script src="/parts/db-restock-watch.js?v=20261223-collector-tools"></script>
+  <script src="/parts/db-tool-hub.js?v=20261223-collector-tools"></script>
   <script>
   // --- Unified search engine. Ported from /finder/ then extended to also
   //     surface landing-page spotlights when a query matches a part we own
@@ -1255,16 +1268,19 @@
       const date = sourceStamp ? new Date(sourceStamp) : null;
       publishedAt = date && Number.isFinite(+date) && +date<=Date.now()+300000 ? date : null;
       checkedAt = new Date();
-      const reconciled = reconcileExactLots(data.items.filter(validLot), await exactResponse.json());
+      const exactSnapshot = await exactResponse.json();
+      const reconciled = reconcileExactLots(data.items.filter(validLot), exactSnapshot);
       ITEMS=reconciled.items;
       unresolvedLots=reconciled.unresolved;
       publishedAt = publishedAt && +publishedAt < +reconciled.observed ? publishedAt : reconciled.observed;
       knownColors=new Set([...knownColors,...ITEMS.map(it=>normalizeColor(it.color||'')).filter(Boolean)]);
       inventoryState='loaded';
+      window.ppDBFeatureHub?.setInventory(ITEMS,exactSnapshot);
       run();
       finishRestore();
     }).catch(()=>{
       inventoryState='error';
+      window.ppDBFeatureHub?.setError();
       run();
       finishRestore();
     });
