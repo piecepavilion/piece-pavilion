@@ -810,6 +810,39 @@
     const CATEGORY_LABELS = {SET:"Sets",MINIFIG:"Minifigures",PART:"Parts",GEAR:"Gear & keychains",OTHER:"Other in-store listings"};
     const category = row => CATEGORY_ORDER.includes(row.type) ? row.type : "OTHER";
     const validLot = row => row && Object.hasOwn(TLET,row.type) && /^[a-z0-9_*-]{1,60}$/i.test(row.no||"") && /^\d{4,15}$/.test(String(row.lot)) && Number(row.qty)>0 && Number.isFinite(Number(row.price)) && Number(row.price)>=0 && /^\d{0,5}$/.test(String(row.color_id??""));
+    // Finder's rows can be aggregated by catalog variant. Its lot ID is one
+    // actual listing, so only that listing's exact stock may determine qty.
+    function reconcileExactLots(items, snapshot) {
+      if (snapshot?.version !== 1 || !Array.isArray(snapshot.rows)) throw new Error('Invalid exact stock');
+      const observed = new Date(snapshot.observedAt);
+      if (!Number.isFinite(+observed) || +observed > Date.now()+300000) throw new Error('Invalid exact stock time');
+      const norm = v => String(v ?? '').trim().toLowerCase();
+      const exact = new Map();
+      for (const row of snapshot.rows) {
+        const lot = String(row?.lot ?? '');
+        if (!/^\d{4,15}$/.test(lot)) continue;
+        if (exact.has(lot)) { exact.set(lot, null); continue; }
+        exact.set(lot, row);
+      }
+      const result = [];
+      const seen = new Set();
+      let unresolved = 0;
+      const duplicateFinderLots = new Set();
+      for (const it of items) {
+        const lot = String(it.lot);
+        if (seen.has(lot)) duplicateFinderLots.add(lot);
+        seen.add(lot);
+      }
+      for (const it of items) {
+        const lot = String(it.lot), row = exact.get(lot);
+        if (!row || duplicateFinderLots.has(lot) || norm(it.no) !== norm(row.no) ||
+            norm(it.color) !== norm(row.color) || norm(it.cond) !== norm(row.cond) ||
+            !Number.isSafeInteger(row.qty) || row.qty < 0) { unresolved++; continue; }
+        if (!row.qty) continue;
+        result.push({...it, qty:row.qty});
+      }
+      return {items:result, observed, unresolved};
+    }
     const pageSize = 24;
     const limits = new Map();
     let criteria;
@@ -839,7 +872,7 @@
     const shareStatus = document.getElementById('parts-share-status');
     const shareField = document.getElementById('parts-share-link');
     let shareLinkValue = '';
-    let checkedAt = null, publishedAt = null;
+    let checkedAt = null, publishedAt = null, unresolvedLots = 0;
     const externalEl = document.getElementById('catalog-search-external');
     const formatQuery = q => q.toLowerCase().trim().replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1 x ').replace(/\s+/g, ' ');
 
@@ -915,7 +948,7 @@
       freshnessEl.hidden = inventoryState === 'loading';
       freshnessEl.textContent = inventoryState === 'error'
         ? 'Stock is unconfirmed. Check BrickLink for current availability.'
-        : publishedAt ? 'Inventory snapshot last updated ' + reportTime(publishedAt) + '.'
+        : publishedAt ? 'Inventory snapshot last updated ' + reportTime(publishedAt) + '. Quantities are per exact listing; check BrickLink for current stock.' + (unresolvedLots ? ' Some listings could not be verified and are omitted.' : '')
         : checkedAt ? 'Checked the published inventory snapshot at ' + reportTime(checkedAt) + '.'
         : '';
     }
@@ -1048,7 +1081,7 @@
       if (!hits.length || inventoryState !== 'loaded'){
         statusEl.textContent = inventoryState === 'loading' ? 'Checking our BrickLink inventory snapshot…'
           : inventoryState === 'error' ? 'We couldn’t check our stock right now.'
-          : minimum ? 'No matching listings have '+minimum+' or more available in this snapshot.'
+          : minimum ? 'No verified matching listings have '+minimum+' or more available in this snapshot.'
           : 'No in-stock listings match. '+(stockOnly?'Try another name or item number.':'Check our parts guides or search the BrickLink catalog.');
         return;
       }
@@ -1068,7 +1101,7 @@
             '<img src="'+img(it)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'+
             '<div><div class="inv-nm">'+(esc(it.name)||esc(it.no))+'</div>'+
             '<div class="inv-meta">#'+esc(it.no)+' &middot; '+(it.color?esc(it.color)+' &middot; ':'')+esc(it.cond)+' &middot; '+Number(it.qty)+' available</div>'+
-            '<span class="catalog-search-stock-flag">In stock</span>'+
+            '<span class="catalog-search-stock-flag">'+(publishedAt && Date.now()-+publishedAt<=21600000?'In stock (snapshot)':'Listed in older snapshot')+'</span>'+
             '<div class="inv-price">$'+Number(it.price).toFixed(2)+'</div>'+
             '<button class="inv-cta add" data-idx="'+i+'">+ Add to Cart &rarr;</button>'+
             learn+'<div class="pp-stock-actions"></div></div></article>';
@@ -1214,15 +1247,18 @@
         saveView();
       }));
     }
-    fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}).then(async response=>{
-      if(!response.ok) throw new Error('Inventory unavailable');
+    Promise.all([fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}), fetch('/cart/stock.json?t='+Date.now(),{cache:'no-store'})]).then(async ([response, exactResponse])=>{
+      if(!response.ok || !exactResponse.ok) throw new Error('Inventory unavailable');
       const data=await response.json();
       if(!Array.isArray(data?.items)||Number(data.count)!==data.items.length) throw new Error('Invalid inventory');
       const sourceStamp = data.generated_at || response.headers.get('Last-Modified');
       const date = sourceStamp ? new Date(sourceStamp) : null;
       publishedAt = date && Number.isFinite(+date) && +date<=Date.now()+300000 ? date : null;
       checkedAt = new Date();
-      ITEMS=data.items.filter(validLot);
+      const reconciled = reconcileExactLots(data.items.filter(validLot), await exactResponse.json());
+      ITEMS=reconciled.items;
+      unresolvedLots=reconciled.unresolved;
+      publishedAt = publishedAt && +publishedAt < +reconciled.observed ? publishedAt : reconciled.observed;
       knownColors=new Set([...knownColors,...ITEMS.map(it=>normalizeColor(it.color||'')).filter(Boolean)]);
       inventoryState='loaded';
       run();
