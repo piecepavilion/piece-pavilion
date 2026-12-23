@@ -7,7 +7,7 @@
   const newest = ['/new-items/', 'New Items'];
   const blog = ['/blog/', 'New Blog'];
   const routes = [
-    ['/#shop', 'Shop'], ['/parts/', 'LEGO Database'], blog, ['/sell/', 'Sell'],
+    ['/#shop', 'Shop'], ['/parts/', 'Our Inventory'], blog, ['/sell/', 'Sell'],
     ['/blog/coming-soon/', 'New Releases'], ['/clearance/', 'Clearance'], ['/minifigure-scan/', 'Minifigure Scan']
   ];
   const quick = [['/#product-finder','Find Parts'],['/#featured','Shop Picks'],blog,['/minifigure-scan/','Minifigure Scan']];

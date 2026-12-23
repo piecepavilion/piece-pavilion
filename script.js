@@ -64,14 +64,14 @@ function syncStoreNavigation() {
     }
     const finder = nav.querySelector('a[href="' + finderPath + '"]');
     if (finder) {
-      finder.textContent = 'LEGO Database';
+      finder.textContent = 'Our Inventory';
     } else {
       const blog = row(nav.querySelector('a[href="/blog/"]'));
-      if (blog && blog.parentNode === nav) nav.insertBefore(make(finderPath, 'LEGO Database'), blog);
+      if (blog && blog.parentNode === nav) nav.insertBefore(make(finderPath, 'Our Inventory'), blog);
     }
   });
   document.querySelectorAll('nav.footer-links a[href="/parts/"]').forEach(a => {
-    if (/^(?:parts|parts database|lego parts database)$/i.test(a.textContent.trim())) a.textContent = 'LEGO Database';
+    if (/^(?:parts|parts database|lego parts database|lego database|our inventory)$/i.test(a.textContent.trim())) a.textContent = 'Our Inventory';
   });
 }
 syncStoreNavigation();
@@ -86,7 +86,7 @@ function compactBlogMenu() {
   document.querySelectorAll('.footer-links > a[href="/#featured"], .footer-links > a[href="/#about"]').forEach(x => x.remove());
   const drawer = document.querySelector('.sidebar-links');
   if (!drawer) return;
-  const routes = [['/#shop','Shop'],['/parts/','LEGO Database'],['/blog/','Blog'],['/#sell','Sell'],
+  const routes = [['/#shop','Shop'],['/parts/','Our Inventory'],['/blog/','Blog'],['/#sell','Sell'],
     ['/blog/coming-soon/','New Releases'],['/clearance/','Clearance'],['/employees/','Staff']];
   const saved = routes.map(([href,label], i) => {
     const existing = drawer.querySelector('a[href="' + href + '"]');
@@ -105,7 +105,7 @@ compactBlogMenu();
 // Share the homepage's public menu without loading storefront code on standalone pages.
 if (document.getElementById('site-header') && !document.querySelector('script[data-pp-public-menu]')) {
   const menu = document.createElement('script');
-  menu.src = '/public-navigation.js?v=20261219-cart-fixes';
+  menu.src = '/public-navigation.js?v=20261223-our-inventory';
   menu.dataset.ppPublicMenu = '';
   document.head.append(menu);
 }
