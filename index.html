@@ -1239,8 +1239,310 @@
 
   </div><!-- end .main-content -->
 
-  <script src="/cart-items.js?v=20261220-toggle"></script>
+  <script src="/cart-items.js?v=20261223-home-offers"></script>
   <script src="/script.js?v=20261220-toggle"></script>
+  <script>
+  (() => {
+    const cart=window.ppCartItems;
+    if(!cart?.activeOfferCents) return;
+    // Reuse the cart's exact-lot, catalog, server clock and verified-offer checks.
+    // Leave the button's underlying regular price intact for expired-cart fallback.
+    const paint=()=>{
+      for(const card of document.querySelectorAll('#featured-grid .featured-item, #newest .featured-item')) {
+        const btn=card.querySelector('.add-cart-btn');
+        const label=card.querySelector('.featured-price');
+        if(!btn||!label) continue;
+        const {lot,no,price}=btn.dataset;
+        let url; try{url=new URL(card.href);}catch(_){continue;}
+        if(url.origin!=='https://store.bricklink.com'||url.username||url.password||
+           url.pathname.toLowerCase()!=='/piecepavilion'||
+           url.searchParams.getAll('itemID').length!==1||url.searchParams.get('itemID')!==lot||
+           !/^\d{4,15}$/.test(lot)||!no||!price||!/^\d+(?:\.\d{1,2})?$/.test(price)) continue;
+        const base=Number(price);
+        if(!Number.isFinite(base)||base<=0)continue;
+        const sale=cart.activeOfferCents({lot,no,price:base});
+        const shown='
+  <script>
+(() => {
+  const targets = [...document.querySelectorAll('[data-store-orders-count]')];
+  if (!targets.length) return;
+  const cycle = 10 * 60 * 1000;
+  let lastAttempt = -Infinity, inFlight = false;
+  const refresh = async () => {
+    if (document.hidden || inFlight || Date.now() - lastAttempt < cycle) return;
+    inFlight = true;
+    lastAttempt = Date.now();
+    try {
+      const resp = await fetch('/api/public-store-order-count', {credentials:'omit', cache:'no-store'});
+      if (!resp.ok) return;
+      const {orders} = await resp.json();
+      if (!Number.isSafeInteger(orders) || orders < 1) return;
+      const value = new Intl.NumberFormat('en-US').format(orders);
+      for (const target of targets) target.textContent = value;
+    } catch {} finally { inFlight = false; }
+  };
+  refresh();
+  setInterval(refresh, cycle);
+  document.addEventListener('visibilitychange', refresh);
+})();
+  </script>
+  <!--
+    Client-side override for homepage featured items. Reads Dad's staff-editor
+    picks from /featured/overrides.json (served by the pp-partout worker from
+    KV), resolves them against live inventory in /finder-data.json, and swaps
+    the HERO / NEWEST / FEATURED sections in place. Picks appear on the live
+    site the moment he saves; no daily rebuild wait. Falls back silently if
+    overrides are empty or fetches fail — baked homepage HTML keeps showing.
+  -->
+  <script>
+  (async () => {
+    try {
+      const [ovRes, invRes] = await Promise.all([
+        fetch('/featured/overrides.json', { cache: 'no-store' }),
+        fetch('/finder-data.json', { cache: 'default' }),
+      ]);
+      if (!ovRes.ok || !invRes.ok) return;
+      const ov = await ovRes.json();
+      const inv = await invRes.json();
+      const hasAny = (ov.banner && ov.banner.length) || (ov.hero && ov.hero.length) || (ov.featured && ov.featured.length) || (ov.newest && ov.newest.length);
+      if (!hasAny) return;
+
+      // Index inventory by item # (uppercase). Keep all lots so we can match type.
+      const byNo = new Map();
+      for (const it of (inv.items || [])) {
+        if (!it.no || !it.qty) continue;
+        const key = String(it.no).toUpperCase();
+        if (!byNo.has(key)) byNo.set(key, []);
+        byNo.get(key).push(it);
+      }
+      const resolve = (entry) => {
+        const no = (typeof entry === 'string' ? entry : entry.no || '').toUpperCase();
+        const type = (typeof entry === 'object' ? (entry.type || '') : '').toUpperCase();
+        const lots = byNo.get(no); if (!lots || !lots.length) return null;
+        return (type && lots.find(l => l.type === type)) || lots[0];
+      };
+
+      const CATS = {
+        SET:     { attr:'set',       label:'Set' },
+        MINIFIG: { attr:'minifigure',label:'Minifigure' },
+        GEAR:    { attr:'keychain',  label:'Keychain' },
+        PART:    { attr:'part',      label:'Part' },
+      };
+      const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const imgURL = it => {
+        const pre = { PART:'P', SET:'S', MINIFIG:'M', GEAR:'G' }[it.type] || 'P';
+        const color = (it.type === 'PART' && it.color_id) ? it.color_id : '0';
+        return `https://img.bricklink.com/ItemImage/${pre}N/${color}/${encodeURIComponent(it.no)}.png`;
+      };
+      const price = it => '$' + Number(it.price || 0).toFixed(2);
+      const niceName = it => (it.name || it.no || '').replace(/\s*\([^)]*\)\s*$/, '').trim() || it.no;
+
+      const heroCard = it => {
+        const c = CATS[it.type] || CATS.PART;
+        return `<a class="hero-card" href="https://store.bricklink.com/PiecePavilion?itemID=${esc(it.lot)}" target="_blank" rel="noopener">
+          <img src="${imgURL(it)}" alt="${esc(niceName(it))}" loading="lazy" />
+          <span class="hero-card-tag">${c.label}</span>
+          <span class="hero-card-name">${esc(niceName(it)).slice(0,30)}</span>
+          <span class="hero-card-price">${price(it)}</span>
+        </a>`;
+      };
+      const gridCard = it => {
+        const c = CATS[it.type] || CATS.PART;
+        return `<a href="https://store.bricklink.com/PiecePavilion?itemID=${esc(it.lot)}" target="_blank" rel="noopener" class="featured-item" data-category="${c.attr}">
+          <div class="featured-img-wrap">
+            <img src="${imgURL(it)}" alt="${esc(niceName(it))}" loading="lazy" />
+          </div>
+          <div class="featured-info">
+            <span class="featured-category">${c.label}</span>
+            <h4>${esc(niceName(it))}</h4>
+            <p class="featured-id">${esc(it.no)}</p>
+            <p class="featured-price">${price(it)}</p>
+          </div>
+          <div class="featured-actions">
+            <span class="featured-cta">View on BrickLink &rarr;</span>
+            <button type="button" class="add-cart-btn" data-lot="${esc(it.lot)}" data-no="${esc(it.no)}" data-name="${esc(niceName(it))}" data-price="${esc(it.price)}" data-img="${imgURL(it)}">+ Cart</button>
+          </div>
+        </a>`;
+      };
+
+      // Replace the content between <!--MARKER--> and <!--/MARKER--> in the
+      // given container, preserving everything outside the markers.
+      const swapSection = (containerSelector, marker, cards) => {
+        const el = document.querySelector(containerSelector);
+        if (!el) return;
+        const re = new RegExp(`<!--${marker}-->[\\s\\S]*?<!--/${marker}-->`);
+        el.innerHTML = el.innerHTML.replace(re, `<!--${marker}-->\n${cards}\n<!--/${marker}-->`);
+        window.dispatchEvent(new Event('pp:cart-buttons-rendered'));
+      };
+
+      // Custom picks replace only the product segment of the top ticker.
+      if (Array.isArray(ov.banner) && ov.banner.length && typeof tickerState !== 'undefined') {
+        tickerState.bannerPicks = ov.banner.slice(0, 10).map(entry => {
+          const no = String(typeof entry === 'string' ? entry : entry?.no || '').toUpperCase();
+          const type = String(typeof entry === 'object' ? entry?.type || '' : '').toUpperCase();
+          const lots = byNo.get(no) || (/^\d{4,8}$/.test(no) ? byNo.get(no + '-1') : null) || [];
+          return type ? lots.find(l => l.type === type) : lots[0];
+        }).filter(it => it && it.lot && Number(it.qty) > 0).map(it => ({
+          name: niceName(it), price: price(it), img: imgURL(it),
+          href: 'https://store.bricklink.com/PiecePavilion?itemID=' + encodeURIComponent(it.lot),
+        }));
+        renderTicker(true);
+      }
+
+      // Hero carousel: 1-5 items.
+      if (ov.hero && ov.hero.length) {
+        const items = ov.hero.map(resolve).filter(Boolean);
+        if (items.length) {
+          swapSection('#hero-track', 'HERO', items.map(heroCard).join('\n'));
+          const dotsEl = document.querySelector('.hero-dots');
+          if (dotsEl) {
+            dotsEl.innerHTML = '<!--HERODOTS--><button class="dot active" aria-label="Product 1"></button><button class="dot" aria-label="Product 2"></button><button class="dot" aria-label="Product 3"></button><button class="dot" aria-label="Product 4"></button><button class="dot" aria-label="Product 5"></button><!--/HERODOTS-->';
+          }
+          // Re-init the carousel JS (script.js wires it on DOMContentLoaded;
+          // emit the event again so it picks up the new cards + dots).
+          if (typeof window.__heroReinit === 'function') window.__heroReinit();
+        }
+      }
+      // Just Added row.
+      if (ov.newest && ov.newest.length) {
+        const items = ov.newest.map(resolve).filter(Boolean);
+        if (items.length) swapSection('#newest .featured-grid', 'NEWEST', items.map(gridCard).join('\n'));
+      }
+      // Featured From Our Store grid.
+      if (ov.featured && ov.featured.length) {
+        const items = ov.featured.map(resolve).filter(Boolean);
+        if (items.length) swapSection('#featured-grid', 'FEATURED', items.map(gridCard).join('\n'));
+      }
+    } catch (e) {
+      // Any failure (CORS, worker down, inventory not published yet) silently
+      // leaves the baked-in cards in place — the homepage never looks broken.
+      console.warn('featured overrides:', e);
+    }
+  })();
+  </script>
+  <!--
+    Image fallback for Just Added + Featured From Our Store + Hero carousel.
+    BrickLink occasionally 403s a hotlinked /ItemImage/ URL per-item — when
+    that happens the card used to render text-only with an empty frame.
+    Now any failed image is replaced with a small "No image" tile so the
+    layout still looks complete.
+  -->
+  <script>
+  (() => {
+    // Rotating "no image" faces — always upbeat so the fallback never feels
+    // like a complaint. Add or trim here; the rest of the code just reads
+    // the list. Chosen per Dad's filter: happy/silly, nothing sad or mad.
+    const FACES = ['😊', '😄', '😁', '😎', '🤩', '🥳', '🤗', '🤠'];
+    // Deterministic pick from the image URL so the same card always shows
+    // the same face across refreshes — no jumpy randomness. A tiny
+    // string-hash is all we need; collisions across faces are fine.
+    const hashOf = (s) => {
+      let h = 0;
+      s = s || '';
+      for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+      return Math.abs(h);
+    };
+    // Pick a face from the hashed seed, but never the same face as the one
+    // directly before it in its container — walk forward through the list
+    // until a different face shows up. Matches Dad's "no two in a row" rule.
+    const faceForAvoiding = (seed, forbidden) => {
+      let idx = hashOf(seed) % FACES.length;
+      for (let i = 0; i < FACES.length; i++) {
+        const f = FACES[(idx + i) % FACES.length];
+        if (f !== forbidden) return f;
+      }
+      return FACES[idx];
+    };
+    const placeholderWithFace = (face) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">' +
+        '<rect width="160" height="160" fill="#f3f4f6"/>' +
+        '<text x="80" y="100" text-anchor="middle" font-size="72" ' +
+          'font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">' + face + '</text>' +
+        '<text x="80" y="140" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" ' +
+          'font-size="11" font-weight="700" fill="#6b7280">No image</text>' +
+      '</svg>'
+    );
+    // Walk the previous siblings in document order and read the face each
+    // already-placeholdered card is using, so this card can avoid matching
+    // its immediate neighbor. Containers get their own scope automatically
+    // because .closest() limits the walk to the card's section.
+    const prevFaceIn = (img) => {
+      const container = img.closest('#hero-track, #newest, #featured-grid, .announcement-banner');
+      if (!container) return null;
+      const all = Array.from(container.querySelectorAll('img[data-img-face]'));
+      // Find the previous one in DOM order.
+      let last = null;
+      for (const other of all) {
+        if (other === img) break;
+        last = other;
+      }
+      return last ? last.dataset.imgFace : null;
+    };
+    const swap = (img) => {
+      if (img.dataset.imgFixed === '1') return;
+      img.dataset.imgFixed = '1';
+      // Seed on the ORIGINAL src (plus alt as a tiebreaker) so the same
+      // card holds its face across refreshes — mostly deterministic, with
+      // a nudge to the next face if its left-neighbor would match.
+      const seed = (img.getAttribute('src') || '') + '|' + (img.alt || '');
+      const face = faceForAvoiding(seed, prevFaceIn(img));
+      img.dataset.imgFace = face;
+      img.src = placeholderWithFace(face);
+      img.style.background = '#f3f4f6';
+    };
+    const check = (img) => {
+      // Already swapped — nothing to do.
+      if (img.dataset.imgFixed === '1') return;
+      // Finished loading successfully — nothing to do.
+      if (img.complete && img.naturalWidth > 0) return;
+      // Finished loading but failed — swap NOW (covers images that errored
+      // before this script attached a listener, which is the common case).
+      if (img.complete && img.naturalWidth === 0) { swap(img); return; }
+      // Still in flight — listen for both outcomes.
+      img.addEventListener('error', () => swap(img), { once: true });
+      img.addEventListener('load', () => {
+        if (img.naturalWidth === 0) swap(img);
+      }, { once: true });
+    };
+    const scan = () =>
+      document.querySelectorAll(
+        '#hero-track img, #newest img, #featured-grid img, .announcement-banner .ticker-item img'
+      ).forEach(check);
+    scan();
+    // Re-scan at 1s, 3s, 8s to catch images whose error event fires late
+    // (BrickLink can take 10+ seconds to reject a hotlink during an outage).
+    [1000, 3000, 8000, 15000].forEach(ms => setTimeout(scan, ms));
+    // Re-scan when the client-side featured-overrides swap populates new cards
+    // OR when the ticker re-renders from the staff banner editor save.
+    const mo = new MutationObserver(() => scan());
+    ['hero-track', 'newest', 'featured-grid'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) mo.observe(el, { childList: true, subtree: true });
+    });
+    document.querySelectorAll('.announcement-banner').forEach(el =>
+      mo.observe(el, { childList: true, subtree: true }));
+  })();
+  </script>
+</body>
+</html>
++(sale===null?base:sale/100).toFixed(2);
+        if(label.textContent!==shown)label.textContent=shown;
+      }
+    };
+    const refresh=async()=>{
+      if(document.hidden)return;
+      await cart.loadOffers(true);
+      paint();
+    };
+    window.addEventListener('pp:cart-buttons-rendered',paint);
+    window.addEventListener('pageshow',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    // End an offer in an already-open tab, even between refreshes.
+    setInterval(paint,1000);
+    setInterval(refresh,30000);
+    refresh();
+  })();
+  </script>
   <script>
 (() => {
   const targets = [...document.querySelectorAll('[data-store-orders-count]')];
