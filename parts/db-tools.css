@@ -1,0 +1,30 @@
+/* New tools share the Database's existing design system. */
+#pp-db-tools{margin:0 0 20px;padding:clamp(14px,2.2vw,23px);border:1px solid #e3dcd5;background:#fffdfa;border-radius:16px;color:var(--ink,#1c2634)}
+#pp-db-tools h2{font-size:1.35rem;margin:0 0 4px;color:#222735}
+#pp-db-tools .db-tools-intro{margin:0 0 13px;color:#475569;font-size:.93rem}
+.db-tools-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#pp-db-tools button.db-tools-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:.25rem;min-width:0;min-height:94px;background:#fff;border:1px solid #d4d9de;color:#222735;border-radius:10px;padding:13px;font:inherit;cursor:pointer}
+.db-tools-choice strong{font-size:.97rem;color:#223950;line-height:1.25}.db-tools-choice span{font-size:.8rem;color:#506072;line-height:1.35}
+#pp-db-tools button.db-tools-choice[aria-expanded=true]{border-color:#9b2632;background:#fff0ef;box-shadow:inset 0 0 0 1px #9b2632}
+.db-tool-panel{background:white;border:1px solid #d4d9de;border-radius:11px;margin-top:12px;padding:clamp(12px,2vw,20px);overflow-wrap:anywhere;min-width:0}
+.db-tool-panel[hidden]{display:none!important}
+.db-tools-freshness{font-size:.78rem;margin:12px 0 0;color:#515b67}
+.db-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.db-tool-card{padding:12px;border:1px solid #dce3e9;border-radius:10px;min-width:0;background:#f8fafc}
+.db-tool-card img{max-width:100%;height:100px;object-fit:contain;display:block;margin:0 auto 8px}
+.db-tool-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.db-tool-row>*{min-width:0;max-width:100%}
+.db-tool-message{font-size:.9rem;color:#344357;margin:.6rem 0}
+#pp-db-tools textarea,#pp-db-tools input,#pp-db-tools select{font:inherit;max-width:100%;min-width:0;border:1px solid #afbac7;border-radius:6px;background:white;color:#182333;padding:8px}
+#pp-db-tools textarea{width:100%;min-height:100px}
+#pp-db-tools input:not([type=checkbox]):not([type=radio]),#pp-db-tools select,#pp-db-tools button{min-height:44px}
+#pp-db-tools label{font-weight:700;color:#29394c}
+#pp-db-tools button:not(.db-tools-choice){border:1px solid #abb7c7;border-radius:7px;padding:8px 12px;font:inherit;font-weight:700;background:#223950;color:white;cursor:pointer}
+#pp-db-tools button:disabled{opacity:.55;cursor:not-allowed}
+#pp-db-tools button:focus-visible,#pp-db-tools input:focus-visible,#pp-db-tools textarea:focus-visible,#pp-db-tools select:focus-visible,#pp-db-tools a:focus-visible{outline:3px solid #c07a00;outline-offset:2px}
+#pp-db-tools button.added{background:#26744b}
+#pp-db-tools table{max-width:100%;border-collapse:collapse;font-size:.89rem}
+#pp-db-tools td,#pp-db-tools th{padding:6px;text-align:start;overflow-wrap:anywhere}
+@media(max-width:850px){.db-tools-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){#pp-db-tools{padding:10px}#pp-db-tools button.db-tools-choice{padding:9px;min-height:84px}.db-tool-panel{padding:10px}}
+@media(prefers-reduced-motion:reduce){#pp-db-tools *{scroll-behavior:auto!important;animation:none!important}}
