@@ -183,6 +183,60 @@
   </style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
   <script defer src="/public-navigation.js?v=20261224-nav-order" data-pp-public-menu></script>
+  <!-- Keep the homepage's sticky header and news surfaces in separate paint layers.
+       A restored history entry must not replay the banner over the menu. -->
+  <style id="pp-home-stable-header">
+    .sticky-head { isolation:isolate; background:#fff; }
+    .sticky-head > #site-header {
+      z-index:2; background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none;
+    }
+    #site-header .header-inner {
+      box-sizing:border-box; width:100%; max-width:1680px; gap:12px;
+    }
+    #site-header .header-brand { flex:0 0 auto; white-space:nowrap; }
+    #site-header .header-actions { flex:0 0 auto; align-items:center; gap:8px; }
+    #site-header .header-actions > * { flex-shrink:0; }
+    #site-header .header-rating { white-space:nowrap; line-height:1.2; }
+    @media(min-width:1161px) {
+      #site-header .header-nav {
+        flex:1 1 0%; min-width:0; margin:0; flex-wrap:nowrap;
+        gap:clamp(7px,.65vw,12px); justify-content:space-evenly;
+      }
+      #site-header .header-nav > a, #site-header .header-nav > .nav-dropdown {
+        flex:0 0 auto; white-space:nowrap;
+      }
+    }
+    @media(min-width:1536px) {
+      #site-header .header-inner { padding-inline:20px; }
+      #site-header .header-nav > a, #site-header .nav-dropdown-toggle {
+        font-size:clamp(.83rem,.89vw,.93rem);
+      }
+    }
+    @media(max-width:1160px) {
+      #site-header .header-inner { height:58px; min-height:58px; gap:8px; padding:5px 12px; }
+      #site-header .header-actions { margin-left:auto; gap:4px; }
+      #site-header .header-shop,#site-header .header-rating { display:none; }
+    }
+    @media(max-width:355px) {
+      #site-header .header-brand { gap:5px; }
+      #site-header .brand-mark img { width:34px; height:34px; }
+      #site-header .brand-word { font-size:.89rem; }
+    }
+    .sticky-head > .announcement-banner {
+      position:relative; z-index:1; isolation:isolate; overflow:hidden;
+      contain:none; transform:none; animation:none;
+    }
+    .sticky-head > .announcement-banner.is-ready,
+    .sticky-head > .announcement-banner.ticker.is-ready { animation:none; transform:none; visibility:visible; }
+    .sticky-head .ticker-viewport {
+      min-width:0; -webkit-mask-image:none; mask-image:none;
+    }
+    /* Keep decorative moving bricks around, not over the headline, trust
+       row, news card, shipping map, or their controls. */
+    .hero > .hero-content, .hero > .hero-visual { z-index:51; }
+    .floating-bricks svg { mix-blend-mode:normal; }
+  </style>
+
 </head>
 <body class="pp-even-public-menu">
 
