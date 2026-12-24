@@ -811,7 +811,7 @@
   <script src="/parts/db-shop-theme.js?v=20261223-collector-tools"></script>
   <script src="/parts/db-minifig-builder.js?v=20261223-collector-tools"></script>
   <script src="/parts/db-restock-watch.js?v=20261223-collector-tools"></script>
-  <script src="/parts/db-tool-hub.js?v=20261223-collector-tools"></script>
+  <script src="/parts/db-tool-hub.js?v=20261224-clearance-prices"></script>
   <script>
   // --- Unified search engine. Ported from /finder/ then extended to also
   //     surface landing-page spotlights when a query matches a part we own
@@ -861,7 +861,27 @@
     let criteria;
     const LANDING = {"54200": {"nick": "Cheese slope", "name": "Slope 30 1 x 1 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/54200.png"}, "15573": {"nick": "Jumper plate", "name": "Plate, Modified 1 x 2 with 1 Stud with Groove and Bottom Stud Holder", "img": "https://img.bricklink.com/ItemImage/PN/86/15573.png"}, "4070": {"nick": "Headlight brick (Erling brick)", "name": "Brick, Modified 1 x 1 with Headlight", "img": "https://img.bricklink.com/ItemImage/PN/86/4070.png"}, "87087": {"nick": "SNOT brick", "name": "Brick, Modified 1 x 1 with Stud on Side", "img": "https://img.bricklink.com/ItemImage/PN/5/87087.png"}, "4733": {"nick": "Travis brick", "name": "Brick, Modified 1 x 1 with Studs on 4 Sides", "img": "https://img.bricklink.com/ItemImage/PN/86/4733.png"}, "2654": {"nick": "Boat stud", "name": "Plate, Round 2 x 2 with Rounded Bottom (Boat Stud)", "img": "https://img.bricklink.com/ItemImage/PN/11/2654.png"}, "98138": {"nick": "Dot (round 1x1 tile)", "name": "Tile, Round 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/3/98138.png"}, "2412b": {"nick": "Grille tile", "name": "Tile, Modified 1 x 2 Grille with Bottom Groove", "img": "https://img.bricklink.com/ItemImage/PN/86/2412b.png"}, "4081b": {"nick": "Lamp holder", "name": "Plate, Modified 1 x 1 with Light Attachment - Thick Ring", "img": "https://img.bricklink.com/ItemImage/PN/86/4081b.png"}, "4599": {"nick": "Tap / faucet", "name": "Tap 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/86/4599b.png"}, "2877": {"nick": "Profile brick", "name": "Brick, Modified 1 x 2 with Grille / Fluted Profile", "img": "https://img.bricklink.com/ItemImage/PN/86/2877.png"}, "3005": {"nick": "1x1 brick", "name": "Brick 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3005.png"}, "3024": {"nick": "1x1 plate", "name": "Plate 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3024.png"}, "3070": {"nick": "1x1 tile", "name": "Tile 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3070.png"}, "3004": {"nick": "1x2 brick", "name": "Brick 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3004.png"}, "3023": {"nick": "1x2 plate", "name": "Plate 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3023.png"}, "3069": {"nick": "1x2 tile", "name": "Tile 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3069.png"}, "3001": {"nick": "2x4 brick", "name": "Brick 2 x 4", "img": "https://img.bricklink.com/ItemImage/PN/5/3001.png"}, "3040": {"nick": "45° roof slope", "name": "Slope 45 2 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3040.png"}, "3039": {"nick": "45° slope 2x2", "name": "Slope 45 2 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3039.png"}, "3298": {"nick": "33° slope 3x2", "name": "Slope 33 3 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3298.png"}, "4286": {"nick": "33° slope 3x1", "name": "Slope 33 3 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/4286.png"}, "3665": {"nick": "Inverted slope", "name": "Slope, Inverted 45 2 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/3665.png"}, "3747b": {"nick": "Inverted 33 slope", "name": "Slope, Inverted 33 3 x 2", "img": "https://img.bricklink.com/ItemImage/PN/5/3747b.png"}, "85984": {"nick": "Double cheese", "name": "Slope 30 1 x 2 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/85984.png"}, "11477": {"nick": "Curved slope", "name": "Slope, Curved 2 x 1 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/11477.png"}, "15068": {"nick": "Curved slope 2x2", "name": "Slope, Curved 2 x 2 x 2/3", "img": "https://img.bricklink.com/ItemImage/PN/5/15068.png"}, "3045": {"nick": "Roof corner", "name": "Slope 45 2 x 2 Double Convex", "img": "https://img.bricklink.com/ItemImage/PN/5/3045.png"}, "99780": {"nick": "Inverted bracket", "name": "Bracket 1 x 2 - 1 x 2 Inverted", "img": "https://img.bricklink.com/ItemImage/PN/86/99780.png"}, "99781": {"nick": "Bracket", "name": "Bracket 1 x 2 - 1 x 2", "img": "https://img.bricklink.com/ItemImage/PN/86/99781.png"}, "32028": {"nick": "Door rail plate", "name": "Plate, Modified 1 x 2 with Door Rail", "img": "https://img.bricklink.com/ItemImage/PN/86/32028.png"}, "3839b": {"nick": "Handle plate", "name": "Plate, Modified 1 x 2 with Bar Handles - Flat Ends", "img": "https://img.bricklink.com/ItemImage/PN/86/3839b.png"}, "60470b": {"nick": "Double clip plate", "name": "Plate, Modified 1 x 2 with Clips Horizontal (thick open O clips)", "img": "https://img.bricklink.com/ItemImage/PN/86/60470b.png"}, "4085d": {"nick": "Vertical clip", "name": "Plate, Modified 1 x 1 with Clip Vertical", "img": "https://img.bricklink.com/ItemImage/PN/86/4085d.png"}, "61252": {"nick": "O-clip", "name": "Plate, Modified 1 x 1 with Open O Clip Horizontal", "img": "https://img.bricklink.com/ItemImage/PN/86/61252.png"}, "30414": {"nick": "1x4 SNOT brick", "name": "Brick, Modified 1 x 4 with 4 Studs on Side", "img": "https://img.bricklink.com/ItemImage/PN/5/30414.png"}, "3937": {"nick": "Hinge base", "name": "Hinge Brick 1 x 2 Base", "img": "https://img.bricklink.com/ItemImage/PN/5/3937.png"}, "3938": {"nick": "Hinge top", "name": "Hinge Brick 1 x 2 Top Plate", "img": "https://img.bricklink.com/ItemImage/PN/5/3938.png"}, "3176": {"nick": "Coupling plate", "name": "Plate, Modified 3 x 2 with Hole", "img": "https://img.bricklink.com/ItemImage/PN/86/3176.png"}, "2540": {"nick": "Side handle plate", "name": "Plate, Modified 1 x 2 with Bar Handle on Side - Free Ends", "img": "https://img.bricklink.com/ItemImage/PN/86/2540.png"}, "2780": {"nick": "Black pin", "name": "Technic, Pin with Friction Ridges Lengthwise and Center Slots", "img": "https://img.bricklink.com/ItemImage/PN/11/2780.png"}, "3673": {"nick": "Gray pin", "name": "Technic, Pin without Friction Ridges Lengthwise", "img": "https://img.bricklink.com/ItemImage/PN/86/3673.png"}, "6558": {"nick": "Long blue pin", "name": "Technic, Pin 3L with Friction Ridges Lengthwise", "img": "https://img.bricklink.com/ItemImage/PN/7/6558.png"}, "43093": {"nick": "Axle pin", "name": "Technic, Axle 1L with Pin with Friction Ridges Lengthwise", "img": "https://img.bricklink.com/ItemImage/PN/7/43093.png"}, "4274": {"nick": "Half pin", "name": "Technic, Pin 1/2", "img": "https://img.bricklink.com/ItemImage/PN/86/4274.png"}, "32062": {"nick": "Red 2L axle", "name": "Technic, Axle 2L Notched", "img": "https://img.bricklink.com/ItemImage/PN/5/32062.png"}, "3713": {"nick": "Bushing", "name": "Technic, Bush", "img": "https://img.bricklink.com/ItemImage/PN/86/3713.png"}, "4265c": {"nick": "Half bush", "name": "Technic, Bush 1/2 Smooth", "img": "https://img.bricklink.com/ItemImage/PN/86/4265c.png"}, "3648": {"nick": "24-tooth gear", "name": "Technic, Gear 24 Tooth", "img": "https://img.bricklink.com/ItemImage/PN/86/3648.png"}, "32073": {"nick": "5L axle", "name": "Technic, Axle 5L", "img": "https://img.bricklink.com/ItemImage/PN/86/32073.png"}, "3700": {"nick": "Technic brick 1x2", "name": "Technic, Brick 1 x 2 with Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/3700.png"}, "6541": {"nick": "Technic brick 1x1", "name": "Technic, Brick 1 x 1 with Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/6541.png"}, "32064": {"nick": "Axle-hole brick", "name": "Technic, Brick 1 x 2 with Axle Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/32064.png"}, "3062b": {"nick": "1x1 round brick", "name": "Brick, Round 1 x 1 Open Stud", "img": "https://img.bricklink.com/ItemImage/PN/5/3062.png"}, "4073": {"nick": "1x1 round plate", "name": "Plate, Round 1 x 1", "img": "https://img.bricklink.com/ItemImage/PN/5/4073.png"}, "4589b": {"nick": "1x1 cone", "name": "Cone 1 x 1 with Top Groove", "img": "https://img.bricklink.com/ItemImage/PN/5/4589b.png"}, "3941": {"nick": "2x2 round brick", "name": "Brick, Round 2 x 2 with Axle Hole", "img": "https://img.bricklink.com/ItemImage/PN/5/3941.png"}, "14769": {"nick": "2x2 round tile", "name": "Tile, Round 2 x 2 with Bottom Stud Holder", "img": "https://img.bricklink.com/ItemImage/PN/5/14769.png"}, "3960": {"nick": "Radar dish 4x4", "name": "Dish 4 x 4 Inverted (Radar)", "img": "https://img.bricklink.com/ItemImage/PN/86/3960.png"}, "4740": {"nick": "Radar dish 2x2", "name": "Dish 2 x 2 Inverted (Radar)", "img": "https://img.bricklink.com/ItemImage/PN/86/4740.png"}, "3957b": {"nick": "Antenna", "name": "Antenna 1 x 4 - Flat Top", "img": "https://img.bricklink.com/ItemImage/PN/11/3957b.png"}, "30374": {"nick": "Lightsaber blade", "name": "Bar 4L (Lightsaber Blade / Wand)", "img": "https://img.bricklink.com/ItemImage/PN/12/30374.png"}, "3626": {"nick": "Minifigure head", "name": "Minifigure, Head", "img": "https://img.bricklink.com/ItemImage/PN/3/3626pb1965.png"}, "970c00": {"nick": "Legs", "name": "Hips and Legs", "img": "https://img.bricklink.com/ItemImage/PN/7/970c00.png"}, "3901": {"nick": "Classic hair", "name": "Minifigure, Hair Male", "img": "https://img.bricklink.com/ItemImage/PN/11/3901.png"}, "3899": {"nick": "Mug", "name": "Minifigure, Utensil Cup", "img": "https://img.bricklink.com/ItemImage/PN/1/3899.png"}, "2343": {"nick": "Goblet", "name": "Minifigure, Utensil Goblet", "img": "https://img.bricklink.com/ItemImage/PN/12/2343.png"}, "3959": {"nick": "Space gun / torch", "name": "Minifigure, Utensil Space Gun / Torch", "img": "https://img.bricklink.com/ItemImage/PN/11/3959.png"}, "30162": {"nick": "Binoculars", "name": "Minifigure, Utensil Binoculars", "img": "https://img.bricklink.com/ItemImage/PN/11/30162.png"}, "3962b": {"nick": "Walkie-talkie", "name": "Minifigure, Utensil Radio", "img": "https://img.bricklink.com/ItemImage/PN/11/3962b.png"}, "3847": {"nick": "Shortsword", "name": "Minifigure, Weapon Sword, Shortsword", "img": "https://img.bricklink.com/ItemImage/PN/95/3847.png"}};  // {partNo: {nick,name,img}} for parts with their own encyclopedia page
 
-    let ITEMS = [], SHOWN = [], inventoryState = 'loading';
+    let ITEMS = [], BASE_ITEMS = [], SHOWN = [], inventoryState = 'loading';
+    let exactSnapshotForPrices = null, priceSignature = '';
+    // Reuse the same verified, exact-lot and server-clock offer guard as the cart.
+    function effectivePrice(item) {
+      const cents = window.ppCartItems?.activeOfferCents?.({...item,price:Number(item.price)});
+      return Number.isSafeInteger(cents) ? cents/100 : Number(item.price);
+    }
+    function updateOfferPrices() {
+      if (inventoryState !== 'loaded' || !exactSnapshotForPrices) return false;
+      const priced = BASE_ITEMS.map(item=>({...item,price:effectivePrice(item)}));
+      const signature = priced.filter((item,i)=>item.price!==Number(BASE_ITEMS[i].price)).map(item=>item.lot+':'+item.price).join('|');
+      if (signature === priceSignature && ITEMS.length === priced.length) return false;
+      priceSignature = signature;
+      ITEMS=priced;
+      window.ppDBFeatureHub?.setInventory(BASE_ITEMS,exactSnapshotForPrices);
+      return true;
+    }
+    async function refreshOfferPrices() {
+      await window.ppCartItems?.loadOffers?.(true);
+      if (updateOfferPrices()) run();
+    }
     const stock = typeof window.ppPartStock === 'object' ? window.ppPartStock : null;
 
     function img(it){return "https://img.bricklink.com/ItemImage/" + (TLET[it.type]||"P") + "N/" + (it.color_id||0) + "/" + it.no + ".png";}
@@ -1260,7 +1280,7 @@
         saveView();
       }));
     }
-    Promise.all([fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}), fetch('/cart/stock.json?t='+Date.now(),{cache:'no-store'})]).then(async ([response, exactResponse])=>{
+    Promise.all([fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}), fetch('/cart/stock.json?t='+Date.now(),{cache:'no-store'}), window.ppCartItems?.loadOffers?.()]).then(async ([response, exactResponse])=>{
       if(!response.ok || !exactResponse.ok) throw new Error('Inventory unavailable');
       const data=await response.json();
       if(!Array.isArray(data?.items)||Number(data.count)!==data.items.length) throw new Error('Invalid inventory');
@@ -1270,13 +1290,19 @@
       checkedAt = new Date();
       const exactSnapshot = await exactResponse.json();
       const reconciled = reconcileExactLots(data.items.filter(validLot), exactSnapshot);
-      ITEMS=reconciled.items;
+      BASE_ITEMS=reconciled.items;
+      exactSnapshotForPrices=exactSnapshot;
       unresolvedLots=reconciled.unresolved;
       publishedAt = publishedAt && +publishedAt < +reconciled.observed ? publishedAt : reconciled.observed;
-      knownColors=new Set([...knownColors,...ITEMS.map(it=>normalizeColor(it.color||'')).filter(Boolean)]);
+      knownColors=new Set([...knownColors,...BASE_ITEMS.map(it=>normalizeColor(it.color||'')).filter(Boolean)]);
       inventoryState='loaded';
-      window.ppDBFeatureHub?.setInventory(ITEMS,exactSnapshot);
+      if(!updateOfferPrices()) window.ppDBFeatureHub?.setInventory(BASE_ITEMS,exactSnapshot);
       run();
+      // Recalculate on expiry even if the browser remains open and reload on return.
+      setInterval(()=>{if(updateOfferPrices()) run();},5000);
+      setInterval(refreshOfferPrices,30000);
+      window.addEventListener('pageshow',refreshOfferPrices);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshOfferPrices();});
       finishRestore();
     }).catch(()=>{
       inventoryState='error';
