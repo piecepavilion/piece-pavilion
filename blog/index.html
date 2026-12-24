@@ -1267,11 +1267,19 @@
       const summary = (card.querySelector('p') || {}).textContent || '';
       const minutes = Number(card.dataset.readingTime);
 
-      // 3. Category inferred from title + summary
+      // 3. Keep editorial categories for these published articles.
+      // The blog index generator refreshes the card markup, so match their
+      // stable article paths rather than storing overrides on generated cards.
+      const editorialCategory = {
+        '/blog/bricklink-pauses-new-accounts-but-better-seller-tools-are-coming-7b112571/': 'news',
+        '/blog/four-ways-to-use-piece-pavilion-8752efe0/': 'guide',
+      }[card.getAttribute('href')];
       const text = title + ' ' + summary;
-      let cat = DEFAULT_CAT;
-      for (const c of CATEGORIES) {
-        if (c.patterns.test(text)) { cat = c; break; }
+      let cat = CATEGORIES.find(c => c.key === editorialCategory) || DEFAULT_CAT;
+      if (!editorialCategory) {
+        for (const c of CATEGORIES) {
+          if (c.patterns.test(text)) { cat = c; break; }
+        }
       }
 
       // 4. Inject meta row (reading time + category) above the title.
