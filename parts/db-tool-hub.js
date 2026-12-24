@@ -32,6 +32,10 @@
     for(const row of snapshot.rows){if(!validLot(row?.lot))continue;const k=String(row.lot);map.set(k,map.has(k)?null:row);}
     return map;
   }
+  function priceWithOffer(item,baseCents){
+    const offer=window.ppCartItems?.activeOfferCents?.({...item,price:baseCents/100});
+    return Number.isSafeInteger(offer)?offer:baseCents;
+  }
   function setInventory(items,snapshot){
     try {
       observed=stamp(snapshot);const exact=index(snapshot);
@@ -39,7 +43,7 @@
         const row=exact.get(String(it.lot));
         return row&&same(it,row)&&positive(row.qty)&&Number.isSafeInteger(row.cents)&&row.cents>=0&&
           validNo(it.no)&&/^(PART|SET|MINIFIG|GEAR|BOOK|INSTRUCTION)$/.test(it.type)
-          ? [Object.freeze({...it,lot:String(it.lot),qty:row.qty,price:row.cents/100})]:[];
+          ? [Object.freeze({...it,lot:String(it.lot),qty:row.qty,baseCents:row.cents,price:priceWithOffer(it,row.cents)/100})]:[];
       });state='ready';
     }catch(_){rows=[];state='error';}
     notify();
@@ -70,10 +74,10 @@
         if(!item||!same(item,req.row)||!positive(qty)||qty>99999||cents(item.price)!==cents(req.row.price))throw Error('A selected listing changed. Check the list again.');
         const previous=wanted.get(k);wanted.set(k,{item,qty:(previous?.qty||0)+qty});
       }
-      const current=await fresh(), saved=cart.read().map(r=>({...r}));
+      const [current]=await Promise.all([fresh(),cart.loadOffers?.(true)]), saved=cart.read().map(r=>({...r}));
       for(const {item,qty} of wanted.values()){
         const stock=current.get(String(item.lot)),matches=saved.filter(r=>String(r.lot)===String(item.lot)),old=matches[0];
-        if(matches.length>1||old&&!same(old,item)||!positive(qty)||!stock||!same(stock,item)||!positive(stock.qty)||stock.cents!==cents(item.price)||qty+(old?.qty||0)>stock.qty)
+        if(matches.length>1||old&&!same(old,item)||!positive(qty)||!stock||!same(stock,item)||!positive(stock.qty)||stock.cents!==item.baseCents||priceWithOffer(item,stock.cents)!==cents(item.price)||qty+(old?.qty||0)>stock.qty)
           throw Error('Stock or price changed for '+(item.name||item.no)+'. Nothing was added. Please check the listing again.');
         if(old)Object.assign(old,{qty:old.qty+qty,color:item.color,cond:item.cond,price:item.price});
         else saved.push({lot:item.lot,no:item.no,name:item.name||item.no,price:item.price,img:img(item),color:item.color,cond:item.cond,qty});
@@ -93,8 +97,9 @@
     try{
       if(!cart.selected(product)){
         if(status()!=='ready')throw Error('Stock cannot be verified right now.');
-        const stock=(await fresh()).get(String(item.lot));
-        if(!stock||!same(item,stock)||stock.cents!==cents(item.price)||!positive(stock.qty))throw Error('Stock or price changed. Check BrickLink.');
+        const [current]=await Promise.all([fresh(),cart.loadOffers?.(true)]);
+        const stock=current.get(String(item.lot));
+        if(!stock||!same(item,stock)||stock.cents!==item.baseCents||priceWithOffer(item,stock.cents)!==cents(item.price)||!positive(stock.qty))throw Error('Stock or price changed. Check BrickLink.');
         const existing=cart.read().filter(i=>String(i.lot)===String(item.lot));
         if(existing.length>1||(existing[0]&&!same(existing[0],item)))throw Error('Existing cart listing must be checked first.');
         const result=cart.toggle(product,{...item,qty:stock.qty});
