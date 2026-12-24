@@ -121,6 +121,15 @@ const trim = (s,max) => typeof s === "string" ? s.trim().slice(0,max) : "";
 const exact = lot => "https://store.bricklink.com/PiecePavilion?itemID="+encodeURIComponent(lot);
 const typeCode = {PART:"P",MINIFIG:"M",SET:"S",GEAR:"G"};
 const price = cents => USD.format(cents/100);
+// Decode only recognized entity references, once. All display values use textContent/attributes, never HTML.
+function displayName(value){
+  const named={amp:"&",lt:"<",gt:">",quot:"\"",apos:"'",nbsp:" ",ndash:"–",mdash:"—",lsquo:"‘",rsquo:"’",ldquo:"“",rdquo:"”",trade:"™",reg:"®",copy:"©"};
+  return value.replace(/&(?:#(x[0-9a-f]+|[0-9]+)|([a-z]+));/gi,(token,numeric,key)=>{
+    if(key)return Object.hasOwn(named,key.toLowerCase())?named[key.toLowerCase()]:token;
+    const cp=numeric[0].toLowerCase()==="x"?parseInt(numeric.slice(1),16):Number(numeric);
+    return Number.isSafeInteger(cp)&&cp>=0x20&&cp<=0x10ffff&&!(cp>=0xd800&&cp<=0xdfff)?String.fromCodePoint(cp):token;
+  });
+}
 function readItems(input, now=Date.now(), allowDatedSnapshot=false){
   if(!Array.isArray(input)) return [];
   const rows=new Map(), ambiguous=new Set();
@@ -135,7 +144,7 @@ function readItems(input, now=Date.now(), allowDatedSnapshot=false){
     const id=raw.color_id, safeColor=type==="PART"&&Number.isSafeInteger(Number(id))&&Number(id)>=0&&Number(id)<=9999?Number(id):0;
     const img=type==="OTHER"?"":"https://img.bricklink.com/ItemImage/"+typeCode[type]+"N/"+safeColor+"/"+encodeURIComponent(no)+".png";
     if(rows.has(lot)){ambiguous.add(lot);continue;}
-    rows.set(lot,{lot,no,name,qty,cents,added,verified,type,color,cond:kind,img,href:exact(lot)});
+    rows.set(lot,{lot,no,name,displayName:displayName(name),qty,cents,added,verified,type,color,cond:kind,img,href:exact(lot)});
   }
   return [...rows.values()].filter(row=>!ambiguous.has(row.lot)).sort((a,b)=>b.added-a.added||Number(b.lot)-Number(a.lot)).slice(0,30);
 }
@@ -197,13 +206,13 @@ function start(host,{rows,cart,clock=Date.now}){
     const box=el("article","ni-card");
     box.dataset.lot=row.lot;
     const main=link(null,row,"ni-card-main");
-    main.setAttribute("aria-label",row.name+", "+price(row.cents)+" on BrickLink");
+    main.setAttribute("aria-label",row.displayName+", "+price(row.cents)+" on BrickLink");
     const media=photo(row,"ni-photo");
     media.append(el("span","ni-added-chip","Added "+new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"America/New_York"}).format(row.added)));
     main.append(media);
     const details=el("div","ni-detail");
     details.append(el("p","ni-type",[CATS[row.type], row.color, row.cond].filter(Boolean).join(" · ")),
-      el("h3",null,row.name),el("p","ni-lot",row.no),
+      el("h3",null,row.displayName),el("p","ni-lot",row.no),
       el("p","ni-qty","Quantity: "+new Intl.NumberFormat("en-US").format(row.qty)));
     main.append(details);
     const foot=el("div","ni-card-actions");
@@ -219,7 +228,7 @@ function start(host,{rows,cart,clock=Date.now}){
     function updateButton(){
       const toggleReady=typeof cart?.toggle==="function"&&typeof cart?.selected==="function";
       const selected=toggleReady&&cart.selected(product);
-      action.setAttribute("aria-label",selected?"Undo adding one "+row.name+" to your Piece Pavilion cart":"Add one "+row.name+" to your Piece Pavilion cart");
+      action.setAttribute("aria-label",selected?"Undo adding one "+row.displayName+" to your Piece Pavilion cart":"Add one "+row.displayName+" to your Piece Pavilion cart");
       if(toggleReady)action.setAttribute("aria-pressed",String(selected));
       copy.textContent=selected?"In cart":"Cart";
       line.setAttribute("d",selected?"M4 12l5 5L20 6":"M1 2h4l3 13h12l3-9H6m4 14h.01m9 0h.01");
@@ -260,12 +269,12 @@ function start(host,{rows,cart,clock=Date.now}){
   window.addEventListener("storage",e=>{if(e.key==="pp-cart"||e.key===null)syncCart();});
   draw();
   // Feature standout stock without changing the newest-first inventory grid.
-  const top=items.map(item=>({item,rank:stripRank(item.type,item.name)}))
+  const top=items.map(item=>({item,rank:stripRank(item.type,item.displayName)}))
     .sort((a,b)=>a.rank-b.rank).slice(0,12).map(entry=>entry.item);
   const lane=el("div","ni-lane");
   const strip=top.map(row=>{
     const a=link(null,row,"ni-strip-card");
-    a.append(photo(row,"ni-strip-image"),el("span",null,row.name));
+    a.append(photo(row,"ni-strip-image"),el("span",null,row.displayName));
     return a;
   });
   lane.append(...strip);

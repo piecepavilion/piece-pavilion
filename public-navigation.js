@@ -8,7 +8,7 @@
   const blog = ['/blog/', 'New Blog'];
   const routes = [
     ['/#shop', 'Shop'], ['/parts/', 'Our Inventory'], blog, ['/sell/', 'Sell'],
-    ['/blog/coming-soon/', 'New Releases'], ['/clearance/', 'Clearance'], ['/minifigure-scan/', 'Minifigure Scan']
+    ['/blog/coming-soon/', 'New Releases'], ['/clearance/', 'Clearance'], ['/minifigure-scan/', 'Minifigure Scan'], newest
   ];
   const quick = [['/#product-finder','Find Parts'],['/#featured','Shop Picks'],blog,['/minifigure-scan/','Minifigure Scan']];
   const shop = [
@@ -17,7 +17,7 @@
     ['https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop','All Products on BrickLink →']
   ];
   const active = path.startsWith('/blog/coming-soon/') ? '/blog/coming-soon/' : path.startsWith('/blog/') ? '/blog/' :
-    /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : path === '/sell/' ? '/sell/' : '';
+    /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : path === '/sell/' ? '/sell/' : path === '/new-items/' ? '/new-items/' : '';
   const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls;if(text)n.textContent=text;return n; };
   function link([href,label]) {
     const a=el('a','',label);a.setAttribute('href',home&&href.startsWith('/#')?href.slice(1):href);
@@ -96,9 +96,7 @@
   function quickBar(header) {
     const nav=header.querySelector('.pp-quick-nav')||el('nav','pp-quick-nav');
     nav.setAttribute('aria-label','Quick links');
-    const showNewItems=header.querySelector('[data-pp-new-items]') || header.hasAttribute('data-pp-nav-new-items');
-    const quickRoutes=home&&showNewItems ? [...quick.slice(0,3),routes[5],quick[3],newest] :
-      showNewItems ? [...quick,newest] : quick;
+    const quickRoutes=[...quick.slice(0,3),routes[5],quick[3],newest];
     buildLinks(nav,quickRoutes,false);
     if(!nav.parentElement)header.append(nav);
   }
@@ -116,9 +114,8 @@
     root.dataset.ppPublicNavigation='shared';addStyles();
     header.classList.add('ppn-existing');
     const oldNewest=header.querySelector('.header-actions > [data-pp-new-items]');
-    const showNewItems=!!header.querySelector('[data-pp-new-items]')||header.hasAttribute('data-pp-nav-new-items');
-    if(showNewItems)header.setAttribute('data-pp-nav-new-items','');
-    const navRoutes=showNewItems?(home?[...routes,newest]:[...routes.slice(0,5),newest,...routes.slice(5)]):routes;
+    header.setAttribute('data-pp-nav-new-items','');
+    const navRoutes=routes;
     const desktop=header.querySelector('.header-nav');
     if(desktop){const dd=desktop.querySelector('.nav-dropdown')||newDropdown(); const toggle=dd.querySelector('.nav-dropdown-toggle'); if(toggle)shopLabel(toggle); primary(desktop,dd,navRoutes);oldNewest?.remove();}
     const list=document.querySelector('#sidebar .sidebar-links');
@@ -138,13 +135,12 @@
   const marker=document.querySelector('[data-pp-nav-mount]');
   if(!marker)return;
   root.dataset.ppPublicNavigation='standalone';addStyles();
-  const showNewItems=marker.hasAttribute('data-pp-nav-new-items');
   const bar=el('header','ppn-standalone'),inner=el('div','ppn-inner');
-  if(showNewItems)bar.setAttribute('data-pp-nav-new-items','');
+  bar.setAttribute('data-pp-nav-new-items','');
   const brand=link(['/','']);brand.className='ppn-brand';brand.setAttribute('aria-label','Piece Pavilion home');
   const logo=el('img');logo.src='/logo-white.png';logo.alt='';logo.width=42;logo.height=42;
   brand.append(logo,el('span','','Piece\u200bPavilion'));
-  const navRoutes=showNewItems?[...routes.slice(0,5),newest,...routes.slice(5)]:routes;
+  const navRoutes=routes;
   const nav=el('nav','ppn-main');primary(nav,newDropdown(),navRoutes);
   const actions=el('div','ppn-actions'),burger=el('button','ppn-burger','☰');
   burger.type='button';burger.setAttribute('aria-label','Open menu');burger.setAttribute('aria-controls','ppn-drawer');burger.setAttribute('aria-expanded','false');
