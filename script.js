@@ -982,8 +982,13 @@ if (cartRoot && window.ppCartItems) {
     }).join('');
 
     const markup=rows +
-      '<div class="cart-summary"><span>' + items.length + ' item' + (items.length > 1 ? 's' : '') +
-      '</span><span class="total">' + money(totalCents/100) + '</span></div>' +
+      '<div class="cart-summary"><span>Estimated items subtotal (' + items.length + ' item' + (items.length > 1 ? 's' : '') +
+      ')</span><span class="total">' + money(totalCents/100) + '</span></div>' +
+      '<section class="cart-shipping-estimate" aria-label="U.S. shipping and total estimate">' +
+        '<div><span>Estimated U.S. shipping (typical non-letter order)</span><strong>$7.00–$14.95</strong></div>' +
+        '<div><span>Estimated total before tax</span><strong>' + money((totalCents+700)/100) + '–' + money((totalCents+1495)/100) + '</strong></div>' +
+        '<p>Shipping depends on packed weight, dimensions and destination. Very small, thin orders may qualify for $1.55 letter mail; larger or heavier orders may cost more. U.S. shipping only. This is not a quote: BrickLink confirms shipping, tax and the final total at checkout. <a href="https://store.bricklink.com/PiecePavilion#/terms" target="_blank" rel="noopener">Store shipping terms ↗</a></p>' +
+      '</section>' +
       '<div class="cart-checkout">' +
         '<h3>Ready to check out?</h3>' +
         '<p>Open each item on BrickLink. Enter the quantity you want and check available stock before adding it there. Review shipping and the final total before paying on BrickLink.</p>' +
