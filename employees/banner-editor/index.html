@@ -153,6 +153,17 @@
   body.reorder-mode .preview-item .row { overflow-wrap:anywhere; white-space:normal; }
   body.reorder-mode .preview-item .arrows button { min-width:44px; min-height:44px; }
   body.reorder-mode .preview-item.drop-target { outline:2px solid #ffd365; }
+  .pick-tools { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:10px; }
+  .pick-list { max-height:260px; overflow:auto; border:1px solid #dbe0e6; border-radius:8px; background:#fff;}
+  .pick-row { padding:9px 11px; display:flex; align-items:center; gap:9px; border-bottom:1px solid #e9edf2; min-width:0; }
+  .pick-row input { width:18px; height:18px; flex:none; }
+  .pick-row img { width:36px; height:36px; object-fit:contain; flex:none; }
+  .pick-row span { flex:1; min-width:0; overflow-wrap:anywhere; font-size:.87rem; }
+  .pick-row small { display:block; color:#666; }
+  .pick-row button { min-width:32px; min-height:32px; flex:none; border:1px solid #dbe0e6; background:#fff; border-radius:5px; }
+  .pick-meta { color:#555; font-size:.85rem; margin:6px 0; }
+  .pick-search { width:100%; margin:8px 0; }
+  @media(max-width:660px){.pick-tools{grid-template-columns:1fr;}.pick-row button{min-width:40px;min-height:40px;}}
 </style>
 <script>const params=new URLSearchParams(location.search);if(params.get('embed')==='1')document.body.classList.add('embed');if(params.get('mode')==='reorder')document.body.classList.add('reorder-mode');</script>
 <header class="topbar">
@@ -201,12 +212,16 @@
   </div>
 
   <div class="section">
-    <h3 class="blog"><span class="dot"></span> Latest Blog chip</h3>
+    <h3 class="blog"><span class="dot"></span> Blog posts (up to 5)</h3>
     <div class="row">
-      <label for="show_latest_blog">Include the latest blog post</label>
+      <label for="show_latest_blog">Use the newest blog automatically</label>
       <label class="toggle"><input type="checkbox" id="show_latest_blog" checked><span class="track"></span></label>
     </div>
-    <div class="row"><div></div><div class="hint">Auto-fetches the newest post from <code>/blog/</code> and shows it as a chip.</div></div>
+    <div class="row"><div></div><div class="hint">Turn off automatic latest to feature any published blog. Select up to five below.</div></div>
+    <label for="blog-search">Find a published blog</label>
+    <input id="blog-search" class="pick-search" type="search" placeholder="Search all published blogs…" disabled>
+    <p class="pick-meta" id="blog-status">Loading published blogs…</p>
+    <div class="pick-tools"><div><strong>Published blogs</strong><div class="pick-list" id="blog-options"></div></div><div><strong>Selected blogs · order</strong><div class="pick-list" id="blog-selected"></div></div></div>
   </div>
 
   <div class="section">
@@ -220,6 +235,16 @@
       <input type="number" id="just_added_count" min="1" max="8" value="3" style="max-width:120px;">
     </div>
     <div class="row"><div></div><div class="hint">Pulls from the homepage's "Just Added" row. Max 8.</div></div>
+  </div>
+  <div class="section">
+    <h3 class="added"><span class="dot"></span> Handpicked store items (up to 10)</h3>
+    <p class="hint">Choose exact listings to show alongside Just Added. Out-of-stock or unverified items will not appear in the public banner.</p>
+    <label for="item-search">Find an item</label>
+    <input id="item-search" class="pick-search" type="search" placeholder="Name, catalog number, color or lot ID…" disabled>
+    <label for="item-type">Category</label>
+    <select id="item-type" disabled><option value="">All types</option><option value="MINIFIG">Minifigures</option><option value="SET">Sets</option><option value="PART">Parts</option><option value="GEAR">Keychains and gear</option><option value="OTHER">Other</option></select>
+    <p class="pick-meta" id="item-status">Loading store inventory…</p>
+    <div class="pick-tools"><div><strong>Matching store listings</strong><div class="pick-list" id="item-options"></div><div class="row"><button type="button" id="pick-prev" disabled>Previous</button><button type="button" id="pick-next" disabled>Next</button></div></div><div><strong>Selected items · order</strong><div class="pick-list" id="item-selected"></div></div></div>
   </div>
 </main>
 
@@ -242,12 +267,14 @@
       { message:'', link:'', link_text:'', visible:true },
     ],
     show_latest_blog: true,
+    selected_blog_urls: [],
+    selected_inventory_lots: [],
     show_just_added: true,
     just_added_count: 3,
     // Order of items in the live banner. Keys: a0/a1/a2 = announcements,
     // blog = Latest Blog chip, added = Just Added. Arrow buttons in the
     // preview strip reorder this; the homepage reads it and renders left-to-right.
-    order: ['a0', 'a1', 'a2', 'blog', 'added'],
+    order: ['a0', 'a1', 'a2', 'blog', 'added','manual'],
   };
   let savedState = JSON.stringify(state);
   let loaded = false;
@@ -265,6 +292,69 @@
 
   function esc(s) { return String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
+  const published = new Map(), inventory = new Map();
+  const validBlogs = arr => Array.isArray(arr) ? [...new Set(arr.filter(v=>typeof v==='string'&&/^\/blog\/[a-z0-9-]+\/$/.test(v)))].slice(0,5) : [];
+  const validLots = arr => Array.isArray(arr) ? [...new Set(arr.filter(v=>typeof v==='string'&&/^\d{5,20}$/.test(v)))].slice(0,10) : [];
+  let blogsReady=false, inventoryReady=false, pickPage=0;
+  const typeLabels={PART:'Part',SET:'Set',MINIFIG:'Minifigure',GEAR:'Gear / keychain',INSTRUCTION:'Instruction',BOOK:'Book'};
+  const imageTypes={PART:'P',SET:'S',MINIFIG:'M',GEAR:'G',INSTRUCTION:'I',BOOK:'B'};
+  function pickChange(key,id,checked,limit) {
+    if (!loaded || busy || reorderOnly) return;
+    const list=state[key];
+    if(checked && !list.includes(id) && list.length<limit)list.push(id);
+    if(!checked)state[key]=list.filter(v=>v!==id);
+    renderPicks();refreshPreview();markDirty();
+  }
+  function pickMove(key,id,delta){
+    if(!loaded||busy||reorderOnly)return;
+    const list=state[key],i=list.indexOf(id),j=i+delta;
+    if(i<0||j<0||j>=list.length)return;
+    [list[i],list[j]]=[list[j],list[i]];renderPicks();refreshPreview();markDirty();
+  }
+  function renderSelected(node,key,map,limit,name){
+    const list=state[key];
+    node.innerHTML=list.map((id,i)=>'<div class="pick-row"><span>'+esc(name(map.get(id),id))+'</span><button type="button" data-id="'+esc(id)+'" data-action="up" aria-label="Move up" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-id="'+esc(id)+'" data-action="down" aria-label="Move down" '+(i===list.length-1?'disabled':'')+'>↓</button><button type="button" data-id="'+esc(id)+'" data-action="remove" aria-label="Remove">✕</button></div>').join('')||'<p class="pick-meta">No selections yet.</p>';
+    node.querySelectorAll('button').forEach(b=>{b.disabled=b.disabled||!loaded||busy||reorderOnly;b.onclick=()=>b.dataset.action==='remove'?pickChange(key,b.dataset.id,false,limit):pickMove(key,b.dataset.id,b.dataset.action==='up'?-1:1)});
+  }
+  function renderPicks(){
+    if(reorderOnly)return;
+    const blogSearch=$('blog-search'),itemSearch=$('item-search'),itemType=$('item-type');
+    blogSearch.disabled=!blogsReady||!loaded||busy;itemSearch.disabled=itemType.disabled=!inventoryReady||!loaded||busy;
+    const blogs=state.selected_blog_urls, lots=state.selected_inventory_lots;
+    const query=blogSearch.value.toLowerCase();
+    const matches=[...published].filter(([id,x])=>(x.title+' '+id).toLowerCase().includes(query));
+    $('blog-status').textContent=blogs.length+' / 5 selected · '+(blogsReady?published.size+' published posts':'Published list unavailable; existing picks kept');
+    $('blog-options').innerHTML=matches.map(([id,x])=>'<label class="pick-row"><input type="checkbox" data-id="'+esc(id)+'" '+(blogs.includes(id)?'checked':'')+' '+(!loaded||busy||state.show_latest_blog||(!blogs.includes(id)&&blogs.length>=5)?'disabled':'')+'><span>'+esc(x.title)+'</span></label>').join('')||'<p class="pick-meta">No matching posts.</p>';
+    $('blog-options').querySelectorAll('input').forEach(b=>b.onchange=()=>pickChange('selected_blog_urls',b.dataset.id,b.checked,5));
+    renderSelected($('blog-selected'),'selected_blog_urls',published,5,(x,id)=>x?.title||id+' (not currently listed)');
+    const q=itemSearch.value.toLowerCase(),t=itemType.value;
+    const filtered=[...inventory].filter(([id,x])=>(!t||(t==='OTHER'?!['PART','SET','MINIFIG','GEAR'].includes(x.type):x.type===t))&&[x.name,x.no,x.color,x.cond,id].join(' ').toLowerCase().includes(q));
+    const pages=Math.max(1,Math.ceil(filtered.length/25));pickPage=Math.min(pickPage,pages-1);
+    $('item-status').textContent=lots.length+' / 10 selected · '+(inventoryReady?filtered.length+' matching listings · page '+(pickPage+1)+'/'+pages:'Inventory not verified; existing picks kept');
+    $('item-options').innerHTML=filtered.slice(pickPage*25,(pickPage+1)*25).map(([id,x])=>'<label class="pick-row"><input type="checkbox" data-id="'+esc(id)+'" '+(lots.includes(id)?'checked':'')+' '+(!loaded||busy||(!lots.includes(id)&&lots.length>=10)?'disabled':'')+'><img alt="" loading="lazy" src="'+esc(x.img)+'"><span>'+esc(x.name||x.no)+'<small>'+esc([typeLabels[x.type]||x.type,x.no,x.color,x.cond,'Qty '+x.qty].filter(Boolean).join(' · '))+'</small></span></label>').join('')||'<p class="pick-meta">No verified matching listings.</p>';
+    $('item-options').querySelectorAll('input').forEach(b=>b.onchange=()=>pickChange('selected_inventory_lots',b.dataset.id,b.checked,10));
+    $('pick-prev').disabled=!loaded||busy||pickPage===0;$('pick-next').disabled=!loaded||busy||pickPage>=pages-1;
+    renderSelected($('item-selected'),'selected_inventory_lots',inventory,10,(x,id)=>x?(x.name||x.no)+' · '+x.no+' · '+x.color+' · '+x.cond:id+' (not currently verified)');
+  }
+  async function loadPickLists(){
+    if(reorderOnly)return;
+    try{
+      const r=await fetch('/blog/?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('blog');
+      const d=new DOMParser().parseFromString(await r.text(),'text/html');
+      published.clear();for(const a of d.querySelectorAll('a.blog-card')){const href=a.getAttribute('href')||'',title=a.querySelector('h2')?.textContent?.trim();if(/^\/blog\/[a-z0-9-]+\/$/.test(href)&&title)published.set(href,{title})}
+      blogsReady=published.size>0;
+    }catch(_){blogsReady=false}
+    renderPicks();refreshPreview();
+    try{
+      const [a,b]=await Promise.all([fetch('/finder-data.json',{cache:'no-store'}),fetch('/cart/stock.json',{cache:'no-store'})]);
+      if(!a.ok||!b.ok)throw Error('stock');const [f,s]=await Promise.all([a.json(),b.json()]);
+      const age=Date.now()-Date.parse(s.observedAt);if(!Number.isFinite(age)||age < -300000||age>21600000)throw Error('stale stock');
+      const exact=new Map((s.rows||[]).map(row=>[String(row.lot),row]));inventory.clear();
+      for(const x of f.items||[]){const id=String(x.lot),v=exact.get(id),color=x.type==='PART'?String(x.color_id||'0'):'0';if(!v||Number(v.qty)<=0||String(x.no)!==String(v.no)||x.color!==v.color||x.cond!==v.cond||!imageTypes[x.type]||!/^\d+$/.test(color))continue;inventory.set(id,{...x,qty:v.qty,img:'https://img.bricklink.com/ItemImage/'+imageTypes[x.type]+'N/'+color+'/'+encodeURIComponent(x.no)+'.png'})}
+      inventoryReady=inventory.size>0;
+    }catch(_){inventoryReady=false}
+    renderPicks();refreshPreview();
+  }
   function renderAnnouncements() {
     const wrap = $('announcements');
     wrap.innerHTML = state.announcements.map((a, i) => `
@@ -335,12 +425,17 @@
   }
   function itemForKey(key) {
     if (key === 'blog') {
-      if (!state.show_latest_blog) return null;
-      return { key, pill:'Latest Blog', pillClass:'blog', text:'(latest post title)' };
+      if (state.show_latest_blog) return {key,pill:'Latest Blog',pillClass:'blog',text:esc([...published.values()][0]?.title||'(latest post title)')};
+      if(!state.selected_blog_urls.length)return null;
+      return {key,pill:'Blog',pillClass:'blog',text:state.selected_blog_urls.map(id=>esc(published.get(id)?.title||id)).join(' · ')};
     }
     if (key === 'added') {
       if (!state.show_just_added) return null;
       return { key, pill:'Just added', pillClass:'added', text:`${state.just_added_count} product(s)` };
+    }
+    if(key==='manual'){
+      if(!state.selected_inventory_lots.length)return null;
+      return {key,pill:'From our store',pillClass:'added',text:state.selected_inventory_lots.map(id=>esc(inventory.get(id)?.name||id)).join(' · ')};
     }
     if (/^a\d+$/.test(key)) {
       const i = +key.slice(1);
@@ -354,7 +449,7 @@
   }
 
   function ensureOrder() {
-    const all = ['a0','a1','a2','blog','added'];
+    const all = ['a0','a1','a2','blog','added','manual'];
     if (!Array.isArray(state.order)) state.order = all.slice();
     // Add any keys missing from order (future-proof), keep existing positions.
     all.forEach(k => { if (!state.order.includes(k)) state.order.push(k); });
@@ -445,6 +540,8 @@
       }));
       while (state.announcements.length < 3) state.announcements.push({ message:'', link:'', link_text:'', visible:true });
       state.show_latest_blog = d.show_latest_blog !== false;
+      state.selected_blog_urls = validBlogs(d.selected_blog_urls);
+      state.selected_inventory_lots = validLots(d.selected_inventory_lots);
       state.show_just_added = d.show_just_added !== false;
       state.just_added_count = d.just_added_count || 3;
       state.order = Array.isArray(d.order) && d.order.length ? d.order.slice() : ['a0','a1','a2','blog','added'];
@@ -455,7 +552,9 @@
       refreshPreview();
       loaded = true;
       busy = false;
+      renderPicks();
       markDirty();
+      loadPickLists();
     } catch (e) {
       showToast('Load failed: ' + e.message, true);
       $('save-status').textContent = 'Load failed — try Reload';
@@ -486,7 +585,11 @@
       markDirty();
     });
     $('enabled').addEventListener('change', e => { state.enabled = e.target.checked; refreshPreview(); markDirty(); });
-    $('show_latest_blog').addEventListener('change', e => { state.show_latest_blog = e.target.checked; refreshPreview(); markDirty(); });
+    $('show_latest_blog').addEventListener('change', e => { state.show_latest_blog = e.target.checked; renderPicks(); refreshPreview(); markDirty(); });
+    $('blog-search').oninput=renderPicks;
+    $('item-search').oninput=$('item-type').onchange=()=>{pickPage=0;renderPicks()};
+    $('pick-prev').onclick=()=>{pickPage=Math.max(0,pickPage-1);renderPicks()};
+    $('pick-next').onclick=()=>{pickPage++;renderPicks()};
     $('show_just_added').addEventListener('change', e => { state.show_just_added = e.target.checked; refreshPreview(); markDirty(); });
     $('just_added_count').addEventListener('input', e => { state.just_added_count = Math.max(1, Math.min(8, +e.target.value||3)); refreshPreview(); markDirty(); });
   }
@@ -504,7 +607,7 @@
         const fresh=await fetch('/employees/api/banner/get?v='+Date.now(),{cache:'no-store'});
         if(!fresh.ok)throw new Error('could not check the current banner order');
         const live=await fresh.json(), previous=JSON.parse(savedState);
-        const settings=['enabled','scroll_speed','show_latest_blog','show_just_added','just_added_count','announcements','order'];
+        const settings=['enabled','scroll_speed','show_latest_blog','selected_blog_urls','selected_inventory_lots','show_just_added','just_added_count','announcements','order'];
         if(settings.some(k=>JSON.stringify(live[k])!==JSON.stringify(previous[k])))
           throw new Error('the banner changed in another editor. Reload before reordering');
         // Save only a new order over the latest complete config; preserve every announcement and toggle.
@@ -517,6 +620,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if (!d.ok) throw new Error('rejected');
+      if(JSON.stringify(d.saved?.selected_blog_urls)!==JSON.stringify(submitted.selected_blog_urls)||JSON.stringify(d.saved?.selected_inventory_lots)!==JSON.stringify(submitted.selected_inventory_lots))throw new Error('banner selections were not saved');
       if (cleanSpeed(d.saved && d.saved.scroll_speed) !== submitted.scroll_speed) throw new Error('speed was not saved');
       const savedAnnouncements = d.saved && d.saved.announcements;
       if (!Array.isArray(savedAnnouncements) || submitted.announcements.some((a, i) => {
@@ -534,6 +638,7 @@
       if (liveMsgs !== expectedMsgs) throw new Error('round-trip mismatch');
       if (submitted.announcements.some((a, i) => (live.announcements[i].visible !== false) !== (a.visible !== false))) throw new Error('visibility verification mismatch');
       if(JSON.stringify(live.order)!==JSON.stringify(submitted.order))throw new Error('banner order could not be verified');
+      if(JSON.stringify(live.selected_blog_urls)!==JSON.stringify(submitted.selected_blog_urls)||JSON.stringify(live.selected_inventory_lots)!==JSON.stringify(submitted.selected_inventory_lots))throw new Error('banner selections could not be verified');
       if (cleanSpeed(live.scroll_speed) !== submitted.scroll_speed) throw new Error('speed verification mismatch — reload to check');
       savedState = JSON.stringify(state);
       busy = false;
