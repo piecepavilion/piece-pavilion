@@ -246,6 +246,8 @@ const tickerState = {
   // Hardcoded fallback — read from the original HTML during initial render.
   hardcodedAnnouncement: null,
   latestBlog: null,                // {title, href} once fetched
+  blogCatalog: new Map(),
+  handpicked: [],
   bannerPicks: null,               // null uses the existing automatic setting
   justAdded: [],                   // {name, price, img, href}[]
   cfg: {
@@ -253,6 +255,8 @@ const tickerState = {
     announcements: [],             // [{message, href, cta, visible}]
     hasSavedConfig: false,
     showLatestBlog: true,
+    selectedBlogUrls: [],
+    selectedInventoryLots: [],
     showJustAdded: true,
     justAddedCount: 3,
     scrollSpeed: 100,
@@ -387,15 +391,14 @@ function renderTicker() {
       '</a>';
     }
     if (key === 'blog') {
-      if (!tickerState.cfg.showLatestBlog || !tickerState.latestBlog) return '';
-      const b = tickerState.latestBlog;
-      return '<a class="ticker-item" href="' + esc(b.href) + '">' +
-        '<span class="ticker-pill blog">Latest Blog</span>' +
-        '<span class="ticker-text">' + esc(b.title) + '</span>' +
-      '</a>';
+      const automatic = tickerState.cfg.showLatestBlog;
+      const posts = automatic ? [tickerState.latestBlog] : tickerState.cfg.selectedBlogUrls.map(url => tickerState.blogCatalog.get(url));
+      return posts.filter(Boolean).map(b => '<a class="ticker-item" href="' + esc(b.href) + '">' +
+        '<span class="ticker-pill blog">' + (automatic ? 'Latest Blog' : 'Blog') + '</span>' +
+        '<span class="ticker-text">' + esc(b.title) + '</span></a>').join('');
     }
     if (key === 'added') {
-      const manual = tickerState.bannerPicks !== null;
+      const manual = tickerState.bannerPicks !== null && tickerState.cfg.selectedInventoryLots.length === 0;
       if (!manual && !tickerState.cfg.showJustAdded) return '';
       return (manual ? tickerState.bannerPicks : tickerState.justAdded.slice(0, tickerState.cfg.justAddedCount))
         .map(p =>
@@ -406,12 +409,20 @@ function renderTicker() {
           '</a>')
         .join('');
     }
+    if (key === 'manual') {
+      return tickerState.handpicked.map(p =>
+        '<a class="ticker-item" href="' + esc(p.href) + '" target="_blank" rel="noopener">' +
+        '<img src="' + esc(p.img) + '" alt="" loading="lazy">' +
+        '<span class="ticker-pill">From our store</span>' +
+        '<span class="ticker-text">' + esc(p.name) + '</span></a>').join('');
+    }
     return '';
   };
   const items = [];
   const orderKeys = Array.isArray(tickerState.cfg.order) && tickerState.cfg.order.length
     ? tickerState.cfg.order
-    : ['a0','a1','a2','blog','added'];
+    : ['a0','a1','a2','blog','added','manual'];
+  if (tickerState.cfg.selectedInventoryLots.length && !orderKeys.includes('manual')) orderKeys.push('manual');
   orderKeys.forEach(k => { const h = htmlFor(k); if (h) items.push(h); });
 
   if (!items.length) {
@@ -511,15 +522,44 @@ const loadLatestBlog = () => fetch('/blog/?_=' + Date.now())
   .then((r) => { if (!r.ok) throw new Error('blog index'); return r.text(); })
   .then((html) => {
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    const card = doc.querySelector('a.blog-card');
-    if (!card) return;
-    const title = (card.querySelector('h2') || {}).textContent || 'Read our latest post';
-    const href = card.getAttribute('href') || '/blog/';
-    tickerState.latestBlog = { title: title.trim(), href };
+    const cards = [...doc.querySelectorAll('a.blog-card')];
+    const catalog = new Map();
+    for (const card of cards) {
+      const href = card.getAttribute('href') || '';
+      const title = card.querySelector('h2')?.textContent?.trim();
+      if (/^\/blog\/[a-z0-9-]+\/$/.test(href) && title && !catalog.has(href)) catalog.set(href,{title,href});
+    }
+    tickerState.blogCatalog = catalog;
+    tickerState.latestBlog = catalog.values().next().value || null;
     renderTicker();
   })
   .catch(() => {});
 
+function bannerSelections(raw, pattern, limit) {
+  return Array.isArray(raw) ? [...new Set(raw.filter(v => typeof v === 'string' && pattern.test(v)))].slice(0,limit) : [];
+}
+async function loadHandpickedBanner(lots) {
+  tickerState.handpicked = [];
+  if (!lots.length) return;
+  try {
+    const [a,b] = await Promise.all([fetch('/finder-data.json',{cache:'no-store'}),fetch('/cart/stock.json',{cache:'no-store'})]);
+    if (!a.ok || !b.ok) return;
+    const [finder,stock] = await Promise.all([a.json(),b.json()]);
+    const age = Date.now() - Date.parse(stock.observedAt);
+    if (!Number.isFinite(age)||age < -300000||age > 21600000||JSON.stringify(tickerState.cfg.selectedInventoryLots)!==JSON.stringify(lots)) return;
+    const exact = new Map((stock.rows||[]).map(row=>[String(row.lot),row]));
+    const rich = new Map((finder.items||[]).map(row=>[String(row.lot),row]));
+    const pre = {PART:'P',SET:'S',MINIFIG:'M',GEAR:'G',BOOK:'B',INSTRUCTION:'I'};
+    tickerState.handpicked = lots.flatMap(lot=>{
+      const x=rich.get(lot), s=exact.get(lot);
+      if(!x||!s||Number(s.qty)<=0||String(x.no)!==String(s.no)||x.color!==s.color||x.cond!==s.cond||!pre[x.type])return [];
+      const color=x.type==='PART'?String(x.color_id||'0'):'0';
+      if(!/^\d+$/.test(color))return [];
+      return [{name:String(x.name||x.no),img:'https://img.bricklink.com/ItemImage/'+pre[x.type]+'N/'+color+'/'+encodeURIComponent(x.no)+'.png',href:'https://store.bricklink.com/PiecePavilion?itemID='+encodeURIComponent(lot)}];
+    });
+    renderTicker();
+  }catch(_){}
+}
 const loadBannerConfig = () => {
   const banner = tickerBanner();
   if (!banner) return Promise.resolve();
@@ -543,6 +583,8 @@ const loadBannerConfig = () => {
     if (a[1]) { cfg.message_2 = a[1].message || ''; cfg.link_2 = a[1].link || ''; cfg.link_text_2 = a[1].link_text || ''; cfg.visible_2 = a[1].visible !== false; }
     if (a[2]) { cfg.message_3 = a[2].message || ''; cfg.link_3 = a[2].link || ''; cfg.link_text_3 = a[2].link_text || ''; cfg.visible_3 = a[2].visible !== false; }
     if (data.show_latest_blog === false) cfg.show_latest_blog = 'NO';
+    cfg.__blogs = bannerSelections(data.selected_blog_urls,/^\/blog\/[a-z0-9-]+\/$/,5);
+    cfg.__manual = bannerSelections(data.selected_inventory_lots,/^\d{5,20}$/,10);
     if (data.show_just_added === false)  cfg.show_just_added  = 'NO';
     if (data.just_added_count) cfg.just_added_count = String(data.just_added_count);
     cfg.scroll_speed = data.scroll_speed;
@@ -609,6 +651,9 @@ const loadBannerConfig = () => {
 
     // Section toggles — default YES unless explicit NO.
     tickerState.cfg.showLatestBlog = (cfg.show_latest_blog || '').trim().toUpperCase() !== 'NO';
+    tickerState.cfg.selectedBlogUrls = cfg.__blogs || [];
+    tickerState.cfg.selectedInventoryLots = cfg.__manual || [];
+    loadHandpickedBanner(tickerState.cfg.selectedInventoryLots.slice());
     tickerState.cfg.showJustAdded = (cfg.show_just_added || '').trim().toUpperCase() !== 'NO';
     const n = parseInt(cfg.just_added_count, 10);
     tickerState.cfg.justAddedCount = (isFinite(n) && n > 0 && n <= 8) ? n : 3;
