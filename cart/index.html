@@ -45,7 +45,13 @@
   .cart-pair-price{font-size:.9rem;font-variant-numeric:tabular-nums}
   .cart-pair-add{min-height:44px;padding:.35rem .75rem;border:1px solid #45648a;color:#fff;background:#284c74;border-radius:.55rem;font:700 .8rem system-ui;cursor:pointer}
   .cart-pair-add:focus-visible,.cart-pair-switch:focus-visible{outline:2px solid #2359a0;outline-offset:2px}
-  </style>
+    .cart-shipping-estimate {margin:.8rem 0 1.25rem;padding:1rem 1.2rem;border:1px solid #d7dfe7;background:#f4f7fa;border-radius:.85rem;color:#243b55;line-height:1.45}
+  .cart-shipping-estimate > div {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.35rem 1rem;padding:.38rem 0}
+  .cart-shipping-estimate > div + div {border-top:1px solid #d7dfe7;padding-top:.8rem;font-weight:700}
+  .cart-shipping-estimate strong {white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cart-shipping-estimate p {margin:.55rem 0 0;font-size:.83rem}
+  .cart-shipping-estimate a {color:#284c74;text-decoration:underline}
+</style>
   <link rel="stylesheet" href="/style.css?v=20261205-mobile-menu-fa1aad37" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -258,7 +264,7 @@
   </div><!-- end .main-content -->
   <script src="/cart-items.js?v=20261221-cart-pairings"></script>
   <script src="/cart/pairings.js?v=f3d8a0b254ae"></script>
-  <script src="/script.js?v=20261223-our-inventory"></script>
+  <script src="/script.js?v=20261224-cart-shipping-estimate"></script>
   <script src="/cart/wishlist.js?v=20261204b"></script>
 </body>
 </html>
