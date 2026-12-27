@@ -1482,6 +1482,25 @@
       // Featured From Our Store grid.
       if (ov.featured && ov.featured.length) {
         const items = ov.featured.map(resolve).filter(Boolean);
+        // Three approved supplemental picks for the full 12-item Staff lineup.
+        // Match the exact inventory lot, and never duplicate a Staff-selected card.
+        // If Staff clears or shortens the manual lineup, keep its intended size.
+        if (ov.featured.length === 12 && items.length > 0) {
+          const extra = [
+            { no:'col477', lot:'538629147', type:'MINIFIG' },
+            { no:'min163', lot:'550077219', type:'MINIFIG' },
+            { no:'2431pb0499', lot:'577396118', type:'PART' },
+          ];
+          const seen = new Set(items.map(it => String(it.lot)));
+          for (const pick of extra) {
+            const hit = (byNo.get(pick.no.toUpperCase()) || []).find(it =>
+              String(it.lot) === pick.lot && it.type === pick.type && Number(it.qty) > 0);
+            if (hit && !seen.has(pick.lot)) {
+              items.push(hit);
+              seen.add(pick.lot);
+            }
+          }
+        }
         if (items.length) swapSection('#featured-grid', 'FEATURED', items.map(gridCard).join('\n'));
       }
     } catch (e) {
