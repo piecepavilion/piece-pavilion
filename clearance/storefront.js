@@ -64,6 +64,11 @@
     timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric"
   });
 
+  // Calendar day, not a rolling 24-hour window: all dates use shop time (ET).
+  function endsToday(end, now) {
+    return end > now && expiryDay.format(end) === expiryDay.format(now);
+  }
+
   function mixEndTimes(items) {
     const groups = new Map();
     for (const item of items) {
@@ -456,7 +461,11 @@
       price.append(option);
     }
     priceLabel.append(el("span", "", "Price"), price);
-    options.append(priceLabel, sortLabel);
+    const todayButton = el("button", "ppcl-filter", "Ending Today");
+    todayButton.type = "button";
+    todayButton.title = "Deals expiring today in Eastern Time (ET)";
+    todayButton.setAttribute("aria-pressed", "false");
+    options.append(todayButton, priceLabel, sortLabel);
     toolbarControls.append(filters, options);
     const topline = el("p", "ppcl-terms", "Checkout is on BrickLink. Check the listing for its current price and availability.");
     const motionToggle = el("button", "ppcl-discount-motion", "Pause discount animation");
@@ -477,7 +486,7 @@
     catalog.append(header, grid);
     root.replaceChildren(hero, toolbar, catalog);
 
-    let selected = "all", data = [], error = false, disposed = false, fetching = false;
+    let selected = "all", todayOnly = false, data = [], error = false, disposed = false, fetching = false;
     let batch = 0, lastView = null, nodes = [], phaseMap = new Map();
     const spotlight = document.getElementById("ppcl-spotlight");
     const track = document.getElementById("ppcl-spotlight-track");
@@ -498,7 +507,10 @@
       const activeCount = visible.reduce((n, item) => n + Number(phaseMap.get(item.id) === "active"), 0);
       const maxPrice = price.value === "" ? Infinity : Number(price.value);
       const priced = visible.filter(item => item.saleCents < maxPrice);
-      const eligible = priced.filter(item => selected === "all" || selected === item.category);
+      const today = priced.filter(item => endsToday(item.end, now));
+      const timed = todayOnly ? today : priced;
+      const eligible = timed.filter(item => selected === "all" || selected === item.category);
+      const todayCount = today.filter(item => selected === "all" || selected === item.category).length;
       if (spotlight && track) {
         const key = JSON.stringify([Math.floor(now / spotlightPeriod), batch, visible.filter(item => phaseMap.get(item.id) === "active").map(item => item.id)]);
         if (key !== spotlightInput) {
@@ -516,7 +528,7 @@
       // normalize() already orders by expiry; only the default view mixes it.
       const featured = order.value === "ending-soon" ? active : mixEndTimes(active);
       motionToggle.hidden = !featured.some(deal => endsWithinDay(deal.end, now));
-      const view = JSON.stringify([batch, selected, order.value, price.value, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
+      const view = JSON.stringify([batch, selected, todayOnly, expiryDay.format(now), order.value, price.value, fetching, error, visible.map(i => [i.id, phaseMap.get(i.id)])]);
       if (view !== lastView) {
         lastView = view;
         const focused = document.activeElement;
@@ -525,11 +537,13 @@
         deck.textContent = activeCount ? "Every clearance deal has its own countdown." : "Limited-time BrickLink deals from our store.";
         countNumber.textContent = error || fetching ? "—" : String(activeCount);
         countCaption.textContent = activeCount === 1 ? "Active deal" : "Active deals";
-        heading.textContent = names.get(selected) + (price.value ? " · " + budgets.get(price.value) : "");
+        heading.textContent = names.get(selected) + (todayOnly ? " · Ending Today (ET)" : "") + (price.value ? " · " + budgets.get(price.value) : "");
+        todayButton.textContent = "Ending Today" + (fetching || error ? "" : " (" + todayCount + ")");
+        todayButton.setAttribute("aria-pressed", String(todayOnly));
         summary.textContent = error ? "Unable to load deals right now." : fetching ? "Loading clearance deals…" :
           featured.length + (featured.length === 1 ? " item" : " items");
         for (const [key, button] of buttons) {
-          const qty = key === "all" ? priced.length : priced.filter(item => item.category === key).length;
+          const qty = key === "all" ? timed.length : timed.filter(item => item.category === key).length;
           button.textContent = names.get(key) + (fetching || error ? "" : " (" + qty + ")");
           button.setAttribute("aria-pressed", String(key === selected));
         }
@@ -542,12 +556,12 @@
         } else {
           nodes = [];
           const empty = el("div", "ppcl-empty");
-          empty.append(el("strong", "", error ? "Clearance didn’t load" : price.value ? "No deals match this price filter" : selected === "all" ? "No clearance deals right now" : "No deals in this category right now"),
-            el("p", "", error ? "Try again or shop our regular listings." : price.value ? "Try another budget or view all deals." : "Check back for the next clearance drop."));
-          if (error || selected !== "all" || price.value) {
+          empty.append(el("strong", "", error ? "Clearance didn’t load" : todayOnly ? "No matching deals ending today" : price.value ? "No deals match this price filter" : selected === "all" ? "No clearance deals right now" : "No deals in this category right now"),
+            el("p", "", error ? "Try again or shop our regular listings." : todayOnly ? "Today is based on Eastern Time (ET). View all deals to see other expiration dates." : price.value ? "Try another budget or view all deals." : "Check back for the next clearance drop."));
+          if (error || selected !== "all" || price.value || todayOnly) {
             const action = el("button", "ppcl-filter", error ? "Try again" : "View all deals");
             action.type = "button";
-            action.addEventListener("click", error ? read : () => { price.value = ""; setCategory("all"); buttons.get("all")?.focus(); });
+            action.addEventListener("click", error ? read : () => { price.value = ""; todayOnly = false; setCategory("all"); buttons.get("all")?.focus(); });
             empty.append(action);
           }
           if (selected === "all") {
@@ -571,6 +585,7 @@
       }
     }
 
+    todayButton.addEventListener("click", () => { todayOnly = !todayOnly; refreshView(); });
     order.addEventListener("change", refreshView);
     price.addEventListener("change", refreshView);
     function setCategory(key) { selected = key; refreshView(); }
