@@ -102,9 +102,13 @@
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
-    if(!document.querySelector('link[data-pp-nav-css]')) {
-      const css=el('link');css.rel='stylesheet';css.href='/public-navigation.css?v=20261227-directory-phone';css.dataset.ppNavCss='';document.head.append(css);
+    const href='/public-navigation.css?v=20261227-directory-phone';
+    const existing=document.querySelector('link[data-pp-nav-css]');
+    if(existing){
+      if(existing.getAttribute('href')!==href)existing.setAttribute('href',href);
+      return;
     }
+    const css=el('link');css.rel='stylesheet';css.href=href;css.dataset.ppNavCss='';document.head.append(css);
   }
   // Route legacy Sell navigation/footer links to the dedicated page. Keep the home section for incoming bookmarks.
   document.querySelectorAll('a[href="/#sell"], a[href="#sell"]').forEach(a=>{
