@@ -938,6 +938,11 @@ if (cartRoot && window.ppCartItems) {
   };
 
   let renderedCartMarkup=null;
+  // Keep rows interactive, but wait for the initial clearance/stock reconciliation
+  // before displaying a numeric estimate. Otherwise the base stock price briefly
+  // replaces an active clearance price while the offers request is still in flight.
+  let pricingReady=false;
+  let pricingCycle=0;
   const render = (preferred=null) => {
     const focused=document.activeElement;
     const row=focused?.closest?.('[data-cart-lot]');
@@ -956,8 +961,8 @@ if (cartRoot && window.ppCartItems) {
     let totalCents=0;
     const rows = items.map((i, idx) => {
       const {color,cond,stockLimit,stockState,unitCents,observed} = stockFor(i);
-      const lineCents=cart.estimatedCents(i,unitCents)*i.qty;
-      totalCents+=lineCents;
+      const lineCents=pricingReady ? cart.estimatedCents(i,unitCents)*i.qty : null;
+      if(lineCents!==null)totalCents+=lineCents;
       const stockText = stockState==='checking' ? 'Checking the inventory snapshot…'
         : stockState==='absent' || stockLimit===null ? 'Stock couldn’t be verified. Check BrickLink before adding more.'
         : stockLimit===0 ? 'Not available in our inventory snapshot'
@@ -975,7 +980,7 @@ if (cartRoot && window.ppCartItems) {
         '<span data-cart-quantity data-cart-action="quantity" tabindex="-1" aria-label="Quantity: ' + i.qty + '">' + i.qty + '</span>' +
         '<button type="button" data-cart-action="more" aria-label="Increase quantity" aria-describedby="cart-stock-' + idx + '"' +
         (stockLimit===null||i.qty>=stockLimit?' disabled':'') + '>+</button></span>' +
-        '<span class="cart-row-price">' + money(lineCents/100) + '</span>' +
+        '<span class="cart-row-price"'+(lineCents===null?' aria-label="Checking price"':'')+'>' + (lineCents===null?'Checking price…':money(lineCents/100)) + '</span>' +
         '<a class="cart-bl-link" href="' + STORE_URL + '?itemID=' + encodeURIComponent(i.lot) + '" target="_blank" rel="noopener">Open on BrickLink ↗</a>' +
         '<button type="button" class="cart-remove" data-cart-action="remove" aria-label="Remove ' + escapeText(i.name||i.no) + '" title="Remove item">&times;</button>' +
       '</div>';
@@ -983,7 +988,7 @@ if (cartRoot && window.ppCartItems) {
 
     const markup=rows +
       '<div class="cart-summary"><span>' + items.length + ' item' + (items.length > 1 ? 's' : '') +
-      '</span><span class="total">' + money(totalCents/100) + '</span></div>' +
+      '</span><span class="total" role="status">' + (pricingReady?money(totalCents/100):'Checking total…') + '</span></div>' +
       '<div class="cart-checkout">' +
         '<h3>Ready to check out?</h3>' +
         '<p>Open each item on BrickLink. Enter the quantity you want and check available stock before adding it there. Review shipping and the final total before paying on BrickLink.</p>' +
@@ -1060,11 +1065,20 @@ if (cartRoot && window.ppCartItems) {
   });
 
   function refreshCartStock(force=false) {
+    const cycle=++pricingCycle;
     if(cart.read().length) {
-      cart.loadSnapshot(force).then(()=>render());
-      loadExactStock(force).then(()=>render());
-      cart.loadOffers(force).then(()=>render());
-    }
+      if(force)pricingReady=false;
+      const refresh=[cart.loadSnapshot(force),loadExactStock(force),cart.loadOffers(force)];
+      // Stock may arrive first; use it for quantity checks without showing an
+      // unreconciled price. Failed feeds still settle, restoring estimates with
+      // the existing BrickLink confirmation guidance instead of hanging.
+      refresh.forEach(request=>request.then(()=>render()));
+      Promise.allSettled(refresh).then(()=>{
+        if(cycle!==pricingCycle)return;
+        pricingReady=true;
+        render();
+      });
+    } else pricingReady=false;
     render();
   }
   refreshCartStock();
