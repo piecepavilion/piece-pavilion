@@ -20,7 +20,7 @@
     @keyframes navReleaseSoft { 0%,100% { opacity:1; } 50% { opacity:.76; } }
     @media (prefers-reduced-motion: reduce) { a.nav-new-releases.new-release-pulse .nav-release-new { animation:none; } }
     @media (max-width:1160px) {
-      #site-header .pp-quick-nav { grid-template-columns:repeat(6,minmax(0,1fr)); }
+      #site-header .pp-quick-nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
       #site-header .pp-quick-nav a { overflow-wrap:anywhere; }
     }
   </style>
@@ -141,7 +141,7 @@
   .site-header .header-shop{padding-inline:13px}
 }
 @media(max-width:1080px){
-  .pp-quick-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  .pp-quick-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
     max-width:650px;margin:auto;padding:0 12px 6px}
   .pp-quick-nav a{display:grid;place-items:center;min-height:44px;padding:5px;
     color:#241c1c;font-size:.9rem;font-weight:800;text-align:center;
@@ -182,7 +182,7 @@
     .newsletter-form button:disabled { opacity:.62; }
   </style>
   <link rel="stylesheet" href="/brick-drop-footer.css?v=20261204" />
-  <script defer src="/public-navigation.js?v=20261224-nav-order" data-pp-public-menu></script>
+  <script defer src="/public-navigation.js?v=20261227-directory-phone" data-pp-public-menu></script>
   <!-- Keep the homepage's sticky header and news surfaces in separate paint layers.
        A restored history entry must not replay the banner over the menu. -->
   <style id="pp-home-stable-header">
@@ -257,6 +257,7 @@
     </div>
     <ul class="sidebar-links">
       <li><a href="#shop">Shop</a></li>
+      <li><a href="/links/">Piece Pavilion Directory</a></li>
       <li><a href="/parts/">Our Inventory</a></li>
       <li><a href="/blog/">Blog</a></li>
       <li><a href="/sell/">Sell</a></li>
@@ -298,6 +299,7 @@
             <a href="/lego-star-wars-minifigures/">Star Wars Minifigures</a>
             <a href="/retired-lego-sets/">Retired Sets</a>
             <a href="#shop">What We Carry</a>
+            <a href="/links/">Piece Pavilion Directory</a>
             <a class="nav-dropdown-all" href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">All Products on BrickLink &rarr;</a>
           </div>
         </div>
@@ -335,11 +337,9 @@
       </div>
     </div>
     <nav class="pp-quick-nav" aria-label="Quick links">
-      <a href="#product-finder">Find Parts</a>
-      <a href="#featured">Shop Picks</a>
-      <a href="/blog/">Blog</a>
+      <a href="/blog/">New Blog</a>
       <a href="/minifigure-scan/">Minifigure Scan</a>
-      <a href="/new-items/">New Items</a>
+      <a href="/clearance/">Clearance</a>
     </nav>
   </header>
 
