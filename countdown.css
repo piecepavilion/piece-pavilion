@@ -70,3 +70,42 @@
 .hero:has(.homepage-countdown:not([hidden])) .hero-search-bar input{min-width:0;width:0}
 .hero:has(.homepage-countdown:not([hidden])) .hero-search-bar .btn-primary{flex-shrink:0}
 @media(min-width:1000px){.hero:has(.homepage-countdown:not([hidden])) .hero-content h1{font-size:clamp(2rem,3.2vw,3.25rem);overflow-wrap:anywhere}}
+
+/* Winter treatment for the Bricking Into 2027 countdown only. Other countdowns and Breaking News are unchanged. */
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete){
+  min-height:0;aspect-ratio:auto;padding:25px 18px 76px;gap:13px;
+  border:1px solid #94c7e2;border-radius:20px;
+  background:radial-gradient(ellipse at 50% 0%,#355e83 0%,transparent 60%),linear-gradient(155deg,#122d49,#14213c 68%,#10253e);
+  box-shadow:0 12px 30px #153b5e29,inset 0 1px 0 #d5eefb45;
+}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete)::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 7% 15%,#d9f1ffb0 0 1px,transparent 2px),
+    radial-gradient(circle at 92% 12%,#d9f1ffb0 0 2px,transparent 3px),
+    radial-gradient(circle at 15% 6%,#d9f1ff80 0 1px,transparent 2px),
+    radial-gradient(circle at 81% 5%,#d9f1ff90 0 1px,transparent 2px),
+    radial-gradient(ellipse 50% 38px at 4% 100%,#f5fbff 0 99%,transparent 100%),
+    radial-gradient(ellipse 45% 30px at 55% 100%,#d7edf9 0 99%,transparent 100%),
+    radial-gradient(ellipse 32% 39px at 98% 100%,#f2faff 0 99%,transparent 100%);
+}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete)::after{
+  content:"";position:absolute;z-index:1;right:10px;bottom:3px;width:78px;height:75px;pointer-events:none;
+  background:url('/countdown-winter.svg') center/contain no-repeat;
+}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) h2{
+  position:relative;z-index:1;color:#fff;font-size:clamp(1.22rem,2.3vw,1.6rem);line-height:1.17;
+  text-shadow:0 2px 8px #071d3f80;margin:0;
+}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-clock{gap:6px}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-colon{display:none}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-unit{gap:5px}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-unit strong{
+  color:#ffe082;background:linear-gradient(#ffffff19,#ffffff08);border:1px solid #b9e6ff4a;
+  border-radius:10px;padding:9px 2px;font-size:clamp(1.25rem,2.6vw,2rem);box-shadow:0 3px 10px #0c173640;
+}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-unit span{color:#d9eefb;font-size:clamp(.54rem,1vw,.66rem);letter-spacing:.065em}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-message:empty{display:none}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-target{color:#d1e7f9;font-size:.72rem;line-height:1.4}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-actions{margin-top:0;gap:7px}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-link{color:#ffe082}
+@media(max-width:480px){#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete){padding:21px 12px 74px;gap:10px}}
