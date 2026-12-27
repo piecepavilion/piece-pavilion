@@ -109,3 +109,7 @@
 #homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-actions{margin-top:0;gap:7px}
 #homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete) .countdown-link{color:#ffe082}
 @media(max-width:480px){#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete){padding:21px 12px 74px;gap:10px}}
+
+/* Move the single directory link into the winter footer when the heart is off. */
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete):has(.countdown-like[hidden]) .countdown-actions{position:absolute;left:12px;right:98px;bottom:7px;min-width:0;width:auto;margin:0;justify-content:flex-start;}
+#homepage-countdown:has(time[datetime^="2027-01-02T17:00:00"]):not(.countdown-complete):has(.countdown-like[hidden]) .countdown-link:not([hidden]){flex:0 1 auto;min-height:44px;padding:7px 10px;border:1px solid #8fc1dc;border-radius:10px;background:#173b59;color:#ffe082;font-size:clamp(.75rem,1.15vw,.875rem);text-decoration:underline;box-shadow:0 2px 9px #102b4750;}
