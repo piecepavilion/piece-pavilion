@@ -823,6 +823,18 @@
     const CATEGORY_LABELS = {SET:"Sets",MINIFIG:"Minifigures",PART:"Parts",GEAR:"Gear & keychains",OTHER:"Other in-store listings"};
     const category = row => CATEGORY_ORDER.includes(row.type) ? row.type : "OTHER";
     const validLot = row => row && Object.hasOwn(TLET,row.type) && /^[a-z0-9_*-]{1,60}$/i.test(row.no||"") && /^\d{4,15}$/.test(String(row.lot)) && Number(row.qty)>0 && Number.isFinite(Number(row.price)) && Number(row.price)>=0 && /^\d{0,5}$/.test(String(row.color_id??""));
+    // Optional metadata must not keep the verified Finder/stock search loading.
+    function loadLatestInventoryMetadata(timeoutMs=3000){
+      const controller=new AbortController();
+      let timer;
+      const timeout=new Promise(resolve=>{
+        timer=setTimeout(()=>{resolve(null);controller.abort();},timeoutMs);
+      });
+      const request=Promise.resolve()
+        .then(()=>fetch('/new-items/latest.json?t='+Date.now(),{cache:'no-store',signal:controller.signal}))
+        .then(r=>r.ok?r.json():null).catch(()=>null);
+      return Promise.race([request,timeout]).finally(()=>clearTimeout(timer));
+    }
     // Finder provides catalog metadata but can aggregate multiple exact lots.
     // A verified stock row supplies the lot ID, condition, colour, quantity
     // and price; use Finder only for unambiguous metadata, never for an
@@ -1336,8 +1348,7 @@
         saveView();
       }));
     }
-    Promise.all([fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}), fetch('/cart/stock.json?t='+Date.now(),{cache:'no-store'}), window.ppCartItems?.loadOffers?.(), fetch('/new-items/latest.json?t='+Date.now(),{cache:'no-store'})
-        .then(r=>r.ok?r.json():null).catch(()=>null)]).then(async ([response, exactResponse, , latest])=>{
+    Promise.all([fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}), fetch('/cart/stock.json?t='+Date.now(),{cache:'no-store'}), window.ppCartItems?.loadOffers?.(), loadLatestInventoryMetadata()]).then(async ([response, exactResponse, , latest])=>{
       if(!response.ok || !exactResponse.ok) throw new Error('Inventory unavailable');
       const data=await response.json();
       if(!Array.isArray(data?.items)||Number(data.count)!==data.items.length) throw new Error('Invalid inventory');
