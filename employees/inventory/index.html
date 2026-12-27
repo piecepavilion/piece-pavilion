@@ -47,6 +47,17 @@
     .panel{background:var(--card);border:1px solid var(--line2);border-radius:14px;
       padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
 
+
+    .public-stock-health{border-left:4px solid var(--line);margin-top:11px}
+    .public-stock-health[data-health=healthy]{border-left-color:var(--green)}
+    .public-stock-health[data-health=warning],.public-stock-health[data-health=unverified]{border-left-color:var(--amber)}
+    .public-stock-health[data-health=stale]{border-left-color:var(--red)}
+    .public-stock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .public-stock-head h2{font-size:1rem}
+    .public-stock-health p{font-size:.83rem;margin-top:6px;overflow-wrap:anywhere}
+    #public-stock-status{font-weight:800}
+    #public-stock-recheck{min-height:44px}
+
     .statusline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
       font-size:.85rem;font-weight:700;color:var(--muted);margin-bottom:10px}
     .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
@@ -191,6 +202,18 @@
   <div class="wrap">
     <div id="err" class="err hide"></div>
 
+    <section id="public-stock-health" class="panel noprint public-stock-health" data-health="checking" aria-labelledby="public-stock-title">
+      <div class="public-stock-head">
+        <h2 id="public-stock-title">Customer-facing stock</h2>
+        <button type="button" class="btn ghost sm" id="public-stock-recheck" disabled>Recheck public feeds</button>
+      </div>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <p id="public-stock-status">Waiting to check public stock…</p>
+        <p id="public-stock-details"></p>
+      </div>
+      <p class="muted">Checks the public cart and New Items snapshots. It does not run an inventory sync or confirm live BrickLink availability.</p>
+    </section>
+
     <div class="panel noprint">
       <div class="statusline">
         <span class="dot" id="dot"></span>
@@ -262,6 +285,7 @@
 
   <!-- pick-core supplies bin parsing/sorting, so "no location" means exactly
        the same thing here as on the pick sheet. Must load before inv-core. -->
+  <script src="/employees/inventory/public-stock-health.js?v=1"></script>
   <script src="/employees/pick/pick-core.js"></script>
   <script src="/employees/inventory/inv-core.js?v=20261028-age"></script>
   <script>
