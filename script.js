@@ -792,24 +792,25 @@ document.addEventListener('click', (e) => {
 
 // ===== FEATURED FILTER TABS =====
 const filterTabs = document.querySelectorAll('.filter-tab');
-const featuredItems = document.querySelectorAll('#featured-grid .featured-item');
+
+function applyFeaturedFilter() {
+  const selected = document.querySelector('#filter-tabs .filter-tab.active');
+  const filter = selected ? selected.dataset.filter : 'all';
+  // Staff featured picks can replace the grid after the page initializes.
+  // Re-query current nodes rather than filtering a detached initial list.
+  document.querySelectorAll('#featured-grid .featured-item').forEach(item => {
+    item.classList.toggle('hidden', filter !== 'all' && item.dataset.category !== filter);
+  });
+}
 
 filterTabs.forEach(tab => {
   tab.addEventListener('click', () => {
-    const filter = tab.dataset.filter;
-
     filterTabs.forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
-
-    featuredItems.forEach(item => {
-      if (filter === 'all' || item.dataset.category === filter) {
-        item.classList.remove('hidden');
-      } else {
-        item.classList.add('hidden');
-      }
-    });
+    applyFeaturedFilter();
   });
 });
+window.addEventListener('pp:cart-buttons-rendered', applyFeaturedFilter);
 
 // ===== CART (localStorage; checkout hands off to BrickLink) =====
 const CART_KEY = 'pp-cart';
