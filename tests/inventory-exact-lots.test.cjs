@@ -57,3 +57,26 @@ test('two matching New Items rows for the same lot are ambiguous and omitted',()
   const meta={...stock,type:'PART',name:'Tile',color_id:'63'};
   assert.equal(reconcile([finder()],[exact(),stock],[meta,meta]).items.length,1);
 });
+
+test('a stalled optional New Items request or body cannot block required inventory',async()=>{
+  assert.ok(page.includes('window.ppCartItems?.loadOffers?.(), loadLatestInventoryMetadata()]'));
+  const stalled=new Promise(()=>{});
+  for (const mockFetch of [()=>stalled,()=>Promise.resolve({ok:true,json:()=>stalled})]){
+    let requestSignal;
+    const loadLatestInventoryMetadata=new Function('fetch',page.slice(start,end)+'\nreturn loadLatestInventoryMetadata;')(
+      (...args)=>{requestSignal=args[1].signal;return mockFetch(...args);});
+    const [finderData,stockData,,latest]=await Promise.all([
+      Promise.resolve([finder()]),Promise.resolve(feed([exact(),newBulk()])),Promise.resolve(),loadLatestInventoryMetadata(15)
+    ]);
+    assert.equal(latest,null);
+    assert.equal(requestSignal.aborted,true);
+    assert.deepEqual(reconcileExactLots(finderData,stockData,latest).items.map(x=>x.qty),[3,500]);
+  }
+});
+test('optional metadata still arrives if fast; HTTP and parsing errors degrade gracefully',async()=>{
+  const payload=feed([exact()]);
+  const extract=mockFetch=>new Function('fetch',page.slice(start,end)+'\nreturn loadLatestInventoryMetadata;')(mockFetch);
+  assert.equal(await extract(async()=>({ok:true,json:async()=>payload}))(100),payload);
+  assert.equal(await extract(async()=>({ok:false}))(100),null);
+  assert.equal(await extract(async()=>({ok:true,json:async()=>{throw Error('invalid JSON');}}))(100),null);
+});
