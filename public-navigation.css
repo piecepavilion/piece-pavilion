@@ -52,7 +52,7 @@
   .ppn-existing .header-actions{gap:4px}
   .ppn-existing .header-rating,.ppn-existing .header-shop{display:none}
   .ppn-existing .pp-quick-nav,.ppn-standalone .pp-quick-nav{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
     max-width:650px;margin:auto;padding:0 12px 6px
   }
   .ppn-existing .pp-quick-nav a,.ppn-standalone .pp-quick-nav a{
@@ -128,6 +128,13 @@ body[data-pp-nav-theme] .ppn-drawer li a[aria-current="page"]{background:var(--p
   .ppn-standalone .ppn-new-items:hover{text-decoration:underline}
 }
 @media(max-width:1160px){
-  body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+  body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav a{overflow-wrap:anywhere}
+}
+
+/* Exactly three compact quick links on shared phone and tablet headers. */
+@media(max-width:1160px){
+  body.pp-compact-public-menu .site-header.ppn-existing[data-pp-nav-new-items] .pp-quick-nav,
+  #site-header.ppn-existing .pp-quick-nav,
+  body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 }

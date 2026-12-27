@@ -10,10 +10,12 @@
     ['/#shop', 'Shop'], ['/parts/', 'Our Inventory'], blog, ['/sell/', 'Sell'],
     ['/blog/coming-soon/', 'New Releases'], ['/clearance/', 'Clearance'], ['/minifigure-scan/', 'Minifigure Scan'], newest
   ];
-  const quick = [['/#product-finder','Find Parts'],['/#featured','Shop Picks'],blog,['/minifigure-scan/','Minifigure Scan']];
+  const quick = [blog, ['/minifigure-scan/','Minifigure Scan'], ['/clearance/', 'Clearance']];
+  const directory = ['/links/', 'Piece Pavilion Directory'];
+  const drawerRoutes = [routes[0],directory,...routes.slice(1)];
   const shop = [
     ['/lego-minifigures/', 'LEGO Minifigures'], ['/lego-star-wars-minifigures/','Star Wars Minifigures'],
-    ['/retired-lego-sets/', 'Retired Sets'], ['/#shop', 'What We Carry'],
+    ['/retired-lego-sets/', 'Retired Sets'], ['/#shop', 'What We Carry'], directory,
     ['https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop','All Products on BrickLink →']
   ];
   const active = path.startsWith('/blog/coming-soon/') ? '/blog/coming-soon/' : path.startsWith('/blog/') ? '/blog/' :
@@ -96,14 +98,17 @@
   function quickBar(header) {
     const nav=header.querySelector('.pp-quick-nav')||el('nav','pp-quick-nav');
     nav.setAttribute('aria-label','Quick links');
-    const quickRoutes=[...quick.slice(0,3),routes[5],quick[3],newest];
-    buildLinks(nav,quickRoutes,false);
+    buildLinks(nav,quick,false);
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
-    if(!document.querySelector('link[data-pp-nav-css]')) {
-      const css=el('link');css.rel='stylesheet';css.href='/public-navigation.css?v=20261219-cart-fixes';css.dataset.ppNavCss='';document.head.append(css);
+    const href='/public-navigation.css?v=20261227-directory-phone';
+    const existing=document.querySelector('link[data-pp-nav-css]');
+    if(existing){
+      if(existing.getAttribute('href')!==href)existing.setAttribute('href',href);
+      return;
     }
+    const css=el('link');css.rel='stylesheet';css.href=href;css.dataset.ppNavCss='';document.head.append(css);
   }
   // Route legacy Sell navigation/footer links to the dedicated page. Keep the home section for incoming bookmarks.
   document.querySelectorAll('a[href="/#sell"], a[href="#sell"]').forEach(a=>{
@@ -117,9 +122,9 @@
     header.setAttribute('data-pp-nav-new-items','');
     const navRoutes=routes;
     const desktop=header.querySelector('.header-nav');
-    if(desktop){const dd=desktop.querySelector('.nav-dropdown')||newDropdown(); const toggle=dd.querySelector('.nav-dropdown-toggle'); if(toggle)shopLabel(toggle); primary(desktop,dd,navRoutes);oldNewest?.remove();}
+    if(desktop){const dd=desktop.querySelector('.nav-dropdown')||newDropdown(); const toggle=dd.querySelector('.nav-dropdown-toggle'); if(toggle)shopLabel(toggle); const menu=dd.querySelector('.nav-dropdown-menu'); if(menu&&!menu.querySelector('a[href="/links/"]')){const entry=link(directory);const all=menu.querySelector('.nav-dropdown-all');menu.insertBefore(entry,all||null);} primary(desktop,dd,navRoutes);oldNewest?.remove();}
     const list=document.querySelector('#sidebar .sidebar-links');
-    if(list){buildLinks(list,navRoutes,true);const drawer=document.querySelector('#sidebar');
+    if(list){buildLinks(list,drawerRoutes,true);const drawer=document.querySelector('#sidebar');
       const right=matchMedia('(min-width:1161px)');right.addEventListener?.('change',e=>{if(e.matches&&drawer.classList.contains('open'))drawer.querySelector('#sidebar-close')?.click();});
     }
     quickBar(header);
@@ -155,7 +160,7 @@
   const close=el('button','ppn-close','×');close.type='button';close.setAttribute('aria-label','Close menu');
   const drawerHead=el('div','ppn-drawer-head');drawerHead.append(title,close);
   const drawerNav=el('nav','','');drawerNav.setAttribute('aria-label','Site navigation');
-  const list=el('ul');buildLinks(list,navRoutes,true);drawerNav.append(list);drawer.append(drawerHead,drawerNav);
+  const list=el('ul');buildLinks(list,drawerRoutes,true);drawerNav.append(list);drawer.append(drawerHead,drawerNav);
   if(typeof drawer.showModal!=='function') { burger.hidden=true;nav.classList.add('ppn-no-dialog'); }
   burger.addEventListener('click',()=>{drawer.showModal();burger.setAttribute('aria-expanded','true');close.focus();});
   close.addEventListener('click',()=>drawer.close());
