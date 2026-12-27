@@ -231,6 +231,10 @@
     .sticky-head .ticker-viewport {
       min-width:0; -webkit-mask-image:none; mask-image:none;
     }
+    /* Keep ticker text out of the dismiss button's hit area at every width. */
+    .sticky-head > .announcement-banner.ticker > .announcement-close {
+      position:static; flex:0 0 44px; min-width:44px; align-self:stretch; transform:none;
+    }
     /* Keep decorative moving bricks around, not over the headline, trust
        row, news card, shipping map, or their controls. */
     .hero > .hero-content, .hero > .hero-visual { z-index:51; }
