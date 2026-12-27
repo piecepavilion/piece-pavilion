@@ -823,9 +823,11 @@
     const CATEGORY_LABELS = {SET:"Sets",MINIFIG:"Minifigures",PART:"Parts",GEAR:"Gear & keychains",OTHER:"Other in-store listings"};
     const category = row => CATEGORY_ORDER.includes(row.type) ? row.type : "OTHER";
     const validLot = row => row && Object.hasOwn(TLET,row.type) && /^[a-z0-9_*-]{1,60}$/i.test(row.no||"") && /^\d{4,15}$/.test(String(row.lot)) && Number(row.qty)>0 && Number.isFinite(Number(row.price)) && Number(row.price)>=0 && /^\d{0,5}$/.test(String(row.color_id??""));
-    // Finder's rows can be aggregated by catalog variant. Its lot ID is one
-    // actual listing, so only that listing's exact stock may determine qty.
-    function reconcileExactLots(items, snapshot) {
+    // Finder provides catalog metadata but can aggregate multiple exact lots.
+    // A verified stock row supplies the lot ID, condition, colour, quantity
+    // and price; use Finder only for unambiguous metadata, never for an
+    // omitted lot's quantity, condition or pricing.
+    function reconcileExactLots(items, snapshot, latest) {
       if (snapshot?.version !== 1 || !Array.isArray(snapshot.rows)) throw new Error('Invalid exact stock');
       const observed = new Date(snapshot.observedAt);
       if (!Number.isFinite(+observed) || +observed > Date.now()+300000) throw new Error('Invalid exact stock time');
@@ -837,14 +839,38 @@
         if (exact.has(lot)) { exact.set(lot, null); continue; }
         exact.set(lot, row);
       }
+      // New Items can supply catalog metadata for a newly listed part that
+      // hasn't entered Finder yet. It may never override exact stock facts.
+      const latestRows = new Map();
+      const latestTime = new Date(latest?.observedAt);
+      if (latest?.version===1 && Array.isArray(latest.rows) &&
+          Number.isFinite(+latestTime) && +latestTime<=Date.now()+300000) {
+        for (const row of latest.rows) {
+          const lot = String(row?.lot??'');
+          if (!/^\d{4,15}$/.test(lot)) continue;
+          if (latestRows.has(lot)) { latestRows.set(lot,null); continue; }
+          latestRows.set(lot,row);
+        }
+      }
       const result = [];
       const seen = new Set();
       let unresolved = 0;
       const duplicateFinderLots = new Set();
+      const catalogs = new Map(), colors = new Map();
+      const remember = (map, key, value, same) => {
+        if (!map.has(key)) map.set(key, value);
+        else if (map.get(key) !== null && !same(map.get(key), value)) map.set(key, null);
+      };
       for (const it of items) {
         const lot = String(it.lot);
         if (seen.has(lot)) duplicateFinderLots.add(lot);
         seen.add(lot);
+        const meta = {type:it.type, name:String(it.name??''), cat:String(it.cat??'')};
+        remember(catalogs, norm(it.no), meta, (a,b)=>a.type===b.type && a.name===b.name && a.cat===b.cat);
+        const colorId = String(it.color_id??'');
+        if (/^\d{1,5}$/.test(colorId)) {
+          remember(colors, norm(it.color), colorId, (a,b)=>a===b);
+        }
       }
       for (const it of items) {
         const lot = String(it.lot), row = exact.get(lot);
@@ -853,6 +879,36 @@
             !Number.isSafeInteger(row.qty) || row.qty < 0) { unresolved++; continue; }
         if (!row.qty) continue;
         result.push({...it, qty:row.qty});
+      }
+      // Add exact lots absent from Finder, keeping duplicate/conflicting records
+      // excluded rather than guessing. Every searchable fallback has a unique
+      // known catalog identity, a known colour ID and a verified positive qty.
+      for (const [lot,row] of exact) {
+        if (seen.has(lot)) continue;
+        let meta = row ? catalogs.get(norm(row.no)) : null;
+        let colorId = row ? colors.get(norm(row.color)) : null;
+        const fresh = latestRows.get(lot);
+        if (row && fresh && norm(row.no)===norm(fresh.no) &&
+            norm(row.color)===norm(fresh.color) && norm(row.cond)===norm(fresh.cond) &&
+            Object.hasOwn(TLET,fresh.type) && /^\d{1,5}$/.test(String(fresh.color_id??''))) {
+          // Don't override a known ambiguous Finder identity with speculation.
+          // A fresh row is independently tied to this exact lot.
+          if (!catalogs.has(norm(row.no))) {
+            meta={type:fresh.type,name:String(fresh.name??''),cat:''};
+          }
+          if (!colors.has(norm(row.color))) colorId=String(fresh.color_id);
+          if (meta && meta.type!==fresh.type) meta=null;
+          if (colorId!=null && colorId!==String(fresh.color_id)) colorId=null;
+        }
+        if (!row || !meta || colorId==null || !Number.isSafeInteger(row.qty) || row.qty<0 ||
+            !Number.isSafeInteger(row.cents) || row.cents<0 || !['new','used'].includes(norm(row.cond))) {
+          unresolved++; continue;
+        }
+        if (!row.qty) continue;
+        const candidate = {...meta, lot, no:String(row.no), color:String(row.color??''), color_id:colorId,
+          cond:norm(row.cond)==='new'?'New':'Used', price:row.cents/100, qty:row.qty};
+        if (!validLot(candidate)) { unresolved++; continue; }
+        result.push(candidate);
       }
       return {items:result, observed, unresolved};
     }
@@ -1280,7 +1336,8 @@
         saveView();
       }));
     }
-    Promise.all([fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}), fetch('/cart/stock.json?t='+Date.now(),{cache:'no-store'}), window.ppCartItems?.loadOffers?.()]).then(async ([response, exactResponse])=>{
+    Promise.all([fetch('/finder-data.json?t='+Date.now(),{cache:'no-store'}), fetch('/cart/stock.json?t='+Date.now(),{cache:'no-store'}), window.ppCartItems?.loadOffers?.(), fetch('/new-items/latest.json?t='+Date.now(),{cache:'no-store'})
+        .then(r=>r.ok?r.json():null).catch(()=>null)]).then(async ([response, exactResponse, , latest])=>{
       if(!response.ok || !exactResponse.ok) throw new Error('Inventory unavailable');
       const data=await response.json();
       if(!Array.isArray(data?.items)||Number(data.count)!==data.items.length) throw new Error('Invalid inventory');
@@ -1289,7 +1346,7 @@
       publishedAt = date && Number.isFinite(+date) && +date<=Date.now()+300000 ? date : null;
       checkedAt = new Date();
       const exactSnapshot = await exactResponse.json();
-      const reconciled = reconcileExactLots(data.items.filter(validLot), exactSnapshot);
+      const reconciled = reconcileExactLots(data.items.filter(validLot), exactSnapshot, latest);
       BASE_ITEMS=reconciled.items;
       exactSnapshotForPrices=exactSnapshot;
       unresolvedLots=reconciled.unresolved;
