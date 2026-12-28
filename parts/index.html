@@ -804,7 +804,7 @@
   </footer>
   </div>
 
-  <script src="/cart-items.js?v=20261220-toggle"></script>
+  <script src="/cart-items.js?v=20261228-verified-sale"></script>
   <script src="/script.js?v=20261223-our-inventory"></script>
   <script src="/parts/part-compare.js?v=1" defer></script>
   <script src="/parts/db-build-list.js?v=20261223-collector-tools"></script>
@@ -1244,7 +1244,8 @@
       const cart=window.ppCartItems;
       if(!cart?.toggle)return;
       let notice;
-      const product={lot:it.lot,no:it.no,name:it.name,price:Number(it.price)||0,img:img(it)};
+      const base=BASE_ITEMS.find(row=>String(row.lot)===String(it.lot)&&row.no===it.no);
+      const product={lot:it.lot,no:it.no,name:it.name,price:Number(base?.price??it.price)||0,img:img(it)};
       try {
         const result=cart.toggle(product,it);
         notice=result.notice;
