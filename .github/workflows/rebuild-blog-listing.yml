@@ -9,6 +9,9 @@ on:
     paths:
       - 'blog/**/index.html'
       - 'scripts/rebuild_blog_listing.py'
+      - 'scripts/update_blog_view_tracking.py'
+      - 'blog/view-tracking.js'
+      - '.github/workflows/rebuild-blog-listing.yml'
       - '!blog/index.html'
       - '!blog/_template.html'
   workflow_dispatch:
@@ -36,6 +39,8 @@ jobs:
           python-version: '3.11'
       - name: Install Pillow
         run: pip install Pillow==11.0.0
+      - name: Migrate only approved blog tracking scripts
+        run: python scripts/update_blog_view_tracking.py --stage
       - name: Rebuild cards + banner + auto-thumbs
         run: python scripts/rebuild_blog_listing.py
       - name: Fill missing social preview images
@@ -44,10 +49,10 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard thumb/ og/)" ]; then
+          git add blog/index.html blog/latest.json index.html thumb/ og/
+          if git diff --cached --quiet; then
             echo "No changes."
             exit 0
           fi
-          git add blog/index.html blog/latest.json index.html thumb/ og/
-          git commit -m "blog listing: auto-refresh cards + banner + thumbs [skip ci]"
+          git commit -m "blog listing: auto-refresh cards + banner + thumbs; approved analytics migration [skip ci]"
           git push
