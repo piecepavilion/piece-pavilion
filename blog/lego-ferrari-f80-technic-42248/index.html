@@ -50,14 +50,7 @@
   </script>
 
   <!-- Google Analytics -->
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}try{var _tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');var _eu=/^(Europe\/|Atlantic\/Reykjavik|Atlantic\/Canary|Atlantic\/Faroe)/.test(_tz);var _st=localStorage.getItem('pp_consent');var _s=(!_eu||_st==='granted')?'granted':'denied';gtag('consent','default',{analytics_storage:_s,ad_storage:_s,ad_user_data:_s,ad_personalization:_s,wait_for_update:500});}catch(e){gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}</script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-X3DK777DPM"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-X3DK777DPM');
-  </script>
+  <script src="/blog/view-tracking.js?v=20261228-no-count-1" data-slug="lego-ferrari-f80-technic-42248" data-read-min="4"></script>
   <script src="/consent.js?v=20261029a" defer></script>
 
   <style>.announcement-banner{visibility:hidden}.announcement-banner.is-ready{visibility:visible}</style>
@@ -221,51 +214,7 @@
 
   <script src="/script.js?v=20261219-cart-fixes"></script>
 
-  <!-- View counter: fires once per page load when the reader is "real"
-       (scrolled to end, stayed half the reading time, or stayed 60s+).
-       Each refresh is a new chance to count. -->
-  <script>
-  (function(){
-    try {
-      var slug = "lego-ferrari-f80-technic-42248";
-      var readMin = parseInt("4", 10) || 3;
-      if (!slug || !/^[a-z0-9][a-z0-9-]{1,80}$/.test(slug)) return;
-
-      var fired = false;
-      var start = Date.now();
-      var halfSec = Math.max(30, Math.round(readMin * 60 * 0.5));
-      var hardSec = 60;
-
-      function qualifies() {
-        var sec = (Date.now() - start) / 1000;
-        var doc = document.documentElement;
-        var scrollDepth = (window.scrollY + window.innerHeight) / Math.max(doc.scrollHeight, 1);
-        return scrollDepth >= 0.95 || sec >= halfSec || sec >= hardSec;
-      }
-
-      function fire() {
-        if (fired) return;
-        if (!qualifies()) return;
-        fired = true;
-        try {
-          fetch("/api/views/track", {
-            method: "POST",
-            headers: {"content-type": "application/json"},
-            body: JSON.stringify({slug: slug}),
-            keepalive: true
-          });
-        } catch(e){}
-      }
-
-      window.addEventListener("scroll", fire, {passive: true});
-      setTimeout(fire, hardSec * 1000);
-      setTimeout(fire, halfSec * 1000);
-      document.addEventListener("visibilitychange", function(){
-        if (document.visibilityState === "hidden") fire();
-      });
-    } catch(e){}
-  })();
-  </script>
+  
   <script src="/blog/hearts.js?v=20261127note1" defer></script>
 </body>
 </html>
