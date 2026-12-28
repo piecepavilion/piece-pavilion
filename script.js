@@ -279,6 +279,7 @@ function readHardcodedAnnouncement() {
     message: strong ? strong.innerHTML : 'New on the blog',
     href: a.getAttribute('href') || '/blog/',
     cta: span ? span.innerHTML : 'Read the latest &rarr;',
+    latestBlogFallback: a.hasAttribute('data-pp-latest-blog-fallback'),
   };
 }
 
@@ -377,9 +378,18 @@ function renderTicker() {
   // added = Just Added products. If tickerState.cfg.order isn't set
   // (older sheet/banner.txt source), we fall back to the historical
   // announcements -> latest blog -> just added order.
+  // The Cart ships an evergreen blog fallback rather than a dated headline.
+  // Once a verified latest-blog card is available AND allowed by staff's
+  // existing toggle/order, use that card instead of duplicating the fallback.
+  // Other pages' static and manually curated announcements remain unchanged.
+  const fallback = tickerState.hardcodedAnnouncement;
+  const order = tickerState.cfg.order;
+  const latestBlogVisible = tickerState.cfg.showLatestBlog && tickerState.latestBlog &&
+    (!Array.isArray(order) || !order.length || order.includes('blog'));
+  const hideBlogFallback = fallback && fallback.latestBlogFallback && latestBlogVisible;
   const cfgAnnouncements = tickerState.cfg.hasSavedConfig || tickerState.cfg.announcements.some(Boolean)
     ? tickerState.cfg.announcements
-    : (tickerState.hardcodedAnnouncement ? [tickerState.hardcodedAnnouncement] : []);
+    : (fallback && !hideBlogFallback ? [fallback] : []);
   const htmlFor = (key) => {
     if (/^a\d+$/.test(key)) {
       const a = cfgAnnouncements[+key.slice(1)];
