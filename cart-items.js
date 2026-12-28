@@ -11,18 +11,56 @@
   const sameLot = (left,right) => String(left.lot) === String(right.lot) && String(left.no) === String(right.no);
   let pending, snapshot, state='unchecked';
   let offerRequest, offers=null, offersObserved=0, offersServerTime=0;
+  let campaignScope=null, savedCampaign=null;
+  const campaignEnd=Date.parse('2027-01-02T17:00:00Z'), campaignVerified=Date.parse('2026-12-28T20:29:00Z');
   const cents = value => typeof value==='number' && Number.isFinite(value) && value>=0 &&
     Number.isSafeInteger(Math.round(value*100)) ? Math.round(value*100) : null;
   const time = value => typeof value==='string' ? Date.parse(value) : NaN;
   const maxOfferAge = 60_000;
   const offerTime = () => offersServerTime + Math.max(0, performance.now()-offersObserved);
+  // Dec 28 BrickLink Sale Amount sort: all 4,510 lots on sale, minimum 20%,
+  // maximum 30% (two exact truck lots). Keep that snapshot's exact lot +
+  // catalog + regular price as the scope, never apply to arbitrary new rows.
+  async function loadCampaign(serverNow) {
+    if(serverNow<campaignVerified || serverNow>=campaignEnd) return null;
+    try {
+      const get=async path=>{
+        const r=await fetch(path,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout?.(4000)});
+        if(!r.ok)throw Error('Campaign unavailable');
+        return r.json();
+      };
+      const config=await get('/countdown/config.json');
+      if(config.enabled!==true || time(config.endsAt)!==campaignEnd ||
+         !/^bricking into 2027 sale[!\s]*$/i.test(String(config.title||'').trim()))return null;
+      if(savedCampaign)return savedCampaign;
+      const data=await get('/cart/campaign-2027-estimates.json');
+      if(data.version!==1 || time(data.verifiedAt)!==campaignVerified ||
+         time(data.endsAt)!==campaignEnd || !Array.isArray(data.rows) ||
+         data.rows.length<1 || data.rows.length>8000 ||
+         !Array.isArray(data.exceptions) || data.exceptions.length!==2) return null;
+      const rows=new Map();
+      for(const [lot,no,regular] of data.rows){
+        if(!/^\d{4,15}$/.test(lot)||typeof no!=='string'||!no||no.length>64||
+           !Number.isSafeInteger(regular)||regular<=0||rows.has(lot))return null;
+        rows.set(lot,{lot,no,regular,cents:Math.round(regular*80/100),until:campaignEnd});
+      }
+      const seen=new Set();
+      for (const [lot,no,regular,pct] of data.exceptions) {
+        const row=rows.get(lot);
+        if(!row||row.no!==no||row.regular!==regular||pct!==30||seen.has(lot))return null;
+        seen.add(lot); row.cents=Math.round(regular*(100-pct)/100);
+      }
+      savedCampaign=rows;
+      return rows;
+    } catch (_) { return null; }
+  }
   function loadOffers(force=false) {
     if(offerRequest) return offerRequest;
     if(!force && offers && performance.now()-offersObserved<maxOfferAge) return Promise.resolve();
     const requested=performance.now();
     offerRequest=fetch('/spotlight/data.json?section=clearance',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout?.(8000)})
       .then(r=>{if(!r.ok)throw Error('Clearance unavailable');return r.json();})
-      .then(data=>{
+      .then(async data=>{
         if(!Array.isArray(data.deals)||data.deals.length>100||
            !Number.isSafeInteger(data.serverNow)||data.serverNow<=0) throw Error('Invalid Clearance data');
         const next=new Map();
@@ -45,25 +83,37 @@
             ? row.saleCents : Math.round(regular*(100-pct)/100);
           next.set(lot,reduced>=0&&reduced<regular?{lot,no:row.no,cents:reduced,regular,until}:null);
         }
-        offers=next;
+        const campaign=await loadCampaign(data.serverNow);
+        // Publish both price sources atomically, so refreshing cannot flash base prices.
+        offers=next; campaignScope=campaign;
         // Elapsed request time biases toward ending offers early, never late.
         offersObserved=requested; offersServerTime=data.serverNow;
-      }).catch(()=>{offers=null;}).finally(()=>{offerRequest=null;});
+      }).catch(()=>{offers=null;campaignScope=null;}).finally(()=>{offerRequest=null;});
     return offerRequest;
   }
+  function validOffer(source,item) {
+    return source && performance.now()-offersObserved<maxOfferAge &&
+       sameLot(source,item) && offerTime()<source.until ? source : null;
+  }
+  function campaignOffer(item,regular) {
+    // A contradictory/invalid Clearance record never grants a second discount.
+    if(offers?.has(String(item.lot)))return null;
+    const offer=validOffer(campaignScope?.get(String(item.lot)),item);
+    return offer && regular===offer.regular ? offer.cents : null;
+  }
   function activeOfferCents(item) {
-    const offer=offers?.get(String(item.lot));
+    const offer=validOffer(offers?.get(String(item.lot)),item);
     const regular=cents(item.price);
-    return offer && performance.now()-offersObserved<maxOfferAge &&
-       sameLot(offer,item) && offerTime()<offer.until && regular===offer.regular
-      ? offer.cents : null;
+    if(offer)return regular===offer.regular?offer.cents:null;
+    return campaignOffer(item,regular);
   }
   function estimatedCents(item, recentCents=null) {
-    const offer=offers?.get(String(item.lot));
-    if(offer && performance.now()-offersObserved<maxOfferAge &&
-       sameLot(offer,item) && offerTime()<offer.until) return offer.cents;
+    const offer=validOffer(offers?.get(String(item.lot)),item);
+    if(offer && (!Number.isSafeInteger(recentCents)||recentCents===offer.regular))return offer.cents;
     const row=snapshot?.get(String(item.lot));
-    return (row && sameLot(row,item)?cents(row.price):null) ?? recentCents ?? cents(item.price) ?? 0;
+    const regular=(Number.isSafeInteger(recentCents)&&recentCents>=0?recentCents:null) ??
+        (row && sameLot(row,item)?cents(row.price):null) ?? cents(item.price) ?? 0;
+    return campaignOffer(item,regular) ?? regular;
   }
   function loadSnapshot(refresh=false) {
     if (pending) return pending;
