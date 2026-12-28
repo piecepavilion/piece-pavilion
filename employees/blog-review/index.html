@@ -919,7 +919,7 @@
       if (d.commit_sha) actions.push('<a class="btn btn-ghost" href="https://github.com/piecepavilion/piece-pavilion/commit/' +
                                      encodeURIComponent(d.commit_sha) + '" target="_blank" rel="noopener">View commit</a>');
       if (d.published_path) actions.push('<a class="btn btn-ghost" href="https://piecepavilion.com/' +
-                                     escHtml(d.published_path.replace(/\/index\.html$/, '/')) + '" target="_blank" rel="noopener">View live &rarr;</a>');
+                                     escHtml(d.published_path.replace(/\/index\.html$/, '/')) + '?pp_qa=1" target="_blank" rel="noopener">View live (no-count QA) &rarr;</a>');
 
       // SECURITY: body_html comes from an LLM-driven drafts pipeline. Render
       // it inside a sandboxed iframe so a prompt-injected <script> can't
@@ -1447,7 +1447,7 @@
         for (const entry of data) {
           const li = document.createElement('li');
           const name = document.createElement(titles.has(entry.slug) ? 'a' : 'strong');
-          if (name.tagName === 'A') name.href = '/blog/' + entry.slug + '/';
+          if (name.tagName === 'A') name.href = '/blog/' + entry.slug + '/?pp_qa=1';
           name.textContent = titles.get(entry.slug) || entry.slug;
           const count = document.createElement('span');
           count.textContent = entry.guide.toLocaleString() + ' guide · ' + entry.shop.toLocaleString() + ' shop';
