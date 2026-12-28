@@ -165,7 +165,7 @@ def generate_thumb_png(title, slug, out_path):
     'PIECE PAVILION' label centered above a big Title Case phrase in
     Fredoka Bold, small seal logo in top-right."""
     W, H = 1200, 600
-    cat = thumb_category(title, slug)
+    cat = SUBJECT_COVER_PALETTES.get(slug, thumb_category(title, slug))
     bright, dark, ink, label_ink = THUMB_PALETTE[cat]
 
     # Diagonal gradient from dark (top-left) to bright (bottom-right).
@@ -200,7 +200,29 @@ def generate_thumb_png(title, slug, out_path):
 
     # Big phrase in Fredoka Bold, centered horizontally.
     phrase = thumb_phrase(title, slug)
-    if "\n" in phrase:
+    for warning in cover_copy_warnings(title, phrase):
+        print("  COVER REVIEW %s: %s" % (slug, warning))
+    if slug not in THUMB_PHRASE_OVERRIDES and slug not in SUBJECT_COVER_OVERRIDES:
+        # Full-title fallback: fit all words, never silently truncate the subject.
+        lines = phrase.split("\n")
+        gap = 10
+        for size in range(140, 7, -2):
+            font = ImageFont.truetype(FONT_BOLD, size)
+            boxes = [draw.textbbox((0, 0), line, font=font) for line in lines]
+            total = sum(b[3] - b[1] for b in boxes) + gap * (len(lines) - 1)
+            if total <= 280 and max(b[2] - b[0] for b in boxes) <= W - 120:
+                break
+        else:
+            raise ValueError("Title too long for cover; specify an editorial cover phrase")
+        top = 245 + (280 - total) / 2
+        for line, box in zip(lines, boxes):
+            x = (W - (box[2] - box[0])) / 2 - box[0]
+            y = top - box[1]
+            validate_cover_bounds(draw, line, font, x, y, W, H)
+            draw.text((x + 3, y + 4), line, font=font, fill=(0, 0, 0, 120))
+            draw.text((x, y), line, font=font, fill=ink)
+            top += box[3] - box[1] + gap
+    elif "\n" in phrase:
         # Two-line series covers: center each visible line and the complete
         # title block below the brand label. Keep other thumbnails unchanged.
         lines = phrase.split("\n")
@@ -215,6 +237,7 @@ def generate_thumb_png(title, slug, out_path):
         for line, font, box in zip(lines, fonts, boxes):
             x = (W - (box[2] - box[0])) / 2 - box[0]
             y = top - box[1]
+            validate_cover_bounds(draw, line, font, x, y, W, H)
             draw.text((x + 3, y + 4), line, font=font, fill=(0, 0, 0, 120))
             draw.text((x, y), line, font=font, fill=ink)
             top += box[3] - box[1] + gap
@@ -225,6 +248,7 @@ def generate_thumb_png(title, slug, out_path):
         text_h = bbox[3] - bbox[1]
         x = (W - text_w) // 2
         y = (H - text_h) // 2 + 20
+        validate_cover_bounds(draw, phrase, font, x, y, W, H)
         # Soft drop shadow for depth. On gold the dark text already pops;
         # the shadow still softens the edge.
         shadow = (0, 0, 0, 120) if ink == (255, 255, 255) else (255, 255, 255, 90)
@@ -242,38 +266,105 @@ THUMB_PHRASE_OVERRIDES = {
 }
 
 
+# Curated display phrases retain the complete subject and differentiate series.
+# For future posts, add a reviewed phrase here before publishing, and inspect its
+# cover at card size. If no phrase is available, render the full title safely.
+SUBJECT_COVER_OVERRIDES = {
+    "guess-that-part-16880c24": "Guess the\nPart",
+    "where-did-lego-s-year-of-the-goat-go-8de2c907": "Year of\nThe Goat",
+    "bricklink-pauses-new-accounts-but-better-seller-tools-are-coming-7b112571": "What’s Up\nwith BrickLink?",
+    "lego-botanicals-single-flower-sets-2027": "Botanicals\nSingle Flowers",
+    "how-to-scan-a-lego-minifigure-box": "Minifig\nBox Scan",
+    "lego-minifigures-series-30-full-lineup": "Series 30\nFull Lineup",
+    "boston-logan-lego-store-terminal-c": "Boston Logan\nLEGO Store",
+    "lego-ideas-star-wars-marvel-hope-assembles-vote": "Star Wars\nMeets Marvel",
+    "lego-clock-tower-20-years-of-modular-buildings": "Clock Tower\n20 Years",
+    "how-to-use-bricklink-studio-2f01d2de": "BrickLink\nStudio",
+    "how-to-sort-a-mixed-lego-bin-8c19744b": "Mixed LEGO\nSorting",
+    "lego-minifigures-series-30-where-is-the-celebration": "Series 30\nCelebration?",
+    "lego-easter-bunny-surprise-december-2026": "Easter Bunny\nOffer Ended",
+    "how-to-buy-lego-on-bricklink-a-beginner-s-guide-part-2-89e13f12": "BrickLink Buying\nPart 2",
+    "how-to-spot-fake-lego-minifigures": "Fake Minifigs\n5 Checks",
+    "name-that-lego-piece": "71 LEGO\nPart Names",
+    "lego-super-mario-minifigures-2027": "Super Mario\nMinifigures",
+    "lego-shrek-minifigures-2026": "Shrek\nMinifigures",
+    "lego-et-2026": "E.T.\nNew LEGO Set",
+    "lego-olivia-rodrigo-2026": "Olivia Rodrigo\nLEGO Sets",
+    "how-to-collect-lego-minifigures": "Collecting\nMinifigures",
+    "best-lego-gifts-for-dad": "LEGO Gifts\nfor Dad",
+    "is-used-lego-worth-buying": "Used LEGO\nWorth It?",
+    "summer-lego-building-ideas": "Summer LEGO\n10 Build Ideas",
+    "now-on-instagram": "Piece Pavilion\non Instagram"
+}
+SUBJECT_COVER_PALETTES = {
+    "lego-botanicals-single-flower-sets-2027": "sets",
+    "how-to-scan-a-lego-minifigure-box": "minifig",
+    "lego-minifigures-series-30-full-lineup": "minifig",
+    "boston-logan-lego-store-terminal-c": "news",
+    "lego-ideas-star-wars-marvel-hope-assembles-vote": "guide",
+    "lego-clock-tower-20-years-of-modular-buildings": "guide",
+    "how-to-use-bricklink-studio-2f01d2de": "guide",
+    "how-to-sort-a-mixed-lego-bin-8c19744b": "guide",
+    "lego-minifigures-series-30-where-is-the-celebration": "minifig",
+    "lego-easter-bunny-surprise-december-2026": "guide",
+    "how-to-buy-lego-on-bricklink-a-beginner-s-guide-part-2-89e13f12": "guide",
+    "how-to-spot-fake-lego-minifigures": "minifig",
+    "name-that-lego-piece": "parts",
+    "lego-super-mario-minifigures-2027": "guide",
+    "lego-shrek-minifigures-2026": "sets",
+    "lego-et-2026": "minifig",
+    "lego-olivia-rodrigo-2026": "news",
+    "how-to-collect-lego-minifigures": "news",
+    "best-lego-gifts-for-dad": "guide",
+    "is-used-lego-worth-buying": "news",
+    "summer-lego-building-ideas": "guide",
+    "now-on-instagram": "parts"
+}
+
+
 def thumb_phrase(title, slug=None):
-    """Pick a 1-3 word punchy phrase in Title Case for the SVG placeholder.
-    Models the hand-made thumbs ('Advent 2026', 'Halloween Guide',
-    'Minifig Values')."""
+    if slug in SUBJECT_COVER_OVERRIDES:
+        return SUBJECT_COVER_OVERRIDES[slug]
     if slug in THUMB_PHRASE_OVERRIDES:
         return THUMB_PHRASE_OVERRIDES[slug]
-    if not title:
-        return "New Post"
-    words = re.sub(r"[:,.\!\?]", " ", title).split()
-    picked = []
-    for w in words:
-        wl = w.lower()
-        if wl in STOPWORDS: continue
-        if wl == "lego" and not picked: continue
-        picked.append(w)
-        if len(picked) == 3: break
-    if not picked:
-        picked = words[:3]
-    # Title Case so it matches the hand-made PNGs ('Advent 2026'
-    # not 'ADVENT 2026').
-    def cap(w):
-        if w.isdigit() or (len(w) >= 2 and w[0].isdigit()):
-            return w  # keep year/number as-is
-        return w[:1].upper() + w[1:].lower() if w else w
-    phrase = " ".join(cap(w) for w in picked)
-    if len(phrase) > 18:
-        phrase = " ".join(cap(w) for w in picked[:2])
-    if len(phrase) > 18:
-        phrase = cap(picked[0])
-    return phrase
+    from textwrap import wrap
+    title = " ".join(html.unescape(title or "").split()) or "New Post"
+    return "\n".join(wrap(title, width=26, break_long_words=False,
+                           break_on_hyphens=False))
 
 
+def cover_copy_warnings(title, phrase):
+    """Deterministic copy checks; semantic accuracy still needs human review."""
+    generic = STOPWORDS | {"new", "post", "blog", "news", "update", "updates",
+                           "lego", "brick", "did", "up", "go", "here", "today"}
+    def keys(text):
+        words = re.findall(r"[a-z0-9]+", html.unescape(text or "").lower())
+        return {w.rstrip("s") for w in words if w not in generic and len(w) > 1}
+    warnings = []
+    if not keys(title):
+        warnings.append("The article title needs a specific subject.")
+    if not keys(phrase):
+        warnings.append("The cover needs a specific subject.")
+    if not (keys(title) & keys(phrase)):
+        warnings.append("Title and cover have no shared specific words; verify the subject.")
+    if phrase.strip().endswith(("...", "…")):
+        warnings.append("Cover wording appears truncated.")
+    return warnings
+
+
+def validate_cover_bounds(draw, line, font, x, y, width, height):
+    # Include the shadow and retain a safe margin around the title block.
+    box = draw.textbbox((x, y), line, font=font)
+    if box[0] < 50 or box[2] + 3 > width - 50 or box[1] < 230 or box[3] + 4 > height - 35:
+        raise ValueError("Cover text does not fit safely: %r" % line)
+
+
+def thumb_query(slug):
+    if slug in SUBJECT_COVER_OVERRIDES:
+        return "?v=20261228-subject-covers"
+    if slug in THUMB_PHRASE_OVERRIDES:
+        return "?v=20261107-sos-parts"
+    return ""
 
 
 def pick_related(all_posts, current_slug):
@@ -306,13 +397,13 @@ def render_related(related):
     for p in related:
         card = (
             '      <a href="/blog/{slug}/" class="related-card">\n'
-            '        <div class="related-card-thumb"><img src="/thumb/{slug}.png" alt="" loading="lazy" /></div>\n'
+            '        <div class="related-card-thumb"><img src="/thumb/{slug}.png{version}" alt="" loading="lazy" /></div>\n'
             '        <div class="related-card-body">\n'
             '          <h3>{title}</h3>\n'
             '          <span class="related-card-link">Read &rarr;</span>\n'
             '        </div>\n'
             '      </a>'
-        ).format(slug=p["slug"], title=html.escape(p["title"]))
+        ).format(slug=p["slug"], title=html.escape(p["title"]), version=thumb_query(p["slug"]))
         cards.append(card)
     return (
         '  <!-- RELATED-START -->\n'
@@ -471,7 +562,7 @@ def render_cards(posts):
     lines = ["\n"]
     for p in posts:
         href = "/blog/%s/" % p["slug"]
-        thumb_version = "?v=20261107-sos-parts" if p["slug"] in THUMB_PHRASE_OVERRIDES else ""
+        thumb_version = thumb_query(p["slug"])
         thumb = '<img src="/thumb/%s.png%s" alt="" loading="lazy" />' % (p["slug"], thumb_version)
         slug_attr = html.escape(p["slug"], quote=True)
         badge = '<span class="view-badge" data-slug="%s" aria-label="0 views">0</span>' % slug_attr

@@ -1,0 +1,27 @@
+name: Blog cover preflight
+on:
+  pull_request:
+    paths:
+      - 'blog/**/index.html'
+      - 'thumb/**'
+      - 'scripts/rebuild_blog_listing.py'
+      - 'scripts/check_blog_covers.py'
+      - 'tests/test_blog_cover_subjects.py'
+      - '.github/workflows/blog-cover-preflight.yml'
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==11.0.0
+      - name: Exercise editorial guard
+        run: python -m unittest discover -s tests -p test_blog_cover_subjects.py
+      - name: Check changed article covers
+        run: python scripts/check_blog_covers.py "${{ github.event.pull_request.base.sha }}"
