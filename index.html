@@ -231,6 +231,18 @@
     .sticky-head .ticker-viewport {
       min-width:0; -webkit-mask-image:none; mask-image:none;
     }
+    /* Pause only for a real mouse hovering the moving news, not a touch tap
+       or lingering focus on the dismiss control. Keep keyboard access. */
+    .sticky-head > .announcement-banner.ticker .ticker-track {
+      animation-play-state: running; will-change: transform;
+    }
+    .sticky-head > .announcement-banner.ticker[data-ticker-pointer-pause="true"] .ticker-track,
+    .sticky-head > .announcement-banner.ticker:has(.ticker-item:focus-visible) .ticker-track {
+      animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sticky-head > .announcement-banner.ticker .ticker-track { will-change:auto; }
+    }
     /* Keep ticker text out of the dismiss button's hit area at every width. */
     .sticky-head > .announcement-banner.ticker > .announcement-close {
       position:static; flex:0 0 44px; min-width:44px; align-self:stretch; transform:none;
@@ -1299,6 +1311,35 @@
 
   <script src="/cart-items.js?v=20261223-home-offers"></script>
   <script src="/script.js?v=20261226-featured-filters"></script>
+  <script>
+  (() => {
+    // Use the stable banner node so rebuilding its news links cannot leave
+    // the animation paused. Touch and pen taps must not latch mouse hover.
+    const banner = document.querySelector('.sticky-head > .announcement-banner');
+    if (!banner) return;
+    const pause = (value) => {
+      if (value) {
+        if (banner.dataset.tickerPointerPause !== 'true') banner.dataset.tickerPointerPause = 'true';
+      } else if (banner.dataset.tickerPointerPause) {
+        delete banner.dataset.tickerPointerPause;
+      }
+    };
+    const isNews = (node) => !!(node && node.closest && node.closest('.ticker-viewport'));
+    const onPointer = (e) => pause(e.pointerType === 'mouse' && isNews(e.target));
+    banner.addEventListener('pointerover', onPointer);
+    banner.addEventListener('pointermove', onPointer);
+    banner.addEventListener('pointerout', (e) => {
+      if (!isNews(e.relatedTarget)) pause(false);
+    });
+    banner.addEventListener('pointerleave', () => pause(false));
+    banner.addEventListener('pointercancel', () => pause(false));
+    banner.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') pause(false);
+    });
+    window.addEventListener('blur', () => pause(false));
+    window.addEventListener('pageshow', () => pause(false));
+  })();
+  </script>
   <script>
   (() => {
     const cart=window.ppCartItems;
