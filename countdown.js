@@ -12,6 +12,37 @@
   var target = box.querySelector('[data-countdown-target]');
   var status = box.querySelector('[data-countdown-status]');
   var confetti = box.querySelector('[data-countdown-confetti]');
+  // This one campaign only: the exact sale end and title must match.
+  var saleEnd = Date.parse('2027-01-02T17:00:00Z');
+  function isWinterSale(config) {
+    return !!config && Date.parse(config.endsAt) === saleEnd &&
+      /^bricking into 2027 sale[!\s]*$/i.test((config.title || '').trim());
+  }
+  var saleLabel = document.createElement('p');
+  saleLabel.className = 'countdown-winter-sale-label';
+  saleLabel.textContent = '20% OFF ALL';
+  saleLabel.hidden = true;
+  clock.insertAdjacentElement('afterend', saleLabel);
+  var snow = document.createElement('div');
+  snow.className = 'countdown-winter-snow';
+  snow.setAttribute('aria-hidden', 'true');
+  snow.hidden = true;
+  box.prepend(snow);
+  for (var f = 0; f < 14; f++) {
+    var flake = document.createElement('span');
+    flake.textContent = f % 2 ? '❄' : '❅';
+    flake.style.setProperty('--x', ((f * 37 + 7) % 94) + '%');
+    flake.style.setProperty('--delay', (-f * 1.7) + 's');
+    flake.style.setProperty('--duration', (13 + f % 5 * 2) + 's');
+    flake.style.setProperty('--size', (9 + f % 4 * 2) + 'px');
+    snow.appendChild(flake);
+  }
+  function updateWinter(config, complete) {
+    var winter = isWinterSale(config);
+    box.classList.toggle('countdown-winter-campaign', winter);
+    saleLabel.hidden = !winter || complete;
+    snow.hidden = !winter || complete;
+  }
   var actions = document.createElement('div');
   actions.className = 'countdown-actions';
   var link = document.createElement('a');
@@ -56,13 +87,20 @@
     updateMotion();
     if (active.confettiEnabled === false || motion.matches) { confetti.replaceChildren(); return; }
     if (confetti.childElementCount) return;
+    var winter = isWinterSale(active);
     var colors = ['#f3c22d','#5db6ef','#f2779d','#9cddac','#be9cf0'];
-    for (var i=0;i<64;i++) {
+    for (var i=0;i<(winter ? 36 : 64);i++) {
       var piece=document.createElement('i');
       piece.style.setProperty('--x', ((i * 37) % 100) + '%');
       piece.style.setProperty('--delay', (-((i % 19) * 0.19)) + 's');
       piece.style.setProperty('--duration', (2.2 + (i % 7) * 0.23) + 's');
       piece.style.setProperty('--color', colors[i % colors.length]);
+      if (winter) {
+        piece.textContent = i % 2 ? '❄' : '❅';
+        piece.style.setProperty('--duration', (5 + i % 7 * .45) + 's');
+        piece.style.setProperty('--delay', (-i % 17 * .37) + 's');
+        piece.style.setProperty('--size', (10 + i % 5 * 3) + 'px');
+      }
       confetti.appendChild(piece);
     }
   }
@@ -78,6 +116,7 @@
     box.querySelector('[data-countdown-seconds]').textContent=pad(secs);
     clock.setAttribute('aria-label',(days?days+' days, ':'')+hours+' hours, '+mins+' minutes, '+secs+' seconds remaining');
     updateLink(!remaining);
+    updateWinter(active, !remaining);
     if (!remaining) celebrate();
     else if (box.classList.contains('countdown-complete')) {
       clearCelebration(); status.textContent = '';
@@ -88,7 +127,7 @@
   function apply(config) {
     box.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: !!config && config.enabled === true && config.heartsEnabled !== false && Number.isFinite(Date.parse(config.endsAt))}));
     if (!config || config.enabled!==true || !Number.isFinite(Date.parse(config.endsAt))) {
-      active=null; updateLink(false); lastKey=''; box.hidden=true; carousel.hidden=false; clearCelebration(); return;
+      active=null; updateWinter(null, false); updateLink(false); lastKey=''; box.hidden=true; carousel.hidden=false; clearCelebration(); return;
     }
     var key=JSON.stringify([config.endsAt,config.title,config.message,config.afterTitle,config.afterMessage,config.timeZone,config.linkLabel,config.linkUrl,config.afterLinkLabel,config.afterLinkUrl,config.heartsEnabled,config.confettiEnabled]);
     if (key===lastKey) { tick(); return; }
@@ -99,6 +138,7 @@
     var date=new Date(config.endsAt);
     try { target.textContent=date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:config.timeZone||'UTC'})+' · '+(config.timeZone||'UTC'); }
     catch (_) { target.textContent=date.toISOString(); }
+    if (isWinterSale(config)) target.textContent = 'Ends — Jan 2, 2027 at 12:00 PM ET';
     target.dateTime=date.toISOString();
     carousel.hidden=true; box.hidden=false; tick();
   }
@@ -109,7 +149,7 @@
       newsBox.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: !!showNews && newsConfig.heartsEnabled !== false}));
     }
     if (showNews) {
-      active = null; lastKey = ''; clearCelebration();
+      active = null; updateWinter(null, false); lastKey = ''; clearCelebration();
       box.hidden = true; carousel.hidden = true;
       box.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: false}));
       window.PPBreakingNews.render(newsBox, newsConfig);
