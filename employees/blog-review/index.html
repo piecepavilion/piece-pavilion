@@ -380,6 +380,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="/employees/blog-review/editorial-check.js?v=1"></script>
   <script>
     const API = '/employees/api/blog';
     const state = { tab: 'drafts', items: [], selected: null, counts: {drafts:0, archived:0, published:0}, editing: false };
@@ -850,6 +851,28 @@
       }
     }
 
+    function editorialResult(d) {
+      try {
+        if (window.PPEditorial) return window.PPEditorial.inspectDraft(d, document);
+      } catch (_) { /* keep manual review available if a font or helper fails */ }
+      return null;
+    }
+    function editorialPanel(d) {
+      const result = editorialResult(d);
+      const notes = result?.notes || [];
+      const summary = !result ? 'Check unavailable — manual review needed' :
+        notes.length ? notes.length + ' suggestion' + (notes.length === 1 ? '' : 's') :
+        'No automatic suggestions';
+      return '<details class="thumb-hint" style="margin:10px 0;padding:12px 14px;"' +
+        (notes.length || !result ? ' open' : '') + '>' +
+        '<summary style="cursor:pointer;font-weight:800">Editorial check · ' + escHtml(summary) + '</summary>' +
+        (notes.length ? '<ul style="padding:8px 0 4px 19px;line-height:1.5">' +
+          notes.slice(0,8).map(note => '<li>' + escHtml(note.message) + '</li>').join('') +
+          (notes.length > 8 ? '<li>' + (notes.length - 8) + ' more suggestions. Review the rest of the draft.</li>' : '') + '</ul>' : '') +
+        '<p style="margin:7px 0 0;font-size:.82rem;line-height:1.45">Read aloud. Keep the voice natural, verify names, dates and numbers, and check that the cover names the subject and fits at card size. ' +
+        'Suggestions only; this does not detect AI authorship, verify facts, or automatically rewrite anything. Cover fit is a wording estimate; visually check the actual artwork.</p></details>';
+    }
+
     function renderPreview(d) {
       const live = state.tab === 'published' ? livePostMeta(d) : null;
       const faqHtml = (Array.isArray(d.faq) && d.faq.length)
@@ -916,6 +939,7 @@
         starterNotice +
         sourcesHtml +
         thumbHint +
+        (canEdit ? '<div id="editorial-preview">' + editorialPanel(d) + '</div>' : '') +
         coverUploadBlock(d) +
         '<iframe class="pv-body" sandbox="" style="width:100%;min-height:400px;border:1px solid #e5e7eb;border-radius:8px;background:#fff" srcdoc="' +
           escHtml(bodySrcdoc) + '"></iframe>' +
@@ -924,6 +948,9 @@
 
       state.current = d;
       wireActions();
+      if (canEdit && document.fonts?.ready) document.fonts.ready.then(() => {
+        if (state.current === d && !state.editing && $('editorial-preview')) $('editorial-preview').innerHTML = editorialPanel(d);
+      });
       const reschedule = $('btn-reschedule');
       if (reschedule) (async () => {
         try {
@@ -1062,17 +1089,33 @@
           '<div class="edit-field"><label>Date (display)</label><input type="text" id="ed-datedisp" value="' + escHtml(d.date_display || '') + '" /></div>' +
           '<div class="edit-field"><label>Date (ISO)</label><input type="text" id="ed-dateiso" value="' + escHtml(d.date_iso || '') + '" /></div>' +
           '<div class="edit-field"><label>Reading time (min)</label><input type="number" id="ed-rt" value="' + escHtml(String(d.reading_time_min || 4)) + '" min="1" max="60" /></div>' +
-          '<div class="edit-field"><label>Thumb hint</label><input type="text" id="ed-thumb" value="' + escHtml(d.thumb_hint || '') + '" /></div>' +
+          '<div class="edit-field"><label>Cover wording hint ( / for second line)</label><input type="text" id="ed-thumb" value="' + escHtml(d.thumb_hint || '') + '" /></div>' +
           '<div class="edit-field full"><label>Meta description</label><input type="text" id="ed-desc" value="' + escHtml(d.description || '') + '" maxlength="200" /></div>' +
           '<div class="edit-field full"><label>OG description</label><input type="text" id="ed-ogdesc" value="' + escHtml(d.og_description || '') + '" maxlength="200" /></div>' +
           '<div class="edit-field full"><label>Body HTML</label><textarea id="ed-body">' + escHtml(d.body_html || '') + '</textarea></div>' +
           '<div class="edit-field full"><label>FAQ (JSON array of {q,a})</label><textarea id="ed-faq">' + escHtml(JSON.stringify(d.faq || [], null, 2)) + '</textarea></div>' +
           '<div class="edit-field full"><label>Review notes (internal, never published)</label><textarea id="ed-notes" style="min-height:60px;">' + escHtml(d.notes || '') + '</textarea></div>' +
         '</div>' +
+        '<div id="editorial-edit">' + editorialPanel(d) + '</div>' +
         '<div class="action-bar">' +
           '<button class="btn btn-primary" id="btn-save">Save edits</button>' +
           '<button class="btn btn-ghost" id="btn-cancel">Cancel</button>' +
         '</div>';
+      let editorialTimer;
+      const updateEditorial = () => {
+        clearTimeout(editorialTimer);
+        editorialTimer = setTimeout(() => {
+          if (state.current !== d || !state.editing || !$('editorial-edit')) return;
+          let faq = [];
+          try { faq = JSON.parse($('ed-faq').value || '[]'); } catch (_) {}
+          $('editorial-edit').innerHTML = editorialPanel({
+            title: $('ed-title').value, thumb_hint: $('ed-thumb').value,
+            body_html: $('ed-body').value, faq
+          });
+        }, 300);
+      };
+      ['ed-title','ed-thumb','ed-body','ed-faq'].forEach(id => $(id).addEventListener('input', updateEditorial));
+      document.fonts?.ready?.then(updateEditorial);
       $('btn-save').addEventListener('click', () => saveEdits(d));
       $('btn-cancel').addEventListener('click', () => renderPreview(d));
     }
@@ -1112,7 +1155,15 @@
     }
 
     async function doPublish(d) {
-      if (!confirm('Publish "' + d.title + '" to the live site?\n\nThis will commit blog/' + d.slug + '/index.html to GitHub and the post will be live within ~1 minute.')) return;
+      const editorial = editorialResult(d);
+      const suggestions = !editorial ? 'Automatic check unavailable; manual review needed.' :
+        editorial.notes.length ? 'Editorial suggestions (' + editorial.notes.length + '):\n• ' +
+          editorial.notes.slice(0,3).map(note => note.message).join('\n• ') +
+          (editorial.notes.length > 3 ? '\nSee the full Editorial check above.' : '') :
+        'No automatic editorial suggestions.';
+      if (!confirm('Publish "' + d.title + '" to the live site?\n\n' + suggestions +
+          '\n\nConfirm you have reviewed the natural wording, facts, and cover fit. This will commit blog/' +
+          d.slug + '/index.html to GitHub and the post will be live within ~1 minute.')) return;
       const btn = $('btn-publish');
       btn.disabled = true; btn.textContent = 'Publishing…';
       try {
