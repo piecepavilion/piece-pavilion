@@ -1309,7 +1309,7 @@
 
   </div><!-- end .main-content -->
 
-  <script src="/cart-items.js?v=20261223-home-offers"></script>
+  <script src="/cart-items.js?v=20261228-verified-sale"></script>
   <script src="/script.js?v=20261226-featured-filters"></script>
   <script>
   (() => {
@@ -1347,21 +1347,36 @@
     // Reuse the cart's exact-lot, catalog, server clock and verified-offer checks.
     // Leave the button's underlying regular price intact for expired-cart fallback.
     const paint=()=>{
-      for(const card of document.querySelectorAll('#featured-grid .featured-item, #newest .featured-item')) {
+      const cards=document.querySelectorAll('#featured-grid .featured-item, #newest .featured-item, #hero-track .hero-card, .ticker-item');
+      for(const card of cards) {
         const btn=card.querySelector('.add-cart-btn');
-        const label=card.querySelector('.featured-price');
-        if(!btn||!label) continue;
-        const {lot,no,price}=btn.dataset;
+        const label=card.querySelector('.featured-price, .hero-card-price, .ticker-text .price');
+        if(!label)continue;
         let url; try{url=new URL(card.href);}catch(_){continue;}
+        const lot=url.searchParams.get('itemID');
         if(url.origin!=='https://store.bricklink.com'||url.username||url.password||
            url.pathname.toLowerCase()!=='/piecepavilion'||
-           url.searchParams.getAll('itemID').length!==1||url.searchParams.get('itemID')!==lot||
-           !/^\d{4,15}$/.test(lot)||!no||!price||!/^\d+(?:\.\d{1,2})?$/.test(price)) continue;
-        const base=Number(price);
+           url.searchParams.getAll('itemID').length!==1||
+           !/^\d{4,15}$/.test(lot||''))continue;
+        if(btn && btn.dataset.lot!==lot)continue;
+        let no=btn?.dataset.no || label.dataset.catalogNo;
+        if(!no) {
+          try {
+            const img=new URL(card.querySelector('img').src);
+            const match=img.pathname.match(/^\/ItemImage\/[A-Z]N\/\d+\/([^/]+)\.png$/i);
+            if(img.origin==='https://img.bricklink.com'&&match)no=decodeURIComponent(match[1]);
+          }catch(_){}
+        }
+        const regular=btn?.dataset.price||label.dataset.regularPrice||label.textContent.trim().replace(/^\$/,'');
+        if(!no||!/^\d+(?:\.\d{1,2})?$/.test(regular))continue;
+        const base=Number(regular);
         if(!Number.isFinite(base)||base<=0)continue;
+        label.dataset.catalogNo=no; label.dataset.regularPrice=regular;
         const sale=cart.activeOfferCents({lot,no,price:base});
         const shown='$'+(sale===null?base:sale/100).toFixed(2);
         if(label.textContent!==shown)label.textContent=shown;
+        if(sale!==null) label.title='Estimated sale price; confirm on BrickLink';
+        else label.removeAttribute('title');
       }
     };
     const refresh=async()=>{

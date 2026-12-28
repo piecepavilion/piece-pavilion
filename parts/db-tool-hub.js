@@ -79,8 +79,8 @@
         const stock=current.get(String(item.lot)),matches=saved.filter(r=>String(r.lot)===String(item.lot)),old=matches[0];
         if(matches.length>1||old&&!same(old,item)||!positive(qty)||!stock||!same(stock,item)||!positive(stock.qty)||stock.cents!==item.baseCents||priceWithOffer(item,stock.cents)!==cents(item.price)||qty+(old?.qty||0)>stock.qty)
           throw Error('Stock or price changed for '+(item.name||item.no)+'. Nothing was added. Please check the listing again.');
-        if(old)Object.assign(old,{qty:old.qty+qty,color:item.color,cond:item.cond,price:item.price});
-        else saved.push({lot:item.lot,no:item.no,name:item.name||item.no,price:item.price,img:img(item),color:item.color,cond:item.cond,qty});
+        if(old)Object.assign(old,{qty:old.qty+qty,color:item.color,cond:item.cond,price:item.baseCents/100});
+        else saved.push({lot:item.lot,no:item.no,name:item.name||item.no,price:item.baseCents/100,img:img(item),color:item.color,cond:item.cond,qty});
       }
       cart.write(saved);
       const count=[...wanted.values()].reduce((n,r)=>n+r.qty,0);
@@ -92,7 +92,7 @@
     if(busy)return fail('Please wait for the last cart update.');
     const cart=window.ppCartItems, item=rows.find(r=>same(r,row));
     if(!cart?.toggle||!item)return fail('Listing unavailable.');
-    const product={lot:item.lot,no:item.no,name:item.name||item.no,price:item.price,img:img(item)};
+    const product={lot:item.lot,no:item.no,name:item.name||item.no,price:item.baseCents/100,img:img(item)};
     busy=true;
     try{
       if(!cart.selected(product)){

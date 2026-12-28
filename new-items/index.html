@@ -106,7 +106,7 @@ body{margin:0}
 .ni-cart-feedback{position:fixed;z-index:80;inset:auto auto max(1rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);padding:.58rem 1rem;border:1px solid #506884;border-radius:.75rem;background:#21364e;color:#fff;font:700 .88rem/1.35 system-ui,sans-serif;max-width:calc(100% - 2rem);width:max-content;box-sizing:border-box;text-align:center;box-shadow:0 4px 18px #172d4940;pointer-events:none}
 .ni-cart-feedback:empty{opacity:0}
 @media(max-width:560px){.ni-card-actions{grid-template-columns:minmax(0,1fr) 44px}.ni-add .ni-cart-copy{display:none}}
-</style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261220-toggle"></script><script defer src="/public-navigation.js?v=20261227-directory-phone" data-pp-public-menu></script></head>
+</style><link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css><link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a"><script defer src="/cart-items.js?v=20261228-verified-sale"></script><script defer src="/public-navigation.js?v=20261227-directory-phone" data-pp-public-menu></script></head>
 <body data-pp-nav-theme="clearance">
 <div data-pp-nav-mount data-pp-nav-new-items></div>
 <section class="ni-slider" aria-label="New items strip" hidden><div class="ni-rail" id="ni-rail" tabindex="0" aria-label="Browse new items"></div></section>
@@ -148,10 +148,10 @@ function readItems(input, now=Date.now(), allowDatedSnapshot=false){
   }
   return [...rows.values()].filter(row=>!ambiguous.has(row.lot)).sort((a,b)=>b.added-a.added||Number(b.lot)-Number(a.lot)).slice(0,30);
 }
-function sortedItems(rows,selected,sort){
+function sortedItems(rows,selected,sort,shownCents=row=>row.cents){
   const out=rows.filter(row=>selected==="any"||row.type===selected);
-  if(sort==="low")out.sort((a,b)=>a.cents-b.cents||b.added-a.added);
-  if(sort==="high")out.sort((a,b)=>b.cents-a.cents||b.added-a.added);
+  if(sort==="low")out.sort((a,b)=>shownCents(a)-shownCents(b)||b.added-a.added);
+  if(sort==="high")out.sort((a,b)=>shownCents(b)-shownCents(a)||b.added-a.added);
   return out;
 }
 const el=(tag,cls,copy)=>{
@@ -167,7 +167,7 @@ function link(label,row,cls){
   a.rel="noopener noreferrer";
   return a;
 }
-function photo(row,cls){
+function photo(row,cls,shownCents=row.cents){
   const wrap=el("div",cls), fallback=el("span","ni-image-fallback",row.no);
   fallback.setAttribute("aria-hidden","true");
   wrap.append(fallback);
@@ -180,7 +180,10 @@ function photo(row,cls){
     img.src=row.img;
     wrap.append(img);
   }
-  wrap.append(el("span","ni-price",price(row.cents)));
+  const badge=el("span","ni-price",price(shownCents));
+  badge.dataset.niPriceLot=row.lot;
+  if(shownCents!==row.cents)badge.title="Estimated sale price; confirm on BrickLink";
+  wrap.append(badge);
   return wrap;
 }
 function start(host,{rows,cart,clock=Date.now}){
@@ -196,6 +199,7 @@ function start(host,{rows,cart,clock=Date.now}){
     feedbackTimer=setTimeout(()=>{feedback.textContent="";},2800);
   };
   const productFor=row=>({lot:row.lot,no:row.no,name:row.name,price:row.cents/100,img:row.img,color:row.color,cond:row.cond});
+  const shownCents=row=>cart?.activeOfferCents?.(productFor(row))??row.cents;
   const controls=new Map();
   const add=row=>{
     if(!cart)return "The site cart isn’t available. Open on BrickLink.";
@@ -206,8 +210,8 @@ function start(host,{rows,cart,clock=Date.now}){
     const box=el("article","ni-card");
     box.dataset.lot=row.lot;
     const main=link(null,row,"ni-card-main");
-    main.setAttribute("aria-label",row.displayName+", "+price(row.cents)+" on BrickLink");
-    const media=photo(row,"ni-photo");
+    main.setAttribute("aria-label",row.displayName+", estimated "+price(shownCents(row))+" on BrickLink");
+    const media=photo(row,"ni-photo",shownCents(row));
     media.append(el("span","ni-added-chip","Added "+new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"America/New_York"}).format(row.added)));
     main.append(media);
     const details=el("div","ni-detail");
@@ -255,7 +259,7 @@ function start(host,{rows,cart,clock=Date.now}){
     return box;
   };
   const draw=()=>{
-    const chosen=sortedItems(items,category.value,sort.value);
+    const chosen=sortedItems(items,category.value,sort.value,shownCents);
     controls.clear();
     const list=chosen.map(card);
     if(!list.length)list.push(el("p","ni-empty",items.length?"No items in this category.":"No verified new listings to show yet."));
@@ -274,7 +278,7 @@ function start(host,{rows,cart,clock=Date.now}){
   const lane=el("div","ni-lane");
   const strip=top.map(row=>{
     const a=link(null,row,"ni-strip-card");
-    a.append(photo(row,"ni-strip-image"),el("span",null,row.displayName));
+    a.append(photo(row,"ni-strip-image",shownCents(row)),el("span",null,row.displayName));
     return a;
   });
   lane.append(...strip);
@@ -284,6 +288,38 @@ function start(host,{rows,cart,clock=Date.now}){
   rail.replaceChildren(lane,clone);
   rail.closest(".ni-slider").hidden=!top.length;
   connectRailMotion(rail,lane);
+  // Update both copies of the moving strip in place; keep existing rail
+  // position, pause/resume behavior, and cart controls intact.
+  const byLot=new Map(items.map(row=>[row.lot,row]));
+  function signature(){return items.map(row=>shownCents(row)).join(',');}
+  let lastPrices=signature();
+  function paintPrices(){
+    const next=signature();
+    if(next===lastPrices)return;
+    lastPrices=next;
+    if(sort.value==="low"||sort.value==="high")draw();
+    for(const badge of host.querySelectorAll("[data-ni-price-lot]")){
+      const row=byLot.get(badge.dataset.niPriceLot);
+      if(!row)continue;
+      const display=shownCents(row);
+      badge.textContent=price(display);
+      if(display!==row.cents)badge.title="Estimated sale price; confirm on BrickLink";
+      else badge.removeAttribute("title");
+      badge.closest(".ni-card-main")?.setAttribute("aria-label",row.displayName+", estimated "+price(display)+" on BrickLink");
+    }
+  }
+  async function refreshPrices(){
+    if(document.hidden)return;
+    await cart?.loadOffers?.(true);
+    paintPrices();
+  }
+  if(cart?.loadOffers){
+    setInterval(paintPrices,1000);
+    setInterval(refreshPrices,30000);
+    window.addEventListener("pageshow",refreshPrices);
+    document.addEventListener("visibilitychange",refreshPrices);
+    refreshPrices();
+  }
 }
 function stripRank(type, name) {
   if (type === "MINIFIG" || type === "SET") return 0;

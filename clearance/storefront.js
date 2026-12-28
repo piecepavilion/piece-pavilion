@@ -313,7 +313,7 @@
     const view = el("a", "ppcl-view-cart", "View cart");
     view.href = "/cart/";
     const product = {lot:deal.id, no:deal.no, name:deal.name,
-      price:deal.saleCents / 100, img:deal.imageUrl || "/logo-white.png"};
+      price:deal.regularCents / 100, img:deal.imageUrl || "/logo-white.png"};
     function syncCart(items) {
       const active = cart.selected(product, items);
       add.setAttribute("aria-pressed", String(active));
