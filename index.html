@@ -281,6 +281,9 @@
     .hero .pp-beginner-entry{margin:12px 0 0;color:#464b52;font-size:.9rem;line-height:1.45}
     .hero .pp-beginner-entry a{color:#9b0008;font-weight:800;text-decoration:underline;text-underline-offset:3px}
     .hero .pp-beginner-entry a:focus-visible{outline:2px solid #0057a8;outline-offset:3px}
+    .hero-map .pp-map-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:8px 0 0}
+    .hero-map .pp-map-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;color:#9b0008;font-size:.88rem;font-weight:800;text-align:center;text-decoration:underline;text-underline-offset:3px}
+    .hero-map .pp-map-links a:focus-visible{outline:2px solid #0057a8;outline-offset:2px}
   </style>
 </head>
 <body class="pp-even-public-menu">
@@ -444,15 +447,10 @@
   <section class="hero" id="hero">
     <div class="hero-content">
       <span class="hero-badge">Now on BrickLink</span>
-      <!-- Welcome pill. Text swapped by script.js: "Welcome to Piece Pavilion"
-           on first visit, "Welcome back, friend" on return visits. Hidden by
-           default so first paint shows the badge + h1 together, then the
-           pill fades in. Visible to screen readers from the start. -->
-      <span id="hero-welcome" class="hero-welcome" data-first="Welcome to Piece Pavilion" data-return="Welcome back, friend"></span>
       <h1>Your Brick<br /><span class="accent">Destination</span></h1>
       <p class="hero-sub">
-        Individual bricks, complete sets, and bulk lots — all quality-checked
-        and ready to ship. Find exactly what your build needs.
+        From individual LEGO pieces to complete sets and bulk lots, we carefully check
+        every item and get it ready to ship. Find just what you need for your next build.
       </p>
       <form class="hero-search" id="product-finder" action="/parts/" method="get" role="search">
         <span class="hero-search-label">&#128269; Our Inventory</span>
@@ -557,6 +555,10 @@
       <div class="hero-map" id="map">
         <div class="hero-map-canvas" id="us-map" aria-label="Map of US states we have shipped to"></div>
         <p class="hero-map-caption">Shipped to <strong><!--STATECOUNT-->32<!--/STATECOUNT--> states</strong> and counting &mdash; tap a state</p>
+        <nav class="pp-map-links" aria-label="Helpful guides">
+          <a href="/links/">Piece Pavilion Directory</a>
+          <a href="/blog/how-to-buy-lego-on-bricklink/">Beginner Guide</a>
+        </nav>
         <script type="application/json" id="state-data">{"AL":4,"CA":6,"CO":1,"DE":1,"FL":3,"GA":1,"IA":3,"IL":3,"IN":3,"MA":13,"MD":1,"MI":5,"MN":8,"MO":4,"NC":3,"NE":1,"NH":1,"NJ":2,"NV":1,"NY":4,"OH":3,"OK":1,"OR":3,"PA":7,"RI":1,"SC":2,"TX":5,"UT":2,"VA":5,"WA":4,"WI":3,"WV":2}</script>
       </div>
     </div>
