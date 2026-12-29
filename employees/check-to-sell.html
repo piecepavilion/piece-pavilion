@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="pp-build" content="v2026-12-29-check-to-sell-wall-fallback">
+<meta name="pp-build" content="v2026-12-29-check-to-sell-wall-colors">
 <meta name="theme-color" content="#201619">
 <title>Check to Sell · Piece Pavilion Staff</title>
 <link rel="icon" href="/favicon.svg">
@@ -80,6 +80,7 @@
 </section>
 <section class="card" aria-labelledby="scanTitle"><h2 id="scanTitle">Scan an item</h2>
 <label for="scanKind">What are you scanning?</label><select id="scanKind"><option value="minifig">Minifigure</option><option value="part">Piece</option></select>
+<p class="helper"><label for="wallMode" style="display:flex;align-items:center;gap:8px"><input id="wallMode" type="checkbox"> Pick a Brick wall mode (new loose pieces)</label>Confirm the color by eye: the historical catalog does not establish current LEGO Store availability.</p>
 <div class="row actions">
 <button type="button" id="cameraBtn" class="primary">Take photo</button>
 <button type="button" id="uploadBtn">Choose photo</button>
@@ -99,7 +100,7 @@
 <div class="resultBody">
 <div><div class="imageBox"><img id="itemPhoto" alt="" hidden referrerpolicy="no-referrer"><span id="imageState">Loading catalog image…</span></div><p class="helper" id="imageNote"></p></div>
 <div><p class="item-line" id="itemInfo"></p><h2 id="itemTitle" tabindex="-1"></h2><p id="matchNote" hidden></p>
-<div id="colorWrap" hidden><label for="partColor">Piece color</label><select id="partColor"></select></div>
+<div id="colorWrap" hidden><label for="partColor">Piece color</label><select id="partColor"></select><p class="helper" id="wallColorHelp" hidden></p><div id="wallGraySwatches" hidden class="row" style="margin-top:6px"></div></div>
 <section id="fullPartOut" aria-labelledby="fullPartOutTitle" hidden>
 <h3 id="fullPartOutTitle">Full set part-out</h3>
 <p class="helper">Includes all regular parts, whole minifigures, instructions, sticker sheets, and spare parts listed by BrickLink. The box is excluded. Uses six-month sold averages, before fees and shipping.</p>
@@ -579,6 +580,31 @@ function startActivity(message){
   setStatus(message);
   return activity;
 }
+const WALL_LEGACY_GRAYS=new Set(["9","10"]);
+const WALL_MODERN_GRAYS=new Set(["85","86"]);
+function wallColorChoices(palette){
+  const rank=c=>WALL_LEGACY_GRAYS.has(c.id)?2:WALL_MODERN_GRAYS.has(c.id)?0:1;
+  return [...palette].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+}
+function drawWallColorChoices(item){
+  const help=$("wallColorHelp"), swatches=$("wallGraySwatches");
+  help.hidden=!item.wallMode; swatches.hidden=true;swatches.replaceChildren();
+  if(!item.wallMode)return;
+  help.textContent="Pick a Brick mode: colors must be verified for this exact part. Older gray options are manual only. Catalog history does not prove today's wall stock. Confirm under neutral lighting.";
+  const modern=wallColorChoices(item.palette).filter(c=>WALL_MODERN_GRAYS.has(c.id));
+  for(const c of modern){
+    const chip=document.createElement("span");
+    chip.textContent=c.name+" (#"+c.id+")";
+    chip.style.cssText="display:inline-flex;align-items:center;gap:5px;font-size:.78rem;";
+    const square=document.createElement("span");
+    square.style.cssText="width:22px;height:22px;border:1px solid #666;border-radius:3px;background:"+(c.id==="85"?"#7D7C78":"#B9B9B9");
+    chip.prepend(square);swatches.append(chip);
+  }
+  swatches.hidden=!modern.length;
+}
+$("wallMode").addEventListener("change",()=>{
+  if($("wallMode").checked)$("scanKind").value="part";
+});
 function showItem(item, focus){
   activeItem = item;
   $("result").hidden = false;
@@ -597,8 +623,9 @@ function showItem(item, focus){
   if (item.type === "P"){
     const select = $("partColor");
     select.replaceChildren(new Option("Choose a BrickLink color",""));
-    item.palette.forEach(({id,name})=>select.add(new Option(name || "Color "+id,id)));
+    (item.wallMode?wallColorChoices(item.palette):item.palette).forEach(({id,name})=>select.add(new Option((name || "Color "+id)+(item.wallMode&&WALL_LEGACY_GRAYS.has(id)?" (legacy gray — confirm manually)":""),id)));
     select.value = item.color || "";
+    drawWallColorChoices(item);
   }
   showImage($("itemPhoto"),item,$("imageNote"),$("imageState"));
   updateAdd();
@@ -803,6 +830,7 @@ $("setForm").addEventListener("submit", async (event) => {
 $("partForm").addEventListener("submit",async(event)=>{
   event.preventDefault();
   const id=$("manualPartNo").value.trim().replace(/^#\s*/,"");
+  const wallMode=$("wallMode").checked;
   const token=startActivity("Checking exact BrickLink part…");
   if(!validId(id)){setStatus("Enter an exact BrickLink part number.",true);return;}
   try{
@@ -812,7 +840,7 @@ $("partForm").addEventListener("submit",async(event)=>{
     const options=[...palette].map(id=>({id:normalizeColor(id),name:colors[id]?.name||"Color "+id}))
       .filter(c=>c.id).sort((a,b)=>a.name.localeCompare(b.name));
     if(!options.length){setStatus("Couldn’t verify the colors for this exact part.",true);return;}
-    const item={id,type:"P",name:"",reference:"",color:"",colorName:"",palette:options,
+    const item={id,type:"P",name:"",reference:"",color:"",colorName:"",palette:options,wallMode,
       note:"Confirm the reference image, then choose the exact color."};
     showItem(item,true);
     setStatus("");
@@ -861,6 +889,7 @@ function detectType(top){
 async function scanPhoto(file){
   const kind = $("scanKind").value==="minifig" ? "minifig" : "part";
   const type = kind==="minifig" ? "M" : "P";
+  const wallMode=type==="P" && $("wallMode").checked;
   const token = startActivity("Identifying your "+typeLabel[type].toLowerCase()+"…");
   let photo;
   try{ photo=await preparePhoto(file); }
@@ -885,22 +914,22 @@ async function scanPhoto(file){
     }
     const name = typeof top.name==="string" ? top.name.slice(0,180) : "";
     const item = {id:String(top.id),type,name,reference:providerPhoto(top.img_url),
-      color:"",colorName:"",palette:[],
+      color:"",colorName:"",palette:[],wallMode,
       note:Number(top.score) >= .80 ? "" : "Check the catalog image before saving this possible match."};
     if (type==="P"){
       const [colors,sample,palette] = await Promise.all([
         blColors().catch(()=>null),samplePhotoRgb(photo,response.bbox),singlePartPalette(item.id).catch(()=>null)
       ]);
       if (activity!==token) return;
-      const listed = palette?.size ? [...palette] : Object.keys(colors||{});
+      const listed = palette?.size ? [...palette] : wallMode ? [] : Object.keys(colors||{});
       item.palette=listed.map(id=>({id:normalizeColor(id),name:colors?.[id]?.name || "Color "+id}))
         .filter(c=>c.id).sort((a,b)=>a.name.localeCompare(b.name));
       const picked=pickSingleScanColor(sample,colors || {},Array.isArray(response.colors) ? response.colors : [],palette);
-      if (Number(top.score) >= .80 && picked && normalizeColor(picked.id)){
+      if (!wallMode && Number(top.score) >= .80 && picked && palette?.has(String(picked.id)) && normalizeColor(picked.id)){
         item.color=String(picked.id);
         item.colorName=picked.name || "Color "+picked.id;
       } else {
-        item.note += (item.note ? " " : "") + (item.palette.length ?
+        item.note += (item.note ? " " : "") + (wallMode && !item.palette.length ? "Exact catalog color list could not be verified. Try manual part lookup." : item.palette.length ?
           "Choose the piece’s color to see its prices." : "Couldn’t load the BrickLink colors. Try this scan again.");
       }
     }
