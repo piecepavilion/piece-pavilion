@@ -138,3 +138,12 @@ body[data-pp-nav-theme] .ppn-drawer li a[aria-current="page"]{background:var(--p
   #site-header.ppn-existing .pp-quick-nav,
   body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Keep the nine desktop destinations balanced; the three phone shortcuts stay unchanged. */
+@media(min-width:1161px){
+  .ppn-existing .header-nav,.ppn-standalone .ppn-main{justify-content:space-evenly;gap:clamp(6px,.6vw,12px)}
+  .ppn-existing .header-nav > a,.ppn-existing .nav-dropdown-toggle,.ppn-standalone .ppn-main > a,.ppn-shop > summary{font-size:clamp(.77rem,.96vw,.92rem)}
+  .ppn-existing .header-nav > a,.ppn-standalone .ppn-main > a{flex:0 0 auto}
+  .ppn-existing .header-inner,.ppn-standalone .ppn-inner{gap:clamp(8px,.85vw,14px)}
+}
+

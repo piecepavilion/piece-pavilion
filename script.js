@@ -1658,3 +1658,6 @@ if (navDropdown) {
   render(box, part, [], 'loading');
   load().then(rows => render(box, part, rows, 'loaded')).catch(() => render(box, part, [], 'error'));
 })();
+
+/* Keep older part and category pages on the shared public navigation. */
+(()=>{const boot=()=>{if(!document.querySelector('#site-header .header-inner')||document.documentElement.dataset.ppPublicNavigation||document.querySelector('script[src*="/public-navigation.js"]')||document.body.classList.contains('pp-embedded')||location.pathname.startsWith('/employees/'))return;const s=document.createElement('script');s.src='/public-navigation.js?v=20261229-lego101';s.dataset.ppPublicMenu='';document.head.append(s);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();})();
