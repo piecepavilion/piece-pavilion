@@ -278,9 +278,13 @@
     @media(max-width:590px){.pp-popular-grid{grid-template-columns:minmax(0,1fr);gap:10px}.pp-popular-card{grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px}.pp-popular-image{height:76px}.pp-popular-image img{width:62px;height:62px}}
   </style>
   <style id="pp-beginner-entry">
-    .hero-map .pp-map-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:8px 0 0}
-    .hero-map .pp-map-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;color:#9b0008;font-size:.88rem;font-weight:800;text-align:center;text-decoration:underline;text-underline-offset:3px}
+    .hero .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;width:100%;max-width:460px}
+    .hero .hero-actions>a{display:flex;align-items:center;justify-content:center;min-height:48px;min-width:0;width:100%;padding:10px 8px;text-align:center;line-height:1.2}
+    .hero-map .pp-map-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px auto 0;width:100%;max-width:460px}
+    .hero-map .pp-map-links a{display:flex;align-items:center;justify-content:center;min-height:46px;min-width:0;padding:9px 8px;border:2px solid rgba(20,22,29,.22);border-radius:50px;color:var(--ink,#1d2027);font-size:.9rem;font-weight:700;text-align:center;text-decoration:none;line-height:1.25;background:transparent;transition:border-color .2s,background .2s}
+    .hero-map .pp-map-links a:hover{border-color:var(--ink,#1d2027);background:rgba(20,22,29,.05)}
     .hero-map .pp-map-links a:focus-visible{outline:2px solid #0057a8;outline-offset:2px}
+    @media(max-width:380px){.hero .hero-actions,.hero-map .pp-map-links{gap:6px}.hero .hero-actions>a,.hero-map .pp-map-links a{font-size:.82rem;padding-inline:5px}}
   </style>
 </head>
 <body class="pp-even-public-menu">
@@ -553,7 +557,7 @@
         <p class="hero-map-caption">Shipped to <strong><!--STATECOUNT-->32<!--/STATECOUNT--> states</strong> and counting &mdash; tap a state</p>
         <nav class="pp-map-links" aria-label="Helpful guides">
           <a href="/links/">Piece Pavilion Directory</a>
-          <a href="/start-here/">New to LEGO? Start Here</a>
+          <a href="/start-here/">New to LEGO, Start Here</a>
         </nav>
         <script type="application/json" id="state-data">{"AL":4,"CA":6,"CO":1,"DE":1,"FL":3,"GA":1,"IA":3,"IL":3,"IN":3,"MA":13,"MD":1,"MI":5,"MN":8,"MO":4,"NC":3,"NE":1,"NH":1,"NJ":2,"NV":1,"NY":4,"OH":3,"OK":1,"OR":3,"PA":7,"RI":1,"SC":2,"TX":5,"UT":2,"VA":5,"WA":4,"WI":3,"WV":2}</script>
       </div>
