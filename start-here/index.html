@@ -25,10 +25,23 @@ footer{text-align:center;padding:24px 0 0;margin-top:27px;border-top:1px solid v
 .faq-blog{display:block;border-radius:9px;background:#edf5fb;color:#214f72;font-size:.82rem;padding:9px 11px;text-decoration:none;line-height:1.35;overflow-wrap:anywhere;min-height:44px}
 .faq-blog strong{display:block;margin-top:3px;font-weight:750}.faq-blog strong span{white-space:nowrap}
 @media(max-width:650px){.faq-row{grid-template-columns:1fr;gap:4px;padding:10px 0}.faq-row details summary{padding:5px 0 8px}.faq-blog{margin-bottom:3px}.guide-reading a{font-size:.8rem}}
+
+/* Walkthrough-specific next steps. Visible even when a video cannot load. */
+#walkthrough-next{margin:16px auto 0;padding:12px 14px;max-width:420px;text-align:left;background:#f5f8fa;border:1px solid #d6e3eb;border-radius:12px}
+#walkthrough-next .next-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#walkthrough-next h4{margin:0;font-size:1rem;color:#173e61;line-height:1.3}
+#walkthrough-next p{margin:5px 0 9px;font-size:.83rem;line-height:1.35;color:var(--muted)}
+#walkthrough-next .next-links{display:grid;grid-template-columns:1fr;gap:7px}
+#walkthrough-next .next-links a{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #c8dbe8;border-radius:9px;min-height:44px;padding:8px 11px;color:#214f72;background:#fff;text-decoration:none;font-size:.85rem;line-height:1.3;font-weight:750;overflow-wrap:anywhere}
+#walkthrough-next .next-links a:hover{background:#e8f2fa;text-decoration:underline}
+#walkthrough-next .next-links .next-primary{background:#1f5379;color:white;border-color:#1f5379}
+#walkthrough-next .next-links .next-primary:hover{background:#173e61}
+#walkthrough-next[data-complete="true"]{background:#fff7df;border-color:#e0be46}
+#walkthrough-next .next-complete{font-size:.68rem;color:#755218;font-weight:800;border-radius:99px;padding:4px 8px;background:#fae7a2}
 </style><meta name="theme-color" content="#e3000b"><script>if(!new URLSearchParams(location.search).has('pp_qa')){window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};try{var _tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');var _eu=/^(Europe\/|Atlantic\/Reykjavik|Atlantic\/Canary|Atlantic\/Faroe)/.test(_tz);var _st=localStorage.getItem('pp_consent');var _s=(!_eu||_st==='granted')?'granted':'denied';gtag('consent','default',{analytics_storage:_s,ad_storage:_s,ad_user_data:_s,ad_personalization:_s,wait_for_update:500});}catch(e){gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}window.gtag('js',new Date());window.gtag('config','G-X3DK777DPM');var ppGtag=document.createElement('script');ppGtag.async=true;ppGtag.src='https://www.googletagmanager.com/gtag/js?id=G-X3DK777DPM';document.head.appendChild(ppGtag);var ppConsent=document.createElement('script');ppConsent.src='/consent.js?v=20261029a';ppConsent.defer=true;document.head.appendChild(ppConsent);document.addEventListener('click',function(e){var a=e.target.closest('a');if(!a||typeof window.gtag!=='function')return;var href=a.getAttribute('href')||'';var label=(a.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);gtag('event','link_in_bio_click',{link_url:href,link_text:label});if(href.indexOf('store.bricklink.com')>-1)gtag('event','bricklink_click',{link_url:href,click_location:'link_in_bio'});},{capture:true});}</script><script defer src="/public-navigation.js?v=20261229-lego101" data-pp-public-menu></script></head><body><div data-pp-nav-mount></div><main class="wrap">
 <header class="hero"><img src="/logo-white.png" alt="Piece Pavilion"><div><p class="eyebrow">Piece Pavilion • Beginner guide</p><h1>New to LEGO, Start Here</h1><p class="intro">Whether you’re looking for your first set, a missing piece or a favorite minifigure, Bart can guide you through our store.</p></div></header>
 <section class="section" id="walkthroughs"><div class="section-head"><div><span class="kicker">01 · Watch & explore</span><h2>Take a tour of Piece Pavilion</h2><p>Start with the complete tour, or choose the page you want to learn about.</p></div><span class="pill">9 videos · HD</span></div>
-<div class="watch-grid"><article class="card video-card"><h3 class="video-title" id="title">Complete tour</h3><p class="caption" id="caption">Get to know our eight main sections.</p><p class="status" id="status" role="status">Loading the video…</p><div id="stage" class="stage" hidden><video id="video" playsinline webkit-playsinline preload="metadata" controlslist="nodownload noremoteplayback nofullscreen" disablepictureinpicture disableremoteplayback aria-label="Piece Pavilion walkthrough"></video></div><div class="player-controls" id="tools"><div class="timeline"><label class="sr-only" for="seek">Video timeline</label><input id="seek" type="range" min="0" max="0" step="0.1" value="0" disabled><output id="time" for="seek">0:00 / 0:00</output></div><div class="toolrow"><button id="play" type="button">Play video</button><button id="back" type="button" aria-label="Go back 10 seconds" disabled>↶ 10s</button><button id="forward" type="button" aria-label="Go forward 10 seconds" disabled>10s ↷</button><label class="speed" for="speed">Speed <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div><span class="pill">1080p HD</span></div><p class="hint" id="hint">Play, pause, rewind, seek or change the speed right here on the page.</p></article>
+<div class="watch-grid"><article class="card video-card"><h3 class="video-title" id="title">Complete tour</h3><p class="caption" id="caption">Get to know our eight main sections.</p><p class="status" id="status" role="status">Loading the video…</p><div id="stage" class="stage" hidden><video id="video" playsinline webkit-playsinline preload="metadata" controlslist="nodownload noremoteplayback nofullscreen" disablepictureinpicture disableremoteplayback aria-label="Piece Pavilion walkthrough"></video></div><div class="player-controls" id="tools"><div class="timeline"><label class="sr-only" for="seek">Video timeline</label><input id="seek" type="range" min="0" max="0" step="0.1" value="0" disabled><output id="time" for="seek">0:00 / 0:00</output></div><div class="toolrow"><button id="play" type="button">Play video</button><button id="back" type="button" aria-label="Go back 10 seconds" disabled>↶ 10s</button><button id="forward" type="button" aria-label="Go forward 10 seconds" disabled>10s ↷</button><label class="speed" for="speed">Speed <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div><span class="pill">1080p HD</span></div><p class="hint" id="hint">Play, pause, rewind, seek or change the speed right here on the page.</p><section id="walkthrough-next" aria-labelledby="walkthrough-next-title"><div class="next-top"><h4 id="walkthrough-next-title">What to do next</h4><span id="walkthrough-next-complete" class="next-complete" hidden>✓ Video complete</span></div><p id="walkthrough-next-copy">Ready to explore? Choose the page that interests you most, or read our quick guide to the website.</p><div class="next-links"><a class="next-primary" id="walkthrough-next-primary" href="/links/"><span>Explore the Piece Pavilion Directory</span><span aria-hidden="true">→</span></a><a id="walkthrough-next-blog" href="/blog/four-ways-to-use-piece-pavilion-8752efe0/"><span>Read: Four Ways to Use Piece Pavilion</span><span aria-hidden="true">→</span></a></div><span class="sr-only" id="walkthrough-next-announcement" role="status" aria-live="polite"></span></section></article>
 <aside class="card chapters"><h3>Choose a walkthrough</h3><div class="list" id="chapterList">
 <button class="chapter tour" type="button" data-video="complete" aria-pressed="true"><span class="number">▶</span><span><span class="name">Complete tour</span><span class="desc">A quick overview of the whole site</span></span><span class="chip">44 sec</span></button>
 <button class="chapter" type="button" data-video="home" aria-pressed="false"><span class="number">01</span><span><span class="name">Homepage</span><span class="desc">Start here and discover our featured sections</span></span><span class="chip">57 sec</span></button>
@@ -70,4 +83,52 @@ $('back').addEventListener('click',()=>skip(-10));$('forward').addEventListener(
 speed.addEventListener('change',()=>{video.playbackRate=Number(speed.value)});
 function load(id,user=false){if(!episodes[id])return;selected=id;video.pause();video.removeAttribute('src');video.load();ready(false);updateTime();$('play').textContent='Play video';$('title').textContent=episodes[id][0];$('caption').textContent=episodes[id][1];video.setAttribute('aria-label',episodes[id][0]+' walkthrough');buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.video===id)));status.hidden=false;status.textContent='Loading '+episodes[id][0]+' in HD…';stage.hidden=false;video.poster='/start-here/media/'+id+'.jpg';video.onloadedmetadata=()=>{if(selected!==id)return;video.playbackRate=Number(speed.value);ready(true);updateTime();status.hidden=true;};video.src='/start-here/media/'+id+'.mp4';video.load();if(user&&matchMedia('(max-width:650px)').matches)stage.closest('article').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
 buttons.forEach(b=>b.addEventListener('click',()=>load(b.dataset.video,true)));load('complete');})();
+</script>
+<script id="walkthrough-next-script">
+(() => {
+  const $=id=>document.getElementById(id);
+  const panel=$('walkthrough-next'),video=$('video'),complete=$('walkthrough-next-complete'),
+    copy=$('walkthrough-next-copy'),primary=$('walkthrough-next-primary'),blog=$('walkthrough-next-blog'),
+    announcement=$('walkthrough-next-announcement');
+  if(!panel||!video||!complete||!copy||!primary||!blog||!announcement)return;
+  const nextSteps={
+    'complete':['Ready to explore? Choose the page that interests you most, or read our quick guide to the website.','/links/','Explore the Piece Pavilion Directory','/blog/four-ways-to-use-piece-pavilion-8752efe0/','Read: Four Ways to Use Piece Pavilion'],
+    'home':['Now that you know your way around, try searching the shop or read how our BrickLink store works.','/','Explore the homepage','/blog/how-to-shop-piece-pavilion/','Read: How to shop Piece Pavilion'],
+    'inventory':['Put the walkthrough into practice by searching for a LEGO part, set, or figure.','/parts/','Search Our Inventory','/blog/how-to-use-product-finder/','Read: How to use Product Finder'],
+    'blog':['Browse the latest articles or challenge yourself with our LEGO part quiz.','/blog/','Visit the blog','/blog/guess-that-part-16880c24/','Play: Guess the Part'],
+    'sell':['Find out how to tell us about your collection and what affects its value.','/sell/','Visit the Sell page','/blog/how-much-is-your-lego-worth/','Read: How much is your LEGO worth?'],
+    'releases':['Check dates for upcoming LEGO sets, or take a closer look at an announced minifigure lineup.','/blog/coming-soon/','Explore New Releases','/blog/lego-minifigures-series-30-full-lineup/','Read: LEGO Minifigures Series 30'],
+    'clearance':['See current deals and their end dates, or learn the basics of shopping on BrickLink.','/clearance/','Browse Clearance','/blog/how-to-buy-lego-on-bricklink/','Read: Buying LEGO on BrickLink'],
+    'scan':['Try supported square-code scanning, or learn what to look for on a minifigure box.','/minifigure-scan/','Open Minifigure Scan','/blog/how-to-scan-a-lego-minifigure-box/','Read: How to scan a LEGO minifigure box'],
+    'new-items':['See the latest stock additions and discover other helpful ways to explore Piece Pavilion.','/new-items/','Browse New Items','/blog/four-ways-to-use-piece-pavilion-8752efe0/','Read: Four Ways to Use Piece Pavilion']
+  };
+  const buttons=[...document.querySelectorAll('#chapterList [data-video]')];
+  let active='';
+  function resetComplete(){
+    panel.removeAttribute('data-complete');
+    complete.hidden=true;
+    announcement.textContent='';
+  }
+  function render(id){
+    const next=nextSteps[id];
+    if(!next)return;
+    active=id;
+    resetComplete();
+    copy.textContent=next[0];
+    primary.setAttribute('href',next[1]);primary.querySelector('span').textContent=next[2];
+    blog.setAttribute('href',next[3]);blog.querySelector('span').textContent=next[4];
+  }
+  // The established chapter player owns selection. This observes it only.
+  buttons.forEach(button=>button.addEventListener('click',()=>{
+    if(button.getAttribute('aria-pressed')==='true')render(button.dataset.video);
+  }));
+  render(buttons.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.video||'complete');
+  video.addEventListener('ended',()=>{
+    if(!active||!video.ended)return;
+    panel.setAttribute('data-complete','true');complete.hidden=false;
+    announcement.textContent='Video complete. Your suggested next steps are below.';
+  });
+  video.addEventListener('play',resetComplete);
+  video.addEventListener('seeking',()=>{if(!video.ended)resetComplete();});
+})();
 </script></body></html>
