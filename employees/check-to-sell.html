@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="pp-build" content="v2026-11-29-check-to-sell-partout-only">
+<meta name="pp-build" content="v2026-12-29-check-to-sell-wall-fallback">
 <meta name="theme-color" content="#201619">
 <title>Check to Sell · Piece Pavilion Staff</title>
 <link rel="icon" href="/favicon.svg">
@@ -86,7 +86,12 @@
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileInput" accept="image/*" hidden>
 </div>
-<p class="helper" id="photoNotice">Use one item on a plain background. Photos are sent to Brickognize for identification.</p>
+<p class="helper" id="photoNotice">At a Pick a Brick wall, take one piece out of the bin and photograph it against a neutral background. Confirm the shape and exact color before comparing prices. Photos are sent to Brickognize for identification.</p>
+<form id="partForm" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+<label for="manualPartNo">Know the exact BrickLink part number?</label>
+<div class="row setRow"><input id="manualPartNo" type="text" maxlength="75" placeholder="e.g. 3004 or 15533" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Check piece</button></div>
+<p class="helper">Manual lookup skips photo recognition. Select the exact catalog color before checking six-month sold prices.</p>
+</form>
 </section>
 </div>
 <p id="status" role="status"></p>
@@ -795,6 +800,25 @@ $("setForm").addEventListener("submit", async (event) => {
     }
   }catch(_){}
 });
+$("partForm").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const id=$("manualPartNo").value.trim().replace(/^#\s*/,"");
+  const token=startActivity("Checking exact BrickLink part…");
+  if(!validId(id)){setStatus("Enter an exact BrickLink part number.",true);return;}
+  try{
+    const [colors,palette]=await Promise.all([blColors().catch(()=>null),singlePartPalette(id).catch(()=>null)]);
+    if(activity!==token)return;
+    if(!palette?.size || !colors){setStatus("Couldn’t verify the colors for this exact part. Check its number on BrickLink and try again.",true);return;}
+    const options=[...palette].map(id=>({id:normalizeColor(id),name:colors[id]?.name||"Color "+id}))
+      .filter(c=>c.id).sort((a,b)=>a.name.localeCompare(b.name));
+    if(!options.length){setStatus("Couldn’t verify the colors for this exact part.",true);return;}
+    const item={id,type:"P",name:"",reference:"",color:"",colorName:"",palette:options,
+      note:"Confirm the reference image, then choose the exact color."};
+    showItem(item,true);
+    setStatus("");
+    await getPrices(item);
+  }catch(e){if(activity===token)setStatus("Couldn’t look up this part. Try again.",true);}
+});
 $("cameraBtn").addEventListener("click", ()=>$("cameraInput").click());
 $("uploadBtn").addEventListener("click", ()=>$("fileInput").click());
 
@@ -872,7 +896,7 @@ async function scanPhoto(file){
       item.palette=listed.map(id=>({id:normalizeColor(id),name:colors?.[id]?.name || "Color "+id}))
         .filter(c=>c.id).sort((a,b)=>a.name.localeCompare(b.name));
       const picked=pickSingleScanColor(sample,colors || {},Array.isArray(response.colors) ? response.colors : [],palette);
-      if (picked && normalizeColor(picked.id)){
+      if (Number(top.score) >= .80 && picked && normalizeColor(picked.id)){
         item.color=String(picked.id);
         item.colorName=picked.name || "Color "+picked.id;
       } else {
