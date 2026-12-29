@@ -7,13 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://img.bricklink.com/ItemImage/ https://img.bricklink.com/S/ https://img.bricklink.com/SL/ https://img.bricklink.com/M/ https://img.bricklink.com/ML/ https://img.bricklink.com/P/ https://img.bricklink.com/PL/ https://img.bricklink.com/I/ https://img.bricklink.com/IL/ https://img.bricklink.com/G/ https://img.bricklink.com/GL/ https://img.bricklink.com/B/ https://img.bricklink.com/BL/ https://img.bricklink.com/C/ https://img.bricklink.com/CL/ https://img.bricklink.com/O/ https://img.bricklink.com/OL/ https://img.bricklink.com/U/ https://img.bricklink.com/UL/; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
-<link rel="stylesheet" href="./scanner.css?v=20261217-compact-footer">
-<link rel="stylesheet" href="./series-checklists.css?v=20261229-collection-stars">
+<link rel="stylesheet" href="./scanner.css?v=20261229-series-size">
+<link rel="stylesheet" href="./series-checklists.css?v=20261229-center-checklist">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
 <script type="module" src="./scanner.mjs?v=20261229-direct-collection"></script>
-<script type="module" src="./figures-hub.mjs?v=20261229-collection-stars"></script>
+<script type="module" src="./figures-hub.mjs?v=20261229-center-checklist"></script>
 <script type="module" src="./scanner-note.mjs?v=20261216-18"></script>
 <script type="module" src="./feedback-local.mjs"></script>
 <script type="module" src="./item-of-day.mjs?v=1"></script>
@@ -104,6 +104,13 @@
 <ol id="recent-items"></ol>
 <button id="recent-clear" class="secondary" type="button" hidden>Clear recent scans</button>
 </details>
+</section>
+<section id="active-series-panel" class="active-series-panel" aria-labelledby="active-series-title" hidden>
+  <div class="active-series-header">
+    <div><h2 id="active-series-title"></h2><p id="active-series-count" class="hint"></p></div>
+    <button type="button" id="active-series-close" class="secondary">Close series</button>
+  </div>
+  <div id="active-series-body"></div>
 </section>
 </div>
 <aside class="hub-left" aria-label="Featured items and current series">

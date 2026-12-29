@@ -68,6 +68,62 @@ const fantasyGroups=[
   ['Harry Potter and D&D',['71022','71028','71047']],
 ];
 const halloweenId='71010';
+const wideLayout=window.matchMedia('(min-width:1040px)');
+const activePanel=by('active-series-panel'), activeBody=by('active-series-body');
+const activeClose=by('active-series-close');
+let activeSeries=null, activeList=null;
+function updateActiveSeriesHeading(){
+  if(!activeSeries)return;
+  const title=activeSeries.querySelector('.series-checklist-title');
+  by('active-series-title').textContent=title?.firstChild?.textContent?.trim()||'Collection checklist';
+  by('active-series-count').textContent=activeSeries.querySelector('.series-checklist-count')?.textContent||'';
+}
+function returnSeriesPanel(){
+  if(activeSeries&&activeList)activeSeries.append(activeList);
+  activeSeries=null;activeList=null;
+  activePanel.hidden=true;
+}
+function visibleSeries(series){
+  if(!series?.open)return false;
+  for(let parent=series.parentElement;parent&&parent.id!=='figure-groups';parent=parent.parentElement){
+    if(parent.tagName==='DETAILS'&&!parent.open)return false;
+  }
+  return true;
+}
+function showSeriesInMiddle(series,scroll=false){
+  if(!wideLayout.matches||!visibleSeries(series))return;
+  if(activeSeries===series){updateActiveSeriesHeading();return;}
+  const list=series.querySelector('.series-checklist-body');
+  if(!list)return;
+  if(activeSeries){
+    const previous=activeSeries;
+    returnSeriesPanel();
+    previous.open=false;
+  }
+  activeSeries=series;activeList=list;
+  activeBody.append(list);
+  updateActiveSeriesHeading();
+  activePanel.hidden=false;
+  if(scroll)requestAnimationFrame(()=>{if(activeSeries===series&&!activePanel.hidden)activePanel.scrollIntoView({block:'nearest',behavior:'instant'});});
+}
+function seriesDisclosureChanged(series){
+  if(series.open)showSeriesInMiddle(series,true);
+  else if(activeSeries===series)returnSeriesPanel();
+}
+activeClose.addEventListener('click',()=>{
+  if(!activeSeries)return;
+  const series=activeSeries, summary=series.firstElementChild;
+  series.open=false;returnSeriesPanel();
+  requestAnimationFrame(()=>summary?.focus({preventScroll:true}));
+});
+wideLayout.addEventListener('change',()=>{
+  if(!wideLayout.matches){returnSeriesPanel();return;}
+  const series=[...by('figure-groups').querySelectorAll('.series-checklist[open]')].find(visibleSeries);
+  if(series)showSeriesInMiddle(series);
+});
+window.addEventListener(checklistChanged,updateActiveSeriesHeading);
+window.addEventListener('storage',updateActiveSeriesHeading);
+
 function archiveGroup(label,expanded,key=label){
   const group=el('details');
   group.dataset.key=key;
@@ -76,6 +132,9 @@ function archiveGroup(label,expanded,key=label){
   const summary=el('summary',label);
   const star=el('span',' ★');star.className='collection-star group-collection-star';star.hidden=true;star.setAttribute('role','img');star.setAttribute('aria-label','Contains collected figures');
   summary.append(star);group.append(summary);
+  group.addEventListener('toggle',()=>{
+    if(!group.open&&activeSeries&&group.contains(activeSeries)){activeSeries.open=false;returnSeriesPanel();}
+  });
   return group;
 }
 function waveList(waves,expanded,category){
@@ -86,7 +145,7 @@ function waveList(waves,expanded,category){
     // Keep two disclosure states for Series 14, but one collection keyed by its wave ID.
     const viewKey='checklist:'+w.id+(w.id===halloweenId&&category==='Series 11–20'?':numbered':'');
     const checklist=attachChecklist(w,expanded.has(viewKey));
-    if(checklist){checklist.dataset.key=viewKey;checklist.dataset.waveId=w.id;}
+    if(checklist){checklist.dataset.key=viewKey;checklist.dataset.waveId=w.id;checklist.addEventListener('toggle',()=>seriesDisclosureChanged(checklist));}
     const link=el('a',checklist?'View on BrickLink ↗':w.name);
     link.href=catalogURL(w.id);
     link.target='_blank';
@@ -136,10 +195,16 @@ picker?.addEventListener('change',()=>{
     if(parent.tagName==='DETAILS')parent.open=true;
   }
   target.open=true;
+  if(wideLayout.matches)showSeriesInMiddle(target);
   const summary=target.firstElementChild;
   requestAnimationFrame(()=>{
-    summary.focus({preventScroll:true});
-    summary.scrollIntoView({block:'start',behavior:'instant'});
+    if(activeSeries===target&&!activePanel.hidden){
+      activeClose.focus({preventScroll:true});
+      activePanel.scrollIntoView({block:'start',behavior:'instant'});
+    }else{
+      summary.focus({preventScroll:true});
+      summary.scrollIntoView({block:'start',behavior:'instant'});
+    }
   });
 });
 let last;
@@ -173,6 +238,7 @@ function render(now=new Date()){
   if(!last||rollover){
     const root=by('figure-groups');
     const expanded=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.key));
+    returnSeriesPanel();
     resetChecklistViews();
     const byId=new Map(today.available.map(w=>[w.id,w]));
     const pick=ids=>ids.map(id=>byId.get(id)).filter(Boolean);
@@ -201,6 +267,7 @@ function render(now=new Date()){
     root.replaceChildren(...groups);
     refreshGroupCollectionStars();
     refreshPicker(root,today.available);
+    if(wideLayout.matches){const open=[...root.querySelectorAll('.series-checklist[open]')].find(visibleSeries);if(open)showSeriesInMiddle(open);}
   }
   last=today.day;
 }

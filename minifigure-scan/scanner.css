@@ -124,7 +124,7 @@ main{overflow-wrap:anywhere}
 
 
 .hub-grid .current-series-shop{display:block}
-.current-series-photo{display:block;width:min(100%,19rem);height:auto;margin:.65rem auto 0;border:1px solid var(--line);border-radius:.6rem}
+.current-series-photo{display:block;width:min(100%,22rem);height:auto;margin:.65rem auto 0;border:1px solid var(--line);border-radius:.6rem}
 
 .scanner-hub{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
 .scanner-hub .scanner-fine-print{margin:.75rem 0 .35rem;padding:0 .25rem;background:transparent;font-size:.75rem;line-height:1.45}

@@ -35,10 +35,15 @@
     align-items:start;
   }
 }
-@media (min-width:1040px){
-  .hub-grid:has(.series-checklist[open]){
-    grid-template-columns:minmax(0,.82fr) minmax(0,1.58fr) minmax(0,1.75fr);
-  }
+/* Keep the normal left and right columns. The open list uses the middle card. */
+#active-series-panel[hidden]{display:none!important}
+.active-series-header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.active-series-header h2{margin:0;font-size:1.25rem}
+#active-series-count{font-size:.82rem;margin:.2rem 0}
+#active-series-close{min-height:44px;white-space:nowrap}
+#active-series-panel .series-checklist-body{margin-top:.6rem}
+@media(min-width:1040px){
+  #active-series-panel .series-checklist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* Subtle indicator for groups and individual series with owned figures. */
