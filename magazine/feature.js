@@ -1,7 +1,8 @@
 (function (global) {
   'use strict';
   const postPath = /^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/$/;
-  const thumbPath = /^\/(?:thumb|images|img|assets)\/[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp|gif|avif)$/i;
+  // The published index may append a version query after a cover is updated.
+  const thumbPath = /^\/(?:thumb|images|img|assets)\/[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp|gif|avif)(?:\?v=[A-Za-z0-9_-]+)?$/i;
   const make=(tag,cls,value)=>{
     const el=document.createElement(tag);
     if(cls) el.className=cls;
@@ -18,11 +19,50 @@
       const match=href.match(postPath), title=card.querySelector('h2')?.textContent.trim();
       if(!match || !title || items.has(match[1])) continue;
       const rawImage=card.querySelector('img')?.getAttribute('src')||'';
-      const image=thumbPath.test(rawImage) && !rawImage.split('/').includes('..') ? rawImage : '';
-      items.set(match[1],{id:match[1],href,title,image,summary:card.querySelector('.blog-card-body p')?.textContent.trim()||''});
+      const image=thumbPath.test(rawImage) && !rawImage.split('?')[0].split('/').includes('..') ? rawImage : '';
+      const publishedDate=card.getAttribute('data-published-date')||'';
+      items.set(match[1],{id:match[1],href,title,image,publishedDate,summary:card.querySelector('.blog-card-body p')?.textContent.trim()||''});
     }
     if(!items.size) throw new Error('No published blog posts are available.');
     return [...items.values()];
+  }
+  const easternDay=value=>new Date(value).toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
+  function validDay(day){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day||''))return false;
+    const d=new Date(day+'T12:00:00Z');
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===day;
+  }
+  // Staff's selected blog stays in place until a newer, publicly listed
+  // article is published. Custom text/covers belong only to the saved story.
+  // Hidden and release selections are handled separately and never overridden.
+  function chooseFeaturedBlog(feature,posts,latest,now=new Date()){
+    const selected=posts.find(post=>post.id===feature?.id)||null;
+    const manual={post:selected,automatic:false};
+    const savedAt=Date.parse(feature?.updatedAt||'');
+    if(feature?.kind!=='blog'||!Number.isFinite(savedAt))return manual;
+    const today=easternDay(now);
+    const published=posts.filter(post=>validDay(post.publishedDate)&&post.publishedDate<=today)
+      .sort((a,b)=>b.publishedDate.localeCompare(a.publishedDate));
+    const first=published[0];
+    if(!first)return manual;
+    const marked=published.find(post=>post.id===latest?.slug);
+    const markedAt=Date.parse(latest?.published||'');
+    // The exact timestamp in latest.json resolves multiple publishes on the
+    // same day. The index is still authoritative: an unlisted slug is ignored.
+    const useMarker=marked&&marked.publishedDate===first.publishedDate&&
+      Number.isFinite(markedAt)&&markedAt<=now.getTime()&&easternDay(markedAt)===marked.publishedDate;
+    const newest=useMarker?marked:first;
+    if(newest.id===feature.id)return manual;
+    const newer=useMarker?markedAt>savedAt:newest.publishedDate>easternDay(savedAt);
+    return newer?{post:newest,automatic:true}:manual;
+  }
+  async function featuredBlog(feature,posts){
+    let latest=null;
+    try{
+      const res=await fetch('/blog/latest.json',{cache:'no-store',credentials:'omit'});
+      if(res.ok)latest=await res.json();
+    }catch{}
+    return chooseFeaturedBlog(feature,posts,latest);
   }
   // Wire format keeps the existing feature API and its revision checks unchanged.
   const releaseSetId=/^pp-release-set-([0-9]{3,8})$/;
@@ -181,5 +221,5 @@
     if(!Object.hasOwn(card,'linkText') && kind==='newsroom' && slots.linkText)slots.linkText.remove();
     applyCover(root,card);
   }
-  global.PPFeatured={blogs,renderBlog,caption,cardFields,cardElements,applyCard,applyCover,releaseNumber,releaseSets,renderRelease,roundupNumbers,roundupKey,renderReleaseRoundup};
+  global.PPFeatured={blogs,chooseFeaturedBlog,featuredBlog,renderBlog,caption,cardFields,cardElements,applyCard,applyCover,releaseNumber,releaseSets,renderRelease,roundupNumbers,roundupKey,renderReleaseRoundup};
 })(window);
