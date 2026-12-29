@@ -6,6 +6,7 @@
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),status=$('status'),stage=$('stage'),video=$('video'),api='/employees/api/featured/staff-updates';
+let step='Staff access';
 async function get(view){const r=await fetch(api+'?'+new URLSearchParams({view}),{credentials:'same-origin',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('access');const data=await r.json();if(!Array.isArray(data.folders)||!Array.isArray(data.items))throw Error('access');return data;}
 async function asset(name){const r=await fetch('./media/'+name,{credentials:'same-origin',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('media');return r;}
 function expanded(on){stage.classList.toggle('is-expanded',on);document.body.style.overflow=on?'hidden':'';}
@@ -18,19 +19,19 @@ video.addEventListener('play',()=>{$('play').textContent='Pause video';status.hi
 for(const name of ['pause','ended'])video.addEventListener(name,()=>{$('play').textContent='Play video';});
 video.addEventListener('error',()=>{status.hidden=false;status.textContent='The video could not play in this browser. Refresh to retry.';});
 try{
-const data=await get('all');const folder=data.folders.find(f=>f.name==='Walkthrough playback settings');if(!folder)throw Error('config');
-const drafts=await get(folder.id);const item=drafts.items.find(x=>x.title==='Home HD playback configuration');if(!item)throw Error('config');
+const data=await get('all');step='playback folder';const folder=data.folders.find(f=>f.name==='Walkthrough playback settings');if(!folder)throw Error('config');
+const drafts=await get(folder.id);step='playback configuration';const item=drafts.items.find(x=>x.title==='Home HD playback configuration');if(!item)throw Error('config');
 const u=new URL(item.link);const match=u.hash.match(/^#key=([A-Za-z0-9_-]{43})$/);if(u.origin!==location.origin||u.pathname!=='/employees/walkthrough-preview/'||!match||u.username||u.password)throw Error('config');
-const raw=Uint8Array.from(atob(match[1].replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0));
+step='secure playback';const raw=Uint8Array.from(atob(match[1].replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0));
 const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);raw.fill(0);
-status.textContent='Loading the full-quality video…';
+step='media manifest';status.textContent='Loading the full-quality video…';
 const manifest=await (await asset('manifest.json')).json();
 if(manifest.version!==1||manifest.bytes>16000000||manifest.bytes<29||!Array.isArray(manifest.chunks)||manifest.chunks.length<1||manifest.chunks.length>24||!manifest.chunks.every((s,i)=>s==='home-'+String(i).padStart(2,'0')+'.bin'))throw Error('media');
-const chunks=[];for(let i=0;i<manifest.chunks.length;i+=4){chunks.push(...await Promise.all(manifest.chunks.slice(i,i+4).map(async n=>new Uint8Array(await (await asset(n)).arrayBuffer()))));status.textContent='Loading the full-quality video… '+Math.round(chunks.length/manifest.chunks.length*100)+'%';}
+step='media files';const chunks=[];for(let i=0;i<manifest.chunks.length;i+=4){chunks.push(...await Promise.all(manifest.chunks.slice(i,i+4).map(async n=>new Uint8Array(await (await asset(n)).arrayBuffer()))));status.textContent='Loading the full-quality video… '+Math.round(chunks.length/manifest.chunks.length*100)+'%';}
 const enc=new Uint8Array(manifest.bytes);let off=0;for(const part of chunks){if(off+part.length>enc.length)throw Error('media');enc.set(part,off);off+=part.length;}if(off!==enc.length)throw Error('media');
-const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:enc.subarray(0,12),additionalData:new TextEncoder().encode('pp-staff-walkthrough-home-hd-v1')},key,enc.subarray(12));
-const url=URL.createObjectURL(new Blob([decoded],{type:'video/mp4'}));video.src=url;video.addEventListener('loadedmetadata',()=>{status.hidden=true;stage.hidden=false;$('tools').hidden=false;$('hint').hidden=false;},{once:true});video.load();
+step='video verification';const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:enc.subarray(0,12),additionalData:new TextEncoder().encode('pp-staff-walkthrough-home-hd-v1')},key,enc.subarray(12));
+step='native video';const url=URL.createObjectURL(new Blob([decoded],{type:'video/mp4'}));video.src=url;video.addEventListener('loadedmetadata',()=>{status.hidden=true;stage.hidden=false;$('tools').hidden=false;$('hint').hidden=false;},{once:true});video.load();
 window.addEventListener('pagehide',()=>URL.revokeObjectURL(url),{once:true});
-}catch(e){status.hidden=false;status.textContent='The private HD preview could not load. Sign in through Staff Updates and refresh to try again.';}
+}catch(e){status.hidden=false;status.textContent='The private HD preview could not load ('+step+'). Refresh to try again.';console.warn('Private video load step:',step,e.name);}
 })();
 </script></body></html>
