@@ -277,6 +277,11 @@
     @media(max-width:900px){.pp-popular-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:590px){.pp-popular-grid{grid-template-columns:minmax(0,1fr);gap:10px}.pp-popular-card{grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px}.pp-popular-image{height:76px}.pp-popular-image img{width:62px;height:62px}}
   </style>
+  <style id="pp-beginner-entry">
+    .hero .pp-beginner-entry{margin:12px 0 0;color:#464b52;font-size:.9rem;line-height:1.45}
+    .hero .pp-beginner-entry a{color:#9b0008;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+    .hero .pp-beginner-entry a:focus-visible{outline:2px solid #0057a8;outline-offset:3px}
+  </style>
 </head>
 <body class="pp-even-public-menu">
 
@@ -460,10 +465,11 @@
       <div class="hero-actions">
         <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
            target="_blank" rel="noopener" class="btn-primary">
-          Shop Now
+          Shop on BrickLink
         </a>
         <a href="#shop" class="btn-ghost">See What We Carry</a>
       </div>
+      <p class="pp-beginner-entry"><a href="/links/#start-here">New to LEGO? Start here</a> &middot; Browse here, check out on BrickLink.</p>
       <div class="hero-trust">
         <span><span class="star">&#9733;</span> <!--FEEDBACK-->100%<!--/FEEDBACK--> positive feedback</span>
         <span class="dot">&bull;</span>
@@ -764,8 +770,7 @@
           </div>
           <h3>Individual Pieces</h3>
           <p>Find the exact brick, plate, tile, or specialty element you need — sorted by type, color, and condition.</p>
-          <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop"
-             target="_blank" rel="noopener" class="btn-card">Browse Parts &rarr;</a>
+          <a href="/parts/?type=PART" class="btn-card">Browse Parts &rarr;</a>
         </div>
 
         <div class="card featured-card">
@@ -792,7 +797,7 @@
           </div>
           <h3>Sets &amp; Builds</h3>
           <p>New and used sets — complete, partial, and in-between. Great for collectors, builders, and gifters.</p>
-          <a href="/retired-lego-sets/" class="btn-card">Browse Sets &rarr;</a>
+          <a href="/parts/?type=SET" class="btn-card">Browse Sets &rarr;</a>
         </div>
 
         <!-- Bulk Lots tile hidden until bulk inventory is live. The dead-end
