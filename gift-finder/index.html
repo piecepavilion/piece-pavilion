@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gift Finder | Piece Pavilion</title>
+<meta name="description" content="Find a LEGO gift from Piece Pavilion's current BrickLink inventory by budget, interests and verified LEGO age guidance.">
+<link rel="canonical" href="https://piecepavilion.com/gift-finder/">
+<link rel="icon" href="/logo-white.png">
+<link rel="stylesheet" href="/public-navigation.css?v=20261220-new-items-3" data-pp-nav-css>
+<link rel="stylesheet" href="/public-menu-spacing.css?v=20261219a">
+<script defer src="/public-navigation.js?v=20261229-lego101" data-pp-public-menu></script>
+<script defer src="/cart-items.js?v=20261228-verified-sale"></script>
+<style>
+:root{--ink:#15223b;--muted:#566376;--accent:#d61621;--gold:#ffcd32;--bg:#f4f5f8;--border:#dce2ed;--white:#fff;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,a,select{touch-action:manipulation}a{color:var(--ink)}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #bb8600;outline-offset:2px}
+.gf-wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,38px)}.gf-hero{background:linear-gradient(125deg,#17263e,#254d74);border-radius:20px;color:#fff;padding:clamp(24px,4vw,48px);position:relative;overflow:hidden}.gf-hero::after{content:"";position:absolute;width:170px;height:100px;right:-55px;bottom:-28px;border:15px solid #ffffff20;border-radius:20px;transform:rotate(-18deg);pointer-events:none}.gf-eyebrow{font-size:.76rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffe17a;margin:0 0 7px}.gf-hero h1{font-size:clamp(2rem,5.2vw,3.15rem);line-height:1.05;margin:.3rem 0 .6rem}.gf-hero p{max-width:640px;margin:.5rem 0}.gf-intro{color:#e6eef9}.gf-links{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:18px}.gf-links a{padding:.6rem .9rem;background:#fff;color:var(--ink);font-weight:750;border-radius:9px;text-decoration:none}.gf-links a:first-child{background:var(--gold);color:#1c2430}
+.gf-panel{background:#fff;border:1px solid var(--border);border-radius:16px;padding:clamp(15px,2.8vw,24px);margin:20px 0}.gf-panel h2,.gf-results h2{margin:0 0 5px;font-size:1.35rem}.gf-sub{color:var(--muted);margin:.2rem 0 .75rem}.gf-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.gf-field{display:grid;gap:5px;font-size:.85rem;font-weight:750;min-width:0}.gf-field select,.gf-field input{width:100%;min-height:46px;border:1px solid #a6b4c8;border-radius:9px;background:#fff;color:var(--ink);padding:.45rem .55rem}.gf-span{grid-column:span 2}.gf-actions{display:flex;align-items:center;gap:.75rem;margin-top:15px;flex-wrap:wrap}.gf-reset,.gf-more{border:1px solid #a6b4c8;border-radius:9px;background:#fff;min-height:44px;padding:.5rem 1rem;font-weight:750;color:var(--ink);cursor:pointer}.gf-note{border-left:3px solid #e4b72e;background:#fff8df;padding:.8rem .9rem;border-radius:5px;color:#574600;font-size:.86rem;margin-top:16px}.gf-note strong{display:block}.gf-note p{margin:.3rem 0}
+.gf-results{margin:24px 0}.gf-heading{display:flex;align-items:end;gap:10px;justify-content:space-between;flex-wrap:wrap}.gf-heading p{margin:.2rem 0;color:var(--muted);font-size:.9rem}.gf-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}.gf-card{background:#fff;border:1px solid var(--border);border-radius:15px;overflow:hidden;display:flex;flex-direction:column;min-width:0;box-shadow:0 3px 10px #14243d09}.gf-image{aspect-ratio:1.2;display:grid;place-items:center;background:#fff;text-decoration:none;margin:0;border-bottom:1px solid var(--border);padding:14px;position:relative}.gf-image img{display:block;width:100%;height:100%;max-height:185px;object-fit:contain}.gf-photo-missing{color:var(--muted);font-size:.82rem;text-align:center}.gf-body{padding:13px;display:flex;flex-direction:column;flex:1;gap:5px}.gf-chip{font-weight:800;font-size:.72rem;color:#184365;text-transform:uppercase;letter-spacing:.055em}.gf-title{font-size:.99rem;line-height:1.3;margin:0;overflow-wrap:anywhere;flex:1}.gf-title a{text-decoration:none}.gf-meta,.gf-age,.gf-qty{font-size:.79rem;color:#5b6677;margin:0}.gf-age a{color:inherit;font-weight:650}.gf-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 0;font-size:1.18rem;font-weight:850}.gf-price del{font-size:.85rem;color:#6a7382;font-weight:500}.gf-card-actions{display:flex;gap:7px;padding:0 13px 13px}.gf-open,.gf-cart{display:grid;place-items:center;min-height:44px;padding:8px;border-radius:9px;font-weight:750;font-size:.83rem;line-height:1.2;text-decoration:none;text-align:center}.gf-open{flex:1;background:#162b47;color:#fff;border:1px solid #162b47}.gf-cart{flex:0 0 auto;background:#fff;border:1px solid #a6b4c8;color:#162b47;cursor:pointer}.gf-cart.added,.gf-cart[aria-pressed="true"]{background:#e4f4e7;border-color:#5f976d;color:#1c5731}.gf-cart:disabled{opacity:.5;cursor:not-allowed}.gf-caveat{font-size:.79rem;color:var(--muted);margin:10px 0}.gf-empty{grid-column:1/-1;background:#fff;border:1px dashed #a6b4c8;border-radius:12px;padding:22px;color:var(--muted)}.gf-bottom{text-align:center;margin-top:18px}.gf-feedback{position:fixed;z-index:20;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#17263e;color:#fff;padding:.7rem 1rem;box-shadow:0 5px 24px #0002;border-radius:9px;max-width:calc(100% - 24px);width:max-content;text-align:center;font-weight:650;pointer-events:none}.gf-feedback:empty,[hidden]{display:none!important}
+@media(max-width:900px){.gf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gf-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.gf-wrap{padding:14px}.gf-hero{border-radius:14px}.gf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.gf-card{border-radius:11px}.gf-body{padding:10px;gap:4px}.gf-card-actions{padding:0 10px 10px;flex-direction:column}.gf-image{aspect-ratio:1.1;padding:9px}.gf-title{font-size:.89rem}.gf-price{font-size:1rem}.gf-filters{gap:10px}.gf-field{font-size:.8rem}.gf-field select,.gf-field input{font-size:.88rem}.gf-hero p{font-size:.92rem}.gf-hero h1{font-size:2rem}}
+@media(max-width:350px){.gf-grid{grid-template-columns:minmax(0,1fr)}.gf-filters{grid-template-columns:minmax(0,1fr)}.gf-span{grid-column:auto}}
+</style></head>
+<body data-pp-nav-theme="clearance"><div data-pp-nav-mount data-pp-nav-new-items></div>
+<main class="gf-wrap"><section class="gf-hero">
+<p class="gf-eyebrow">Piece Pavilion · Shop guides</p><h1>Gift Finder</h1><p class="gf-intro">Find a gift they'll love, from our own LEGO sets, figures, keychains and building pieces. Choose a budget, an interest and, if helpful, a recipient age.</p>
+<div class="gf-links"><a href="#gift-filters">Find a gift ↓</a><a href="/parts/">Browse our inventory</a><a href="/cart/">View cart</a></div></section>
+<section class="gf-panel" id="gift-filters" aria-label="Gift filters"><h2>Let's find the right LEGO gift</h2><p class="gf-sub">Choose as many or as few filters as you like.</p>
+<form id="gf-form" class="gf-filters">
+<label class="gf-field">Maximum item budget<select id="gf-budget"><option value="">Any budget</option><option value="500">$5 or less</option><option value="1000">$10 or less</option><option value="2000">$20 or less</option><option value="3500">$35 or less</option><option value="5000">$50 or less</option><option value="10000">$100 or less</option></select></label>
+<label class="gf-field">Recipient's interest<select id="gf-interest"><option value="any">Any interest</option><option value="starwars">Star Wars & space</option><option value="disney">Disney & animation</option><option value="gaming">Gaming, magic & fantasy</option><option value="heroes">Superheroes</option><option value="vehicles">Cars & vehicles</option><option value="nature">Nature & display</option><option value="city">City & everyday life</option><option value="collectors">Collectibles & characters</option></select></label>
+<label class="gf-field">Verified age guidance<select id="gf-age"><option value="">Any / unknown age</option><option value="3">3 or younger</option><option value="4">4 years</option><option value="5">5 years</option><option value="6">6 years</option><option value="7">7 years</option><option value="8">8 years</option><option value="9">9 years</option><option value="10">10 years</option><option value="11">11–12 years</option><option value="13">13–17 years</option><option value="18">18+ years</option></select></label>
+<label class="gf-field">Gift type<select id="gf-type"><option value="gift">Sets, figures & keychains</option><option value="SET">Sets</option><option value="MINIFIG">Minifigures</option><option value="GEAR">Keychains & gear</option><option value="PART">Building pieces</option><option value="any">Any item type</option></select></label>
+<label class="gf-field gf-span">Search by name or LEGO number<input id="gf-search" type="search" placeholder="Try Harry Potter, car, 60482…" maxlength="100"></label>
+<label class="gf-field">Condition<select id="gf-condition"><option value="any">New or used</option><option value="New">New</option><option value="Used">Used</option></select></label>
+<label class="gf-field">Sort by<select id="gf-sort"><option value="best">Gift suggestions</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label>
+</form><div class="gf-actions"><button class="gf-reset" id="gf-reset" type="button">Reset filters</button><a href="/clearance/">Shop Clearance</a></div>
+<div class="gf-note"><strong>Age guidance, not a guess.</strong><p>Age filters use LEGO's verified minimum age for exact set numbers, based on the youngest age in each selected range. Unverified listings, including loose pieces and figures, are excluded when you select an age. No gifts are suggested for children under 4. Check the original packaging and small-parts warnings before giving a gift.</p></div></section>
+<section class="gf-results" aria-labelledby="gf-heading"><div class="gf-heading"><h2 id="gf-heading">Your gift matches</h2><p id="gf-status" role="status" aria-live="polite">Checking store inventory…</p></div><p class="gf-caveat">Prices are estimated item prices from our store snapshot, excluding shipping and tax. Verify price, quantity, condition and completeness on BrickLink at checkout.</p>
+<div id="gf-grid" class="gf-grid"></div><div class="gf-bottom"><button id="gf-more" class="gf-more" type="button" hidden>Show more gifts</button></div></section>
+<p class="gf-caveat">Piece Pavilion is an independent LEGO reseller. Checkout is on BrickLink. Your gift choices stay on this page; the cart uses your device's existing Piece Pavilion cart.</p></main><div class="gf-feedback" id="gf-feedback" role="status" aria-live="polite"></div>
+<script>
+/* Exact official LEGO manufacturer guidance: each ID is a current store set
+   with age verified against the linked LEGO building-instructions source.
+   Never infer the age for an individual minifig or an unverified set. */
+const AGE = Object.freeze({
+"30687-1":[4,"https://www.lego.com/en-us/service/building-instructions/30687"],
+"30716-1":[6,"https://www.lego.com/en-gb/service/building-instructions/30716"],
+"30724-1":[6,"https://www.lego.com/en-us/service/building-instructions/30724"],
+"71049-1":[6,"https://www.lego.com/en-us/service/building-instructions/71049"],
+"40916-1":[9,"https://www.lego.com/en-us/service/building-instructions/40916"],
+"42233-1":[7,"https://www.lego.com/en-us/service/building-instructions/42233"],
+"30708-1":[6,"https://www.lego.com/en-us/service/building-instructions/30708"],
+"71051-1":[5,"https://www.lego.com/en-us/service/building-instructions/71051"],
+"71052-1":[6,"https://www.lego.com/en-us/service/building-instructions/71052"],
+"71050-1":[5,"https://www.lego.com/en-us/service/building-instructions/71050"],
+"60481-1":[5,"https://www.lego.com/en-ca/service/building-instructions/60481"],
+"30729-1":[7,"https://www.lego.com/en-us/service/building-instructions/30729"],
+"40923-1":[10,"https://www.lego.com/en-us/service/building-instructions/40923"],
+"40779-1":[8,"https://www.lego.com/en-us/service/building-instructions/40779"],
+"60482-1":[5,"https://www.lego.com/en-us/service/building-instructions/60482"],
+"40922-1":[10,"https://www.lego.com/en-us/service/building-instructions/40922"],
+"40905-1":[7,"https://www.lego.com/en-us/service/building-instructions/40905"],
+"40758-1":[8,"https://www.lego.com/en-us/service/building-instructions/40758"]
+});
+const INTEREST=Object.freeze({
+starwars:/star wars|\bspace\b|millennium falcon|astronaut|yoda|ahsoka|clone trooper|exploriens|life on mars|\bufo\b/i,
+disney:/disney|bluey|shrek|stitch|muppets|mickey|donald duck|minnie|dumbo|pooh|goofy|puss in boots|pinocchio|\bangel\b|raya/i,
+gaming:/minecraft|pok[eé]mon|harry potter|dumbledore|hermione|gryffindor|ninjago|dreamzzz|fantasy|orc|magic/i,
+heroes:/super heroes|marvel|superhero|spider-man|hulk|thanos|captain marvel|scarlet witch|valkyrie|poison ivy|shuri/i,
+vehicles:/vehicles?|cars?|truck|technic|racing|race car|speed champions|train|lamborghini|\bf1\b|helicopter|aircraft/i,
+nature:/botanical|flower|plants?|nature|animal|bunny|tree|horse|display|brickheadz|ferris wheel|dog|dinosaur|cupcake/i,
+city:/\btown\b|\bcity\b|everyday|police|firefighter|fire truck|friends|driver|customer|vendor|train|arctic|divers/i,
+collectors:/collectib|series \d+|brickheadz|key chain|minifigure|costume|collector|random set/i
+});
+const TYPES={SET:"Set",MINIFIG:"Minifigure",GEAR:"Gear",PART:"Part"},STORE="https://store.bricklink.com/PiecePavilion",FRESH=6*60*60*1000,PAGE=24;
+const money=cents=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
+function displayString(value){const named={amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",ndash:"–",mdash:"—",lsquo:"‘",rsquo:"’",ldquo:"“",rdquo:"”"};return String(value??"").replace(/&(?:#(x[0-9a-f]+|[0-9]+)|([a-z]+));/gi,(token,num,key)=>{if(key)return Object.hasOwn(named,key.toLowerCase())?named[key.toLowerCase()]:token;const cp=num[0].toLowerCase()==="x"?parseInt(num.slice(1),16):Number(num);return Number.isSafeInteger(cp)&&cp>=32&&cp<=0x10ffff&&!(cp>=0xd800&&cp<=0xdfff)?String.fromCodePoint(cp):token;});}
+function exactMap(rows){const map=new Map();for(const row of rows){const lot=String(row?.lot??"");if(!/^\d{4,15}$/.test(lot))continue;map.set(lot,map.has(lot)?null:row);}return map;}
+function inventory(finder,stock,now=Date.now()){
+ const stamp=Date.parse(stock?.observedAt);
+ if(!Number.isFinite(stamp)||stamp>now+60000||now-stamp>FRESH||!Array.isArray(stock?.rows)||!Array.isArray(finder?.items)||finder.items.length!==Number(finder.count))throw Error("Inventory not verified");
+ const found=exactMap(stock.rows), metadata=exactMap(finder.items),out=[];
+ for(const [lot,row] of metadata){
+  const check=found.get(lot);
+  if(!row||!check||!Object.hasOwn(TYPES,row.type)||!row.name||!/^[-\w.]{1,64}$/.test(String(row.no||""))||
+     row.no!==check.no||row.color!==check.color||row.cond!==check.cond||!["New","Used"].includes(row.cond)||
+     !Number.isInteger(row.qty)||row.qty<=0||row.qty!==check.qty||!Number.isFinite(row.price)||row.price<=0||
+     !Number.isInteger(check.cents)||check.cents!==Math.round(row.price*100))continue;
+  const type=row.type, colorId=type==="PART"?Number(row.color_id):0;
+  if(!Number.isInteger(colorId)||colorId<0||colorId>9999)continue;
+  const name=displayString(row.name).trim(),cat=displayString(row.cat).trim();if(!name)continue;
+  const no=String(row.no),age=type==="SET"&&Object.hasOwn(AGE,no)?AGE[no]:null;
+  const img="https://img.bricklink.com/ItemImage/"+({SET:"S",PART:"P",MINIFIG:"M",GEAR:"G"}[type])+"N/"+colorId+"/"+encodeURIComponent(no)+".png";
+  out.push({lot,no,name,cat,type,color:displayString(row.color),cond:row.cond,qty:row.qty,cents:check.cents,price:check.cents/100,img,age,href:STORE+"?itemID="+encodeURIComponent(lot)});
+ }return{items:out,stamp};
+}
+function giftRank(row){if(row.type==="SET")return /^col/i.test(row.no)?1:0;if(row.type==="MINIFIG")return 1;if(row.type==="GEAR")return 2;return /pattern|print|decorat|animal|plant|flower|minifigure/i.test(row.name)?3:5;}
+function matches(items,filters,currentPrice=row=>row.cents){
+ const terms=String(filters.search||"").trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const interest=INTEREST[filters.interest],age=filters.age===""?null:Number(filters.age),cap=filters.budget===""?Infinity:Number(filters.budget);
+ const result=items.filter(row=>{
+   const info=[row.name,row.cat,row.no,row.color,TYPES[row.type],row.cond].join(" ");
+   return (filters.type==="any"||filters.type===row.type||(filters.type==="gift"&&row.type!=="PART"))&&
+    (filters.condition==="any"||row.cond===filters.condition)&&(!interest||interest.test(info))&&
+    (age===null||(age>=4&&row.age!==null&&row.age[0]<=age))&&
+    currentPrice(row)<=cap&&terms.every(term=>info.toLowerCase().includes(term));
+ });
+ return result.sort((a,b)=>filters.sort==="low"?currentPrice(a)-currentPrice(b)||giftRank(a)-giftRank(b):filters.sort==="high"?currentPrice(b)-currentPrice(a)||giftRank(a)-giftRank(b):giftRank(a)-giftRank(b)||Number(b.cond==="New")-Number(a.cond==="New")||currentPrice(a)-currentPrice(b)||a.name.localeCompare(b.name));
+}
+// Pure selectors are intentionally independent of the UI for fixture tests.
+function init(){
+ const $=id=>document.getElementById(id),grid=$("gf-grid"),status=$("gf-status"),more=$("gf-more"),feedback=$("gf-feedback"),form=$("gf-form"),cart=window.ppCartItems;let rows=[],stamp=0,limit=PAGE,timer=0,lastPriceSignal="",controls=[],expired=false;
+ const el=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text!=null)n.textContent=text;return n;};
+ const product=row=>({lot:row.lot,no:row.no,name:row.name,price:row.cents/100,img:row.img,color:row.color,cond:row.cond});
+ const centsFor=row=>{const x=cart?.activeOfferCents?.(product(row));return Number.isSafeInteger(x)&&x>=0&&x<=row.cents?x:row.cents;};
+ function link(label,row,cls){const a=el("a",cls,label);a.href=row.href;a.target="_blank";a.rel="noopener";return a;}
+ const filters=()=>Object.fromEntries(["budget","interest","age","type","condition","sort","search"].map(k=>[k,$("gf-"+k).value]));
+ function announce(message){feedback.textContent=message;clearTimeout(timer);timer=setTimeout(()=>feedback.textContent="",2500);}
+ function card(row){
+  const tile=el("article","gf-card");tile.dataset.lot=row.lot;
+  const image=link(null,row,"gf-image"),img=el("img");img.src=row.img;img.alt=row.name;img.loading="lazy";img.decoding="async";img.addEventListener("error",()=>image.replaceChildren(el("span","gf-photo-missing","Photo unavailable · View on BrickLink")),{once:true});image.append(img);image.setAttribute("aria-label","View "+row.name+" on BrickLink");
+  const body=el("div","gf-body"),name=el("h3","gf-title");name.append(link(row.name,row));body.append(el("span","gf-chip",TYPES[row.type]),name,el("p","gf-meta",[row.no,row.color,row.cond].filter(Boolean).join(" · ")),el("p","gf-qty",row.qty+" available at last check"));
+  const age=el("p","gf-age");
+  if(row.age){age.append(document.createTextNode("Original LEGO set age "+row.age[0]+"+ · "));const src=el("a",null,"Official guide");src.href=row.age[1];src.target="_blank";src.rel="noopener";age.append(src);}else age.textContent="Age guidance not verified";
+  const p=el("p","gf-price",money(centsFor(row)));if(centsFor(row)!==row.cents)p.append(el("del",null,money(row.cents)));body.append(age,p);
+  const actions=el("div","gf-card-actions"),add=el("button","gf-cart","Add to cart");add.type="button";
+  const sync=()=>{try{if(!cart?.toggle||!cart?.selected){add.disabled=true;return;}cart.paintButton(add,product(row),"Add to cart",cart.read());}catch{add.disabled=true;}};
+  add.addEventListener("click",()=>{if(Date.now()-stamp>FRESH){announce("Inventory is out of date. Refresh, or open on BrickLink.");return;}try{const next=cart.toggle(product(row),row);sync();announce(next.notice||(next.selected?"Added to your Piece Pavilion cart.":"Removed from your Piece Pavilion cart."));}catch{announce("Cart unavailable. Open the listing on BrickLink instead.");}});sync();controls.push(sync);
+  actions.append(link("View on BrickLink",row,"gf-open"),add);tile.append(image,body,actions);return tile;
+ }
+ function draw(reset=false){
+  if(reset)limit=PAGE;controls=[];
+  if(!stamp)return;
+  if(Date.now()-stamp>FRESH){expired=true;grid.replaceChildren(el("p","gf-empty","The inventory snapshot is out of date. Refresh the page or browse directly on BrickLink."));status.textContent="Waiting for a fresh inventory snapshot.";more.hidden=true;return;}
+  const f=filters(),chosen=matches(rows,f,centsFor);
+  grid.replaceChildren(...chosen.slice(0,limit).map(card));more.hidden=chosen.length<=limit;
+  if(!chosen.length){const message=f.age==="3"?"We don’t recommend items for this age range.":f.age!==""?"No verified age matches meet these filters. Try another budget or interest.":"No gifts meet these filters. Try a different budget, interest or item type.";grid.append(el("p","gf-empty",message));}
+  status.textContent=chosen.length+" matching listing"+(chosen.length===1?"":"s")+" · Inventory checked "+new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/New_York",timeZoneName:"short"}).format(stamp);
+  lastPriceSignal=chosen.map(row=>row.lot+":"+centsFor(row)).join(",");
+ }
+ function priceCheck(){if(!stamp||expired)return;const signature=matches(rows,filters(),centsFor).map(row=>row.lot+":"+centsFor(row)).join(",");if(signature!==lastPriceSignal||Date.now()-stamp>FRESH)draw();}
+ form.addEventListener("submit",e=>{e.preventDefault();draw(true);});form.addEventListener("input",()=>draw(true));form.addEventListener("change",()=>draw(true));$("gf-reset").addEventListener("click",()=>{form.reset();draw(true);});more.addEventListener("click",()=>{limit+=PAGE;draw();});
+ window.addEventListener("pp:cart-changed",()=>controls.forEach(sync=>sync()));window.addEventListener("storage",e=>{if(e.key==="pp-cart"||e.key===null)controls.forEach(sync=>sync());});
+ async function load(){
+  try{
+   const get=async path=>{const r=await fetch(path,{cache:"no-cache",credentials:"omit",signal:AbortSignal.timeout?.(8000)});if(!r.ok)throw Error("Unavailable");return r.json();};
+   const [finder,stock]=await Promise.all([get("/finder-data.json"),get("/cart/stock.json")]);const data=inventory(finder,stock);rows=data.items;stamp=data.stamp;expired=false;draw(true);
+   if(cart?.loadOffers){await cart.loadOffers();priceCheck();}
+  }catch(_){status.textContent="Current inventory could not be verified.";const empty=el("p","gf-empty","Please try again later, or ");const a=el("a",null,"shop directly on BrickLink.");a.href=STORE+"#/shop";empty.append(a);grid.replaceChildren(empty);more.hidden=true;}
+ }
+ load();
+ if(cart?.loadOffers){setInterval(async()=>{if(document.hidden)return;await cart.loadOffers(true);priceCheck();},30000);setInterval(priceCheck,1000);window.addEventListener("pageshow",()=>cart.loadOffers(true).then(priceCheck));}
+}
+window.addEventListener("DOMContentLoaded",init,{once:true});
+</script></body></html>
