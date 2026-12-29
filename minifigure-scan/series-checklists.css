@@ -40,3 +40,8 @@
     grid-template-columns:minmax(0,.82fr) minmax(0,1.58fr) minmax(0,1.75fr);
   }
 }
+
+/* Subtle indicator for groups and individual series with owned figures. */
+#figure-groups .collection-star{color:#9a6408;font-size:.92em;white-space:nowrap;margin-inline-start:.22em;vertical-align:baseline}
+#figure-groups .collection-star[hidden]{display:none!important}
+#checklist-intro{font-size:.82rem;line-height:1.38;margin:.4rem 0 .55rem}
