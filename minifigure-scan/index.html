@@ -8,12 +8,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://img.bricklink.com/ItemImage/ https://img.bricklink.com/S/ https://img.bricklink.com/SL/ https://img.bricklink.com/M/ https://img.bricklink.com/ML/ https://img.bricklink.com/P/ https://img.bricklink.com/PL/ https://img.bricklink.com/I/ https://img.bricklink.com/IL/ https://img.bricklink.com/G/ https://img.bricklink.com/GL/ https://img.bricklink.com/B/ https://img.bricklink.com/BL/ https://img.bricklink.com/C/ https://img.bricklink.com/CL/ https://img.bricklink.com/O/ https://img.bricklink.com/OL/ https://img.bricklink.com/U/ https://img.bricklink.com/UL/; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'">
 <title>Minifigure Scan | Piece Pavilion</title>
 <link rel="stylesheet" href="./scanner.css?v=20261217-compact-footer">
-<link rel="stylesheet" href="./series-checklists.css?v=4-4fd1a87f36">
+<link rel="stylesheet" href="./series-checklists.css?v=20261229-collection-stars">
 <script defer src="./vendor/zxing.min.js"></script>
 <script defer src="./vendor/zxing-wasm.js"></script>
 <script defer src="./vendor/zxing-wasm-local.js"></script>
-<script type="module" src="./scanner.mjs?v=20261219-checklist-backup"></script>
-<script type="module" src="./figures-hub.mjs?v=20261222-series-picker"></script>
+<script type="module" src="./scanner.mjs?v=20261229-direct-collection"></script>
+<script type="module" src="./figures-hub.mjs?v=20261229-collection-stars"></script>
 <script type="module" src="./scanner-note.mjs?v=20261216-18"></script>
 <script type="module" src="./feedback-local.mjs"></script>
 <script type="module" src="./item-of-day.mjs?v=1"></script>
@@ -105,13 +105,6 @@
 <button id="recent-clear" class="secondary" type="button" hidden>Clear recent scans</button>
 </details>
 </section>
-<section aria-labelledby="list-title" class="history-panel">
-<h2 id="list-title">Added this visit <span id="count" class="count">0</span></h2>
-<p class="hint">This list clears when you reload. Marked minifigures stay in your series checklists under <a href="#all-figs-heading">All Minifigures</a>.</p>
-<p id="empty">No figures added yet.</p>
-<ol id="items"></ol>
-<button id="clear" class="secondary" type="button" hidden>Clear list</button>
-</section>
 </div>
 <aside class="hub-left" aria-label="Featured items and current series">
   <section id="scan-featured" aria-labelledby="scan-featured-heading">
@@ -136,8 +129,8 @@
   </section>
   <section aria-labelledby="all-figs-heading">
     <p class="cmf-shop-line"><a href="https://store.bricklink.com/PiecePavilion#/shop?o=%7B%22catID%22%3A%22746%22%2C%22showHomeItems%22%3A0%7D" target="_blank" rel="noopener noreferrer">Check out our CMFs</a></p>
-    <h2 id="all-figs-heading">All Minifigures</h2>
-    <p id="checklist-intro" class="hint">Open any series to check off the figures you own. Your checklist stays in this browser, whether or not you scan a box.</p>
+    <h2 id="all-figs-heading">Collectible Minifigure Series</h2>
+    <p id="checklist-intro" class="hint">Open a series to check off figures you own. Your collection is saved in this browser.</p>
     <div id="figure-groups"></div>
   </section>
 </aside>
