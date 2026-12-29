@@ -153,7 +153,15 @@
   body.reorder-mode .preview-item .row { overflow-wrap:anywhere; white-space:normal; }
   body.reorder-mode .preview-item .arrows button { min-width:44px; min-height:44px; }
   body.reorder-mode .preview-item.drop-target { outline:2px solid #ffd365; }
-  .pick-tools { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:10px; }
+  .picker-label { display:block; font-size:.88rem; font-weight:800; margin:10px 0 5px; }
+  .picker-line { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; align-items:stretch; }
+  .picker-control { display:block; width:100%; min-width:0; min-height:44px; font:inherit; font-size:.92rem; color:var(--ink); background:#fff; border:1px solid #c9d0d9; border-radius:8px; padding:9px 12px; }
+  .picker-control:focus-visible,.picker-add:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .picker-control:disabled { background:#f2f4f7; color:var(--mid); }
+  .picker-add { min-height:44px; padding:8px 15px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:inherit; font-weight:800; white-space:nowrap; cursor:pointer; }
+  .picker-add:disabled { background:#e5e7eb; color:#687180; cursor:not-allowed; }
+  .picker-selected { margin-top:12px; }
+  .picker-selected > strong { display:block; font-size:.86rem; margin-bottom:6px; }
   .pick-list { max-height:260px; overflow:auto; border:1px solid #dbe0e6; border-radius:8px; background:#fff;}
   .pick-row { padding:9px 11px; display:flex; align-items:center; gap:9px; border-bottom:1px solid #e9edf2; min-width:0; }
   .pick-row input { width:18px; height:18px; flex:none; }
@@ -162,8 +170,7 @@
   .pick-row small { display:block; color:#666; }
   .pick-row button { min-width:32px; min-height:32px; flex:none; border:1px solid #dbe0e6; background:#fff; border-radius:5px; }
   .pick-meta { color:#555; font-size:.85rem; margin:6px 0; }
-  .pick-search { width:100%; margin:8px 0; }
-  @media(max-width:660px){.pick-tools{grid-template-columns:1fr;}.pick-row button{min-width:40px;min-height:40px;}}
+  @media(max-width:660px){.pick-row button{min-width:40px;min-height:40px;}.picker-control{font-size:16px}.picker-line{gap:6px}.picker-add{padding:8px 11px;}}
 </style>
 <script>const params=new URLSearchParams(location.search);if(params.get('embed')==='1')document.body.classList.add('embed');if(params.get('mode')==='reorder')document.body.classList.add('reorder-mode');</script>
 <header class="topbar">
@@ -218,10 +225,10 @@
       <label class="toggle"><input type="checkbox" id="show_latest_blog" checked><span class="track"></span></label>
     </div>
     <div class="row"><div></div><div class="hint">Turn off automatic latest to feature any published blog. Select up to five below.</div></div>
-    <label for="blog-search">Find a published blog</label>
-    <input id="blog-search" class="pick-search" type="search" placeholder="Search all published blogs…" disabled>
-    <p class="pick-meta" id="blog-status">Loading published blogs…</p>
-    <div class="pick-tools"><div><strong>Published blogs</strong><div class="pick-list" id="blog-options"></div></div><div><strong>Selected blogs · order</strong><div class="pick-list" id="blog-selected"></div></div></div>
+    <label class="picker-label" for="blog-choice">Choose a published blog</label>
+    <div class="picker-line"><select id="blog-choice" class="picker-control" disabled><option value="">Loading published blogs…</option></select><button type="button" class="picker-add" id="blog-add" disabled>Add blog</button></div>
+    <p class="pick-meta" id="blog-status" aria-live="polite">Loading published blogs…</p>
+    <div class="picker-selected"><strong>Selected blogs · order</strong><div class="pick-list" id="blog-selected"></div></div>
   </div>
 
   <div class="section">
@@ -239,12 +246,12 @@
   <div class="section">
     <h3 class="added"><span class="dot"></span> Handpicked store items (up to 10)</h3>
     <p class="hint">Choose exact listings to show alongside Just Added. Out-of-stock or unverified items will not appear in the public banner.</p>
-    <label for="item-search">Find an item</label>
-    <input id="item-search" class="pick-search" type="search" placeholder="Name, catalog number, color or lot ID…" disabled>
-    <label for="item-type">Category</label>
-    <select id="item-type" disabled><option value="">All types</option><option value="MINIFIG">Minifigures</option><option value="SET">Sets</option><option value="PART">Parts</option><option value="GEAR">Keychains and gear</option><option value="OTHER">Other</option></select>
-    <p class="pick-meta" id="item-status">Loading store inventory…</p>
-    <div class="pick-tools"><div><strong>Matching store listings</strong><div class="pick-list" id="item-options"></div><div class="row"><button type="button" id="pick-prev" disabled>Previous</button><button type="button" id="pick-next" disabled>Next</button></div></div><div><strong>Selected items · order</strong><div class="pick-list" id="item-selected"></div></div></div>
+    <label class="picker-label" for="item-search">Enter a BrickLink catalog ID or lot ID</label>
+    <input id="item-search" class="picker-control" type="search" placeholder="e.g. 854186 or 3004" autocomplete="off" autocapitalize="none" spellcheck="false" disabled>
+    <label class="picker-label" for="item-choice">Matching listing</label>
+    <div class="picker-line"><select id="item-choice" class="picker-control" disabled><option value="">Enter an item ID first</option></select><button type="button" class="picker-add" id="item-add" disabled>Add item</button></div>
+    <p class="pick-meta" id="item-status" aria-live="polite">Loading store inventory…</p>
+    <div class="picker-selected"><strong>Selected items · order</strong><div class="pick-list" id="item-selected"></div></div>
   </div>
 </main>
 
@@ -295,7 +302,7 @@
   const published = new Map(), inventory = new Map();
   const validBlogs = arr => Array.isArray(arr) ? [...new Set(arr.filter(v=>typeof v==='string'&&/^\/blog\/[a-z0-9-]+\/$/.test(v)))].slice(0,5) : [];
   const validLots = arr => Array.isArray(arr) ? [...new Set(arr.filter(v=>typeof v==='string'&&/^\d{5,20}$/.test(v)))].slice(0,10) : [];
-  let blogsReady=false, inventoryReady=false, pickPage=0;
+  let blogsReady=false, inventoryReady=false;
   const typeLabels={PART:'Part',SET:'Set',MINIFIG:'Minifigure',GEAR:'Gear / keychain',INSTRUCTION:'Instruction',BOOK:'Book'};
   const imageTypes={PART:'P',SET:'S',MINIFIG:'M',GEAR:'G',INSTRUCTION:'I',BOOK:'B'};
   function pickChange(key,id,checked,limit) {
@@ -316,25 +323,54 @@
     node.innerHTML=list.map((id,i)=>'<div class="pick-row"><span>'+esc(name(map.get(id),id))+'</span><button type="button" data-id="'+esc(id)+'" data-action="up" aria-label="Move up" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-id="'+esc(id)+'" data-action="down" aria-label="Move down" '+(i===list.length-1?'disabled':'')+'>↓</button><button type="button" data-id="'+esc(id)+'" data-action="remove" aria-label="Remove">✕</button></div>').join('')||'<p class="pick-meta">No selections yet.</p>';
     node.querySelectorAll('button').forEach(b=>{b.disabled=b.disabled||!loaded||busy||reorderOnly;b.onclick=()=>b.dataset.action==='remove'?pickChange(key,b.dataset.id,false,limit):pickMove(key,b.dataset.id,b.dataset.action==='up'?-1:1)});
   }
+  function exactItemMatches(rows, input) {
+    const q=String(input||'').trim().toLowerCase();
+    if(!q)return [];
+    return [...rows].filter(([lot,x])=>{
+      const no=String(x.no||'').toLowerCase();
+      return String(lot)===q||no===q||(x.type==='SET'&&no.replace(/-\d+$/,'')===q);
+    }).sort((a,b)=>Number(String(b[0])===q)-Number(String(a[0])===q)||String(a[1].type).localeCompare(String(b[1].type))||String(a[1].color).localeCompare(String(b[1].color))||String(a[1].cond).localeCompare(String(b[1].cond))||String(a[0]).localeCompare(String(b[0])));
+  }
+  function setPickerOptions(select, rows, label, placeholder, autoSingle=false) {
+    const prior=select.value;
+    select.innerHTML='<option value="">'+esc(placeholder)+'</option>'+rows.map(([id,x])=>'<option value="'+esc(id)+'">'+esc(label(x,id))+'</option>').join('');
+    select.value=rows.some(([id])=>id===prior)?prior:(autoSingle&&rows.length===1?rows[0][0]:'');
+  }
+  function refreshAddButtons() {
+    const b=$('blog-choice'),i=$('item-choice');
+    $('blog-add').disabled=b.disabled||!b.value||!published.has(b.value)||state.selected_blog_urls.includes(b.value);
+    $('item-add').disabled=i.disabled||!i.value||!inventory.has(i.value)||state.selected_inventory_lots.includes(i.value);
+  }
   function renderPicks(){
     if(reorderOnly)return;
-    const blogSearch=$('blog-search'),itemSearch=$('item-search'),itemType=$('item-type');
-    blogSearch.disabled=!blogsReady||!loaded||busy;itemSearch.disabled=itemType.disabled=!inventoryReady||!loaded||busy;
+    const blogChoice=$('blog-choice'), itemSearch=$('item-search'), itemChoice=$('item-choice');
     const blogs=state.selected_blog_urls, lots=state.selected_inventory_lots;
-    const query=blogSearch.value.toLowerCase();
-    const matches=[...published].filter(([id,x])=>(x.title+' '+id).toLowerCase().includes(query));
+    const blogRows=blogsReady?[...published].filter(([id])=>!blogs.includes(id)):[];
+    blogChoice.disabled=!blogsReady||!loaded||busy||state.show_latest_blog||blogs.length>=5;
+    setPickerOptions(blogChoice,blogRows,x=>x.title,state.show_latest_blog?'Turn off automatic latest to choose blogs':blogs.length>=5?'Maximum of five blogs selected':'Choose a blog…');
     $('blog-status').textContent=blogs.length+' / 5 selected · '+(blogsReady?published.size+' published posts':'Published list unavailable; existing picks kept');
-    $('blog-options').innerHTML=matches.map(([id,x])=>'<label class="pick-row"><input type="checkbox" data-id="'+esc(id)+'" '+(blogs.includes(id)?'checked':'')+' '+(!loaded||busy||state.show_latest_blog||(!blogs.includes(id)&&blogs.length>=5)?'disabled':'')+'><span>'+esc(x.title)+'</span></label>').join('')||'<p class="pick-meta">No matching posts.</p>';
-    $('blog-options').querySelectorAll('input').forEach(b=>b.onchange=()=>pickChange('selected_blog_urls',b.dataset.id,b.checked,5));
     renderSelected($('blog-selected'),'selected_blog_urls',published,5,(x,id)=>x?.title||id+' (not currently listed)');
-    const q=itemSearch.value.toLowerCase(),t=itemType.value;
-    const filtered=[...inventory].filter(([id,x])=>(!t||(t==='OTHER'?!['PART','SET','MINIFIG','GEAR'].includes(x.type):x.type===t))&&[x.name,x.no,x.color,x.cond,id].join(' ').toLowerCase().includes(q));
-    const pages=Math.max(1,Math.ceil(filtered.length/25));pickPage=Math.min(pickPage,pages-1);
-    $('item-status').textContent=lots.length+' / 10 selected · '+(inventoryReady?filtered.length+' matching listings · page '+(pickPage+1)+'/'+pages:'Inventory not verified; existing picks kept');
-    $('item-options').innerHTML=filtered.slice(pickPage*25,(pickPage+1)*25).map(([id,x])=>'<label class="pick-row"><input type="checkbox" data-id="'+esc(id)+'" '+(lots.includes(id)?'checked':'')+' '+(!loaded||busy||(!lots.includes(id)&&lots.length>=10)?'disabled':'')+'><img alt="" loading="lazy" src="'+esc(x.img)+'"><span>'+esc(x.name||x.no)+'<small>'+esc([typeLabels[x.type]||x.type,x.no,x.color,x.cond,'Qty '+x.qty].filter(Boolean).join(' · '))+'</small></span></label>').join('')||'<p class="pick-meta">No verified matching listings.</p>';
-    $('item-options').querySelectorAll('input').forEach(b=>b.onchange=()=>pickChange('selected_inventory_lots',b.dataset.id,b.checked,10));
-    $('pick-prev').disabled=!loaded||busy||pickPage===0;$('pick-next').disabled=!loaded||busy||pickPage>=pages-1;
+    const q=itemSearch.value.trim();
+    itemSearch.disabled=!inventoryReady||!loaded||busy||lots.length>=10;
+    const matches=inventoryReady?exactItemMatches(inventory,q):[];
+    const available=matches.filter(([id])=>!lots.includes(id));
+    itemChoice.disabled=itemSearch.disabled||!available.length;
+    setPickerOptions(itemChoice,available,(x,id)=>[x.name||x.no,typeLabels[x.type]||x.type,x.no,x.color,x.cond,'Qty '+x.qty,'Lot '+id].filter(Boolean).join(' · '),!q?'Enter a catalog or lot ID':!matches.length?'No verified listing for this ID':!available.length?'Matching listings already selected':'Choose a matching listing…',true);
+    $('item-status').textContent=lots.length+' / 10 selected · '+(!inventoryReady?'Inventory not verified; existing picks kept':!q?'Enter an exact catalog or lot ID':!matches.length?'No matching verified listings':available.length+' available match'+(available.length===1?'':'es')+(available.length>1?' — choose the exact color and condition':''));
     renderSelected($('item-selected'),'selected_inventory_lots',inventory,10,(x,id)=>x?(x.name||x.no)+' · '+x.no+' · '+x.color+' · '+x.cond:id+' (not currently verified)');
+    refreshAddButtons();
+  }
+  function addSelectedBlog(){
+    const id=$('blog-choice').value;
+    if($('blog-add').disabled||state.show_latest_blog||!published.has(id))return;
+    $('blog-choice').value='';
+    pickChange('selected_blog_urls',id,true,5);
+  }
+  function addSelectedItem(){
+    const id=$('item-choice').value;
+    if($('item-add').disabled||!exactItemMatches(inventory,$('item-search').value).some(([lot])=>lot===id))return;
+    $('item-search').value='';$('item-choice').value='';
+    pickChange('selected_inventory_lots',id,true,10);
   }
   async function loadPickLists(){
     if(reorderOnly)return;
@@ -586,10 +622,12 @@
     });
     $('enabled').addEventListener('change', e => { state.enabled = e.target.checked; refreshPreview(); markDirty(); });
     $('show_latest_blog').addEventListener('change', e => { state.show_latest_blog = e.target.checked; renderPicks(); refreshPreview(); markDirty(); });
-    $('blog-search').oninput=renderPicks;
-    $('item-search').oninput=$('item-type').onchange=()=>{pickPage=0;renderPicks()};
-    $('pick-prev').onclick=()=>{pickPage=Math.max(0,pickPage-1);renderPicks()};
-    $('pick-next').onclick=()=>{pickPage++;renderPicks()};
+    $('blog-choice').onchange=refreshAddButtons;
+    $('blog-add').onclick=addSelectedBlog;
+    $('item-search').oninput=()=>{$('item-choice').value='';renderPicks()};
+    $('item-choice').onchange=refreshAddButtons;
+    $('item-add').onclick=addSelectedItem;
+    $('item-search').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addSelectedItem()}};
     $('show_just_added').addEventListener('change', e => { state.show_just_added = e.target.checked; refreshPreview(); markDirty(); });
     $('just_added_count').addEventListener('input', e => { state.just_added_count = Math.max(1, Math.min(8, +e.target.value||3)); refreshPreview(); markDirty(); });
   }
