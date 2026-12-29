@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="pp-build" content="v2026-12-29-check-to-sell-wall-colors">
+<meta name="pp-build" content="v2026-12-29-check-to-sell-wall-quantity">
 <meta name="theme-color" content="#201619">
 <title>Check to Sell · Piece Pavilion Staff</title>
 <link rel="icon" href="/favicon.svg">
@@ -118,6 +118,13 @@
 <div class="price"><span class="label">Used</span><strong id="usedPrice">…</strong><p class="helper" id="usedNote"></p></div>
 </div>
 <p class="helper" id="priceHelp">Per item, before fees or shipping. A guide, not a guaranteed sale price.</p>
+<section id="wallEstimate" hidden style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px" aria-labelledby="wallEstimateTitle">
+<h3 id="wallEstimateTitle" class="helper">Optional Pick a Brick quantity estimate</h3>
+<label for="wallQty" style="margin-top:7px">How many pieces are you considering?</label>
+<input id="wallQty" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="e.g. 100">
+<p class="helper" id="wallEstimateStatus" role="status"></p>
+<p class="helper">Reference gross value if every piece sold at the quantity-weighted NEW six-month average. Not a forecast of sales, profit or store availability. Does not account for fees, taxes, shipping or purchase cost.</p>
+</section>
 </div>
 <div class="row actions"><button id="addItem" class="primary" type="button">Add to Collection</button><a id="catalogLink" class="button" target="_blank" rel="noopener noreferrer">Open on BrickLink</a></div>
 <p id="addFeedback" role="status"></p>
@@ -570,6 +577,8 @@ function showImage(img, item, note, state){
   next();
 }
 function startActivity(message){
+  $("wallQty").value="";
+  clearWallEstimate();
   resetPartOut();
   activity?.abort();
   priceRun?.abort();
@@ -617,6 +626,8 @@ function showItem(item, focus){
   $("colorWrap").hidden = item.type !== "P";
   $("fullPartOut").hidden=item.type!=="S";
   $("individualPrices").hidden=item.type==="S";
+  $("wallEstimate").hidden=item.type!=="P" || !item.wallMode;
+  clearWallEstimate();
   $("priceHelp").textContent = item.type === "P"
     ? "USD per piece for the selected color, before fees and shipping. Qty average gives larger orders more weight."
     : "Per item, before fees or shipping. A guide, not a guaranteed sale price.";
@@ -767,7 +778,38 @@ $("calcPartOut").addEventListener("click",async ()=>{
   }
 });
 
+let wallEstimatePrice=null;
+function verifiedWallUnit(data){
+  const value=Number(data?.qty_avg_price), count=Number(data?.sold_qty);
+  return data?.source==="sold" && Number.isFinite(value) && value>0 &&
+    Number.isFinite(count) && count>0 ? value : null;
+}
+function wallQtyValue(raw,value){
+  const qty=Number(raw);
+  if (!/^\d+$/.test(String(raw).trim()) || !Number.isSafeInteger(qty) || qty<1 || qty>100000 ||
+      !Number.isFinite(value) || value<=0 || !Number.isFinite(qty*value))return null;
+  return qty*value;
+}
+function clearWallEstimate(){
+  wallEstimatePrice=null;
+  updateWallEstimate();
+}
+function updateWallEstimate(){
+  const output=$("wallEstimateStatus");
+  if(!activeItem?.wallMode || activeItem.type!=="P"){output.textContent="";return;}
+  if(!activeItem.color){output.textContent="Confirm the exact color first.";return;}
+  if(!wallEstimatePrice || wallEstimatePrice.item!==activeItem){output.textContent="Waiting for a verified NEW quantity-weighted sold average.";return;}
+  if(wallEstimatePrice.value===null){output.textContent=wallEstimatePrice.note;return;}
+  const raw=$("wallQty").value;
+  if(!raw){output.textContent="Enter a quantity to estimate gross reference value.";return;}
+  const total=wallQtyValue(raw,wallEstimatePrice.value);
+  if(total===null){output.textContent="Enter a whole number from 1 to 100,000.";return;}
+  const code=wallEstimatePrice.currency;
+  output.textContent=Number(raw).toLocaleString("en-US")+" pieces × "+partCurrency(wallEstimatePrice.value,code)+" (qty average) = "+currency(total,code)+" estimated gross";
+}
+$("wallQty").addEventListener("input",updateWallEstimate);
 async function getPrices(item){
+  clearWallEstimate();
   priceRun?.abort();
   const request = priceRun = new AbortController();
   if (item.type === "P" && !item.color){
@@ -789,6 +831,11 @@ async function getPrices(item){
       const soldCount = sold>0 ? sold.toLocaleString("en-US")+" "+(sold===1?"item":"items")+" sold" : "";
       if(item.type==="P"){
         const {actual,weighted}=partSoldPrice(data);
+        if(kind==="new" && item.wallMode){
+          const unit=verifiedWallUnit(data);
+          if(unit!==null){wallEstimatePrice={item,value:unit,currency:data.currency||"USD"};updateWallEstimate();}
+          else {wallEstimatePrice={item,value:null,note:"No verified NEW quantity-weighted sold average for this selected color."};updateWallEstimate();}
+        }
         const value=actual || weighted;
         const detail=actual && weighted
           ? "Qty average "+partCurrency(weighted,data.currency)
@@ -802,6 +849,7 @@ async function getPrices(item){
       }
     }catch(e){
       if (request.signal.aborted || activeItem !== item) return;
+      if(kind==="new" && item.wallMode){wallEstimatePrice={item,value:null,note:"Couldn’t retrieve the NEW quantity-weighted sold average. Try again."};updateWallEstimate();}
       if (e.status===401 || e.status===403) showPrice(kind,"Unavailable","Sign in to Staff, then try again.");
       else if (e.status===404) showPrice(kind,"Not found","Check the exact BrickLink item number.");
       else showPrice(kind,"Unavailable","Couldn’t load BrickLink prices. Try again.");
