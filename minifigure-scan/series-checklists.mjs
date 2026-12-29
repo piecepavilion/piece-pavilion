@@ -17,6 +17,8 @@ export function attachChecklist(wave,open){
   const summary=el('summary');
   const title=el('span',wave.name);title.className='series-checklist-title';
   const count=el('span');count.className='series-checklist-count';
+  const star=el('span',' ★');star.className='collection-star';star.hidden=true;star.setAttribute('role','img');star.setAttribute('aria-label','Contains collected figures');
+  title.append(star);
   summary.append(title,count);
   const body=el('div');body.className='series-checklist-body';
   detail.append(summary,body);
@@ -27,6 +29,8 @@ export function attachChecklist(wave,open){
     const owned=checklist(wave.id);
     const collected=names.reduce((n,name)=>n+Number(owned.has(figureKey(name))),0);
     count.textContent=`${collected} of ${names.length} collected`;
+    detail.dataset.hasCollected=String(collected>0);
+    star.hidden=collected===0;
     if(feedback){
       feedback.textContent=saved===false?'Browser storage is unavailable. Changes will last only until you leave this page.':`${names.length-collected} missing · Saved in this browser, no account needed.`;
     }

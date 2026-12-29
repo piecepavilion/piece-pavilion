@@ -1,7 +1,8 @@
 import { publishedCandidate, publishedModel, codeCatalogURL, isDisputedBoxCode } from './box-code-preview.mjs?v=20261216-19';
-import { lookUp, collectionEntry, appendBox, scanRegions, guideRect } from './scanner-core.mjs?v=20261216-19';
+import { lookUp, collectionEntry, scanRegions, guideRect } from './scanner-core.mjs?v=20261216-19';
 import {makeDecoder} from './decode.mjs';
 import {copies, addCopy, checklistChanged, storageChanged, figureKey} from './collection.mjs?v=2';
+import {historicLineups} from './checklist-rosters.mjs?v=1';
 import {archive} from './figures-model.mjs?v=20261216-12';
 
 const by = id => document.getElementById(id);
@@ -10,7 +11,7 @@ const start = by('start'), stop = by('stop'), next = by('next'), keep = by('keep
 const guide = by('guide'), photo = by('result-photo'), noPhoto = by('photo-unavailable');
 const zoomRow=by('zoom-row'), zoom=by('zoom'), zoomValue=by('zoom-value'), photoInput=by('box-photo');
 const canvas = by('frame'), ctx = canvas.getContext('2d', {willReadFrequently:true});
-let generation = 0, stream = null, timer = null, result = null, boxes = [], checklistMatch = null;
+let generation = 0, stream = null, timer = null, result = null, checklistMatch = null;
 
 function showCollectionAction(){
   const owned=checklistMatch?copies(checklistMatch.id,checklistMatch.name):0;
@@ -211,15 +212,15 @@ function present(raw, saveRecent = true) {
   if(result&&(candidate.kind==='identified'||(report&&!report.model))){
     const id=candidate.kind==='identified'?'71054':String(report.set);
     const wave=archive.find(w=>w.id===id);
-    const name=wave?.figures.find(name=>figureKey(name)===figureKey(result.label));
+    const name=(wave ? (historicLineups[wave.id]??wave.figures) : []).find(name=>figureKey(name)===figureKey(result.label));
     if(name)checklistMatch={id,name};
   }
   if(saveRecent && (candidate.kind==='identified' || report)) {
     rememberScan(candidate.kind==='identified' ? candidate.label : report.figure, candidate.kind!=='identified');
   }
-  keep.hidden = !result;
-  keep.disabled = !result;
-  showCollectionAction();
+  keep.hidden = !checklistMatch;
+  keep.disabled = !checklistMatch;
+  if(checklistMatch)showCollectionAction();
   return true;
 }
 
@@ -543,41 +544,19 @@ async function openCamera(event) {
   }
 }
 
-function drawList() {
-  const root = by('items');
-  root.replaceChildren();
-  for (const [i, item] of boxes.entries()) {
-    const li = document.createElement('li'), label = document.createElement('strong');
-    const remove = document.createElement('button');
-    label.textContent = item.label;
-    const id=document.createElement('span');
-    id.className='collection-id';
-    id.textContent=item.figureId?' | ID '+item.figureId:' | Box ID '+item.code;
-    label.append(id);
-    remove.textContent = 'Remove';
-    remove.type = 'button';
-    remove.setAttribute('aria-label','Remove box ' + (i+1));
-    remove.addEventListener('click',()=>{boxes = boxes.filter((_, index)=>index!==i);drawList();by('clear').focus();});
-    li.append(label,remove);root.append(li);
-  }
-  by('count').textContent = String(boxes.length);
-  by('empty').hidden = boxes.length > 0;
-  by('clear').hidden = boxes.length === 0;
-}
-
 start.addEventListener('click',openCamera);
 stop.addEventListener('click',()=>{shutCamera();status.textContent='Camera off.';});
 next.addEventListener('click',openCamera);
 keep.addEventListener('click',()=>{
-  if (!result || keep.disabled) return;
-  boxes = appendBox(boxes,result);
+  if(!result || !checklistMatch || keep.disabled)return;
   keep.disabled=true;
+  const prior=copies(checklistMatch.id,checklistMatch.name);
+  if(prior>=999){keep.textContent='999 owned';status.textContent='Collection already has the maximum of 999 copies.';return;}
+  const added=addCopy(checklistMatch.id,checklistMatch.name);
+  if(!added){keep.disabled=false;status.textContent='Could not add to the series checklist.';return;}
   keep.textContent='Added';
-  const added=checklistMatch?addCopy(checklistMatch.id,checklistMatch.name):null;
-  status.textContent=added?(added.saved?'Added to your series checklist.':'Added for this visit. Browser storage is unavailable.'):'Added to this visit’s list.';
-  drawList();
+  status.textContent=added.saved?'Added to your series checklist.':'Added to your series checklist for now. Browser storage is unavailable.';
 });
-by('clear').addEventListener('click',()=>{boxes=[];drawList();status.textContent='List cleared.';start.focus();});
 by('manual').addEventListener('submit',event=>{
   event.preventDefault();
   const field=by('code');
