@@ -75,6 +75,10 @@
   </style>
 
 
+  <style id="pp-review-dates">
+    #reviews .testimonial-rating-date { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; }
+    #reviews .testimonial-date { font-size:.78rem; line-height:1.3; font-weight:700; color:#556174; white-space:nowrap; }
+  </style>
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://piecepavilion.com/" />
@@ -125,8 +129,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/magazine/magazine.css?v=20261127-feature" />
-  <script src="/magazine/feature.js?v=20261202-new-releases" defer></script>
-  <script src="/magazine/magazine.js?v=20261219-clearance-nav" defer></script>
+  <script src="/magazine/feature.js?v=20261229-latest-story" defer></script>
+  <script src="/magazine/magazine.js?v=20261229-latest-story" defer></script>
   <link rel="stylesheet" href="/countdown.css?v=20261227-winter-snow" />
   <link rel="stylesheet" href="/breaking-news.css?v=20261111text-colors" />
   <script src="/breaking-news.js?v=20261111text-colors" defer></script>
@@ -253,6 +257,26 @@
     .floating-bricks svg { mix-blend-mode:normal; }
   </style>
 
+<style id="pp-popular-buyers-style">
+    #popular-buyers[hidden]{display:none!important}
+    #popular-buyers{background:#f8f6ef;padding:clamp(34px,5vw,66px) 0}
+    #popular-buyers .section-header{margin-bottom:clamp(14px,3vw,28px)}
+    .pp-popular-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .pp-popular-card{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:14px;min-width:0;background:#fff;border:1px solid #e8e2d7;border-radius:16px;padding:16px;box-shadow:0 4px 16px rgba(30,35,60,.05)}
+    .pp-popular-image{height:90px;display:flex;align-items:center;justify-content:center;background:#f8f8f8;border-radius:10px}
+    .pp-popular-image img{display:block;width:74px;height:74px;object-fit:contain}
+    .pp-popular-stat{display:inline-block;font-size:.76rem;font-weight:800;color:#805a04;background:#fff4cc;border-radius:99px;padding:4px 8px;line-height:1.3}
+    .pp-popular-details h3{font-size:1rem;line-height:1.25;margin:8px 0 4px;overflow-wrap:anywhere}
+    .pp-popular-details h3 a{color:inherit;text-decoration:none}
+    .pp-popular-details h3 a:hover{text-decoration:underline}
+    .pp-popular-variant{color:#525a65;font-size:.8rem;margin:0}
+    .pp-popular-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:7px}
+    .pp-popular-store{font-size:.8rem;font-weight:800;color:#ba1021;text-decoration:none;flex:1;min-width:105px}
+    .pp-popular-store:hover{text-decoration:underline}
+    #popular-buyers .add-cart-btn{min-height:44px}
+    @media(max-width:900px){.pp-popular-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:590px){.pp-popular-grid{grid-template-columns:minmax(0,1fr);gap:10px}.pp-popular-card{grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px}.pp-popular-image{height:76px}.pp-popular-image img{width:62px;height:62px}}
+  </style>
 </head>
 <body class="pp-even-public-menu">
 
@@ -1052,6 +1076,18 @@
     </div>
   </section>
 
+  <!-- ===== POPULAR WITH BUYERS ===== -->
+  <section class="section" id="popular-buyers" aria-labelledby="popular-buyers-title" hidden>
+    <div class="container">
+      <div class="section-header">
+        <h2 id="popular-buyers-title">Popular with Buyers</h2>
+        <p>Our most-ordered pieces in 2026, featuring the colors currently in stock.</p>
+      </div>
+      <div class="pp-popular-grid" id="popular-buyers-grid"></div>
+      <p style="text-align:center;color:#525a65;font-size:.78rem;margin:14px 0 0">Based on itemized 2026 orders through Dec. 27. Availability and final prices are confirmed on BrickLink.</p>
+    </div>
+  </section>
+
   <!-- ===== TESTIMONIALS ===== -->
   <section class="testimonials section" id="reviews">
     <div class="container">
@@ -1062,37 +1098,37 @@
       <div class="testimonial-grid">
         <!--TESTIMONIALS-->
         <blockquote class="testimonial-card">
-          <div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <div class="testimonial-rating-date"><div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><time class="testimonial-date" datetime="2026-12-11">Dec 11, 2026</time></div>
           <p class="testimonial-quote">&ldquo;Excellent seller in every way! Friendly + Super Fast shipping. Great Inventory!!&rdquo;</p>
           <footer class="testimonial-author"><span class="testimonial-name">lancespears</span><span class="testimonial-meta">Verified BrickLink buyer</span></footer>
         </blockquote>
 
         <blockquote class="testimonial-card">
-          <div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <div class="testimonial-rating-date"><div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><time class="testimonial-date" datetime="2026-08-04">Aug 4, 2026</time></div>
           <p class="testimonial-quote">&ldquo;Great seller, items as described &amp; outstanding communication, highly recommended&rdquo;</p>
           <footer class="testimonial-author"><span class="testimonial-name">kstublen</span><span class="testimonial-meta">Verified BrickLink buyer</span></footer>
         </blockquote>
 
         <blockquote class="testimonial-card">
-          <div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <div class="testimonial-rating-date"><div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><time class="testimonial-date" datetime="2026-07-26">Jul 26, 2026</time></div>
           <p class="testimonial-quote">&ldquo;my new favorite seller! Great prices, FAST shipping, and affordable shipping! A+&rdquo;</p>
           <footer class="testimonial-author"><span class="testimonial-name">micahmc</span><span class="testimonial-meta">Verified BrickLink buyer</span></footer>
         </blockquote>
 
         <blockquote class="testimonial-card">
-          <div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <div class="testimonial-rating-date"><div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><time class="testimonial-date" datetime="2026-12-28">Dec 28, 2026</time></div>
           <p class="testimonial-quote">&ldquo;Great store. Took care of me when USPS messed up. Will buy again!!&rdquo;</p>
           <footer class="testimonial-author"><span class="testimonial-name">andy0837</span><span class="testimonial-meta">Verified BrickLink buyer</span></footer>
         </blockquote>
 
         <blockquote class="testimonial-card">
-          <div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <div class="testimonial-rating-date"><div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><time class="testimonial-date" datetime="2025-09-25">Sep 25, 2025</time></div>
           <p class="testimonial-quote">&ldquo;Great service, and answered my questions promptly. Very kind and professional.&rdquo;</p>
           <footer class="testimonial-author"><span class="testimonial-name">CamiAngel52</span><span class="testimonial-meta">Verified BrickLink buyer</span></footer>
         </blockquote>
 
         <blockquote class="testimonial-card">
-          <div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <div class="testimonial-rating-date"><div class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><time class="testimonial-date" datetime="2026-12-28">Dec 28, 2026</time></div>
           <p class="testimonial-quote">&ldquo;Thank you for the prompt service during the holiday season!&rdquo;</p>
           <footer class="testimonial-author"><span class="testimonial-name">4hollands</span><span class="testimonial-meta">Verified BrickLink buyer</span></footer>
         </blockquote>
@@ -1539,26 +1575,88 @@
         const items = ov.newest.map(resolve).filter(Boolean);
         if (items.length) swapSection('#newest .featured-grid', 'NEWEST', items.map(gridCard).join('\n'));
       }
-      // Featured From Our Store grid.
+      // Weekly spotlight: the 12 Staff picks remain hand-selected, along with
+      // the three custom builds outside the FEATURED marker. Only the three
+      // supplemental slots rotate. Cross-check the latest feed against the
+      // exact-lot stock snapshot before presenting a rotating offer.
       if (ov.featured && ov.featured.length) {
         const items = ov.featured.map(resolve).filter(Boolean);
-        // Three approved supplemental picks for the full 12-item Staff lineup.
-        // Match the exact inventory lot, and never duplicate a Staff-selected card.
-        // If Staff clears or shortens the manual lineup, keep its intended size.
         if (ov.featured.length === 12 && items.length > 0) {
-          const extra = [
-            { no:'col477', lot:'538629147', type:'MINIFIG' },
-            { no:'min163', lot:'550077219', type:'MINIFIG' },
-            { no:'2431pb0499', lot:'577396118', type:'PART' },
-          ];
-          const seen = new Set(items.map(it => String(it.lot)));
-          for (const pick of extra) {
-            const hit = (byNo.get(pick.no.toUpperCase()) || []).find(it =>
-              String(it.lot) === pick.lot && it.type === pick.type && Number(it.qty) > 0);
-            if (hit && !seen.has(pick.lot)) {
-              items.push(hit);
-              seen.add(pick.lot);
+          const weeklyPicks = (latest, stock, manual, finder, now) => {
+            const observed = Date.parse(stock?.observedAt), latestAt = Date.parse(latest?.observedAt);
+            if (!Number.isFinite(observed) || latestAt !== observed ||
+                now < observed || now - observed > 6 * 60 * 60 * 1000 ||
+                !Array.isArray(stock.rows) || !Array.isArray(latest.rows)) return [];
+            const exact = new Map();
+            for (const row of stock.rows) {
+              const lot = String(row.lot || '');
+              if (lot) exact.set(lot, exact.has(lot) ? null : row);
             }
+            const finderLots = new Map();
+            for (const row of (finder.items || [])) {
+              const lot = String(row.lot || '');
+              if (lot) finderLots.set(lot, finderLots.has(lot) ? null : row);
+            }
+            const seenLots = new Set(manual.map(it => String(it.lot)));
+            const seenNos = new Set(manual.map(it => String(it.no).toUpperCase()));
+            const interests = row => {
+              if (row.type === 'MINIFIG' || row.type === 'SET' || row.type === 'GEAR') return 4;
+              if (/pattern|print|decorat/i.test(row.name)) return 3;
+              if (/minifigure|animal|tree|flower|food|snowshoe|weapon|utensil/i.test(row.name)) return 2;
+              if (/glow in dark|trans-neon|chrome|metallic/i.test(row.color)) return 1;
+              return 0;
+            };
+            const pool = latest.rows.filter(row => {
+              const lot = String(row?.lot || ''), found = exact.get(lot), cartRow = finderLots.get(lot);
+              const added = Date.parse(row?.addedAt);
+              return /^\d{4,15}$/.test(lot) && !seenLots.has(lot) &&
+                !seenNos.has(String(row.no || '').toUpperCase()) &&
+                found && cartRow && /^[-\w]+$/.test(String(row.no || '')) && row.name &&
+                ['PART','MINIFIG','SET','GEAR'].includes(row.type) &&
+                /^\d+$/.test(String(row.color_id)) &&
+                found.no === row.no && found.color === row.color && found.cond === row.cond &&
+                cartRow.no === row.no && cartRow.type === row.type && cartRow.color === row.color &&
+                String(cartRow.color_id) === String(row.color_id) && cartRow.cond === row.cond &&
+                Number(cartRow.qty) === row.qty && Math.round(Number(cartRow.price)*100) === row.cents &&
+                Number.isInteger(found.qty) && found.qty > 0 && found.qty === row.qty &&
+                Number.isInteger(found.cents) && found.cents > 0 && found.cents === row.cents &&
+                Number.isFinite(added) && added <= observed && interests(row) > 0;
+            }).sort((a, b) => interests(b) - interests(a) ||
+              Date.parse(b.addedAt) - Date.parse(a.addedAt) || Number(b.lot) - Number(a.lot));
+            // One item per catalog number, favoring the newer exact lot.
+            const unique = pool.filter(row => {
+              const no = String(row.no).toUpperCase();
+              if (seenNos.has(no)) return false;
+              seenNos.add(no);
+              return true;
+            }).slice(0, 15);
+            if (!unique.length) return [];
+            // Reproducible Monday-to-Monday rotation in the shop's time zone.
+            // Changes within a week only when the inventory feed changes.
+            const parts = new Intl.DateTimeFormat('en-US', {
+              timeZone:'America/New_York', year:'numeric', month:'numeric', day:'numeric'
+            }).formatToParts(new Date(now));
+            const part = key => Number(parts.find(p => p.type === key)?.value);
+            const localDay = Date.UTC(part('year'), part('month') - 1, part('day'));
+            const week = Math.floor((localDay - Date.UTC(2026,11,28)) / 604800000);
+            const start = ((week * 3) % unique.length + unique.length) % unique.length;
+            const count = Math.min(3, unique.length);
+            return Array.from({length:count}, (_, i) => {
+              const row = unique[(start + i) % unique.length];
+              return {...row, price:row.cents/100};
+            });
+          };
+          try {
+            const [latestRes, stockRes] = await Promise.all([
+              fetch('/new-items/latest.json', {cache:'no-store',signal:AbortSignal.timeout?.(4000)}),
+              fetch('/cart/stock.json', {cache:'no-store',signal:AbortSignal.timeout?.(4000)})
+            ]);
+            if (latestRes.ok && stockRes.ok) {
+              items.push(...weeklyPicks(await latestRes.json(), await stockRes.json(), items, inv, Date.now()));
+            }
+          } catch (_) {
+            // No unverified rotating slots: keep the Staff selection and the
+            // three custom builds intact if either inventory source is down.
           }
         }
         if (items.length) swapSection('#featured-grid', 'FEATURED', items.map(gridCard).join('\n'));
@@ -1672,6 +1770,103 @@
     document.querySelectorAll('.announcement-banner').forEach(el =>
       mo.observe(el, { childList: true, subtree: true }));
   })();
+  </script>
+<script id="pp-popular-buyers-script">
+(() => {
+  const host=document.getElementById('popular-buyers');
+  const grid=document.getElementById('popular-buyers-grid');
+  const cart=window.ppCartItems;
+  if(!host||!grid||!cart?.loadSnapshot)return;
+  // Exact part/color totals from Piece Pavilion's itemized 2026 orders through Dec. 27.
+  // Keep the original annual ranking. Render only variants that can be matched to current stock.
+  const picks=[
+    {no:'32607',color:'Bright Green',id:'36',name:'Plant Plate, Round 1 × 1 with 3 Layered Leaves',sold:200},
+    {no:'87079',color:'White',id:'1',name:'Tile 2 × 4',sold:101},
+    {no:'22385',color:'Dark Gray',id:'10',name:'Tile, Modified 2 × 3 Pentagonal',sold:61},
+    {no:'15533',color:'Medium Nougat',id:'150',name:'Brick, Modified 1 × 4 with Masonry Profile',sold:50},
+    {no:'19119',color:'Dark Green',id:'80',name:'Plant Flower Stem with Bar and 6 Stems',sold:45}
+  ];
+  const maxAge=6*60*60*1000;
+  function select(stock,catalog,now) {
+    const observed=Date.parse(stock?.observedAt);
+    if(stock?.version!==1||!Array.isArray(stock.rows)||stock.rows.length>8000||
+       !Number.isFinite(observed)||observed>now||now-observed>=maxAge)return [];
+    const rich=new Map();
+    for(const row of catalog) {
+      const lot=String(row?.lot||'');
+      if(!/^\d{4,15}$/.test(lot))continue;
+      rich.set(lot,rich.has(lot)?null:row);
+    }
+    const exact=new Map();
+    for(const row of stock.rows) {
+      if(!/^\d{4,15}$/.test(row?.lot||''))continue;
+      exact.set(row.lot,exact.has(row.lot)?null:row);
+    }
+    return picks.flatMap(pick=>{
+      const candidates=[...exact.values()].filter(row=>{
+        if(!row||row.no!==pick.no||row.color!==pick.color||
+           !['New','Used'].includes(row.cond)||!Number.isSafeInteger(row.qty)||row.qty<1||
+           !Number.isSafeInteger(row.cents)||row.cents<1)return false;
+        const f=rich.get(row.lot);
+        return f&&f.type==='PART'&&String(f.no)===pick.no&&String(f.color_id)===pick.id&&
+          f.color===pick.color&&f.cond===row.cond&&Number(f.qty)>0&&Math.round(Number(f.price)*100)===row.cents;
+      }).sort((a,b)=>a.cents-b.cents||b.qty-a.qty||a.lot.localeCompare(b.lot));
+      return candidates.length?[{...pick,row:candidates[0]}]:[];
+    });
+  }
+  const node=(tag,cls,value)=>{
+    const el=document.createElement(tag);
+    if(cls)el.className=cls;
+    if(value!==undefined)el.textContent=value;
+    return el;
+  };
+  function render(matches) {
+    const signature=JSON.stringify(matches.map(p=>[p.row.lot,p.row.qty,p.row.cents,p.row.cond]));
+    if(signature===grid.dataset.signature){host.hidden=!matches.length;return;}
+    const cards=matches.map(p=>{
+      const row=p.row;
+      const href='https://store.bricklink.com/PiecePavilion?itemID='+encodeURIComponent(row.lot);
+      const img='https://img.bricklink.com/ItemImage/PN/'+p.id+'/'+encodeURIComponent(p.no)+'.png';
+      const card=node('article','pp-popular-card');
+      const imageLink=node('a','pp-popular-image');imageLink.href=href;imageLink.target='_blank';imageLink.rel='noopener';
+      const image=node('img');image.src=img;image.alt=p.color+' '+p.name;image.loading='lazy';imageLink.append(image);
+      const details=node('div','pp-popular-details');
+      details.append(node('span','pp-popular-stat',p.sold+' units ordered in 2026'));
+      const name=node('h3');const link=node('a','',p.name);link.href=href;link.target='_blank';link.rel='noopener';name.append(link);
+      details.append(name,node('p','pp-popular-variant',p.color+' · '+row.cond+' · #'+p.no));
+      const actions=node('div','pp-popular-actions');
+      const buy=node('a','pp-popular-store','View on BrickLink →');buy.href=href;buy.target='_blank';buy.rel='noopener';
+      const button=node('button','add-cart-btn','+ Cart');button.type='button';
+      Object.assign(button.dataset,{lot:row.lot,no:p.no,name:p.name,price:(row.cents/100).toFixed(2),img});
+      actions.append(buy,button);details.append(actions);card.append(imageLink,details);return card;
+    });
+    grid.replaceChildren(...cards);grid.dataset.signature=signature;
+    host.hidden=!matches.length;
+    window.dispatchEvent(new Event('pp:cart-buttons-rendered'));
+  }
+  let pending=false,last=0,expiry;
+  const refresh=async(force=false)=>{
+    if(document.hidden||pending||(!force&&Date.now()-last<300000))return;
+    pending=true;last=Date.now();
+    try{
+      const [resp]=await Promise.all([
+        fetch('/cart/stock.json',{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout?.(8000)}),
+        cart.loadSnapshot(true)
+      ]);
+      if(!resp.ok)throw Error('stock unavailable');
+      const stock=await resp.json();
+      const matches=select(stock,cart.catalog(),Date.now());
+      render(matches);
+      clearTimeout(expiry);
+      if(matches.length)expiry=setTimeout(()=>render([]),Math.max(0,Date.parse(stock.observedAt)+maxAge-Date.now()));
+    }catch(_){render([]);}
+    finally{pending=false;}
+  };
+  refresh(true);
+  setInterval(refresh,300000);
+  window.addEventListener('pageshow',()=>refresh(true));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
+})();
   </script>
 </body>
 </html>

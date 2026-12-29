@@ -21,7 +21,7 @@
     if(kind==='new-releases')return id?{title:'New Releases',picks:roundupPicks()}:null;
     return lists[kind]?.find(item=>item.id===id);
   }
-  let state, busy=false, loaded=false, failures=[];
+  let state, liveBlog=null, busy=false, loaded=false, failures=[];
   function status(message,error=false){
     $('status').dataset.error=String(error);
     $('status').textContent=message;
@@ -194,6 +194,10 @@
   function showLive(){
     const kind=featuredKind(state);
     const title=kind==='new-releases'?'New Releases':lists[kind]?.find(item=>item.id===state.id)?.title;
+    if(kind==='blog'&&liveBlog?.automatic&&liveBlog.post){
+      $('live').textContent='Live: '+liveBlog.post.title+' (automatically updated to the latest published blog).';
+      return;
+    }
     $('live').textContent=state.kind==='hidden'?'Live: this spot is hidden.'
       :state.kind==='default'?'Live: the current Newsroom setting still controls this spot until you publish a choice.'
       :title?'Live: '+title:'Saved story is currently unavailable in the public list.';
@@ -209,6 +213,7 @@
       if(state.card) cards.set(liveKind+':'+state.id,{...state.card});
       if(state.summary) summaries.set(liveKind+':'+state.id,state.summary);
       lists.blog=blog.status==='fulfilled'?blog.value:[];
+      liveBlog=liveKind==='blog'&&lists.blog.length?await PPFeatured.featuredBlog(state,lists.blog):null;
       const newsValue=news.status==='fulfilled'?news.value:null;
       lists.newsroom=Array.isArray(newsValue?.pages)?newsValue.pages.filter(page=>typeof page.id==='string'&&typeof page.title==='string'&&page.title.trim()):[];
       failures=[...(blog.status==='rejected'?['blog']:[]),...(!newsValue?['Newsroom']:[]),...(releases.status==='rejected'?['New Releases']:[])];
@@ -220,7 +225,7 @@
       if(missing.length){
         try{lists['new-set'].push(...(await PPFeatured.releaseSets(false)).filter(item=>missing.includes(item.number)));}catch{}
       }
-      selection.blog=liveKind==='blog'?state.id:'';
+      selection.blog=liveKind==='blog'?(liveBlog?.post?.id||state.id):'';
       selection.newsroom=state.kind==='newsroom'?state.id:(state.kind==='default'?newsValue?.layout?.homepageId||'':'');
       $('kind').value=liveKind==='default'?'newsroom':liveKind;
       loaded=true;showLive();refresh();
@@ -249,8 +254,10 @@
     try{
       const saved=await json(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)});
       if(saved.kind!==change.kind||saved.id!==change.id||saved.summary!==change.summary.trim()||!saved.card||typeof saved.updatedAt!=='string') throw new Error('Could not confirm the change. Reload to check the live setting.');
-      state=saved;showLive();setCoverStatus('');
-      status(kind==='hidden'?'Saved. The featured story spot is hidden.':'Saved. Your selection will appear on the public homepage.');
+      state=saved;
+      liveBlog=kind==='blog'?{post:chosenStory(kind,id),automatic:false}:null;
+      showLive();setCoverStatus('');
+      status(kind==='hidden'?'Saved. The featured story spot is hidden.':kind==='blog'?'Saved. This blog will appear until a newer article is published.':'Saved. Your selection will appear on the public homepage.');
     }catch(error){status(error.message,true);}
     finally{busy=false;canPublish();}
   });
