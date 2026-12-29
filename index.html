@@ -1539,26 +1539,88 @@
         const items = ov.newest.map(resolve).filter(Boolean);
         if (items.length) swapSection('#newest .featured-grid', 'NEWEST', items.map(gridCard).join('\n'));
       }
-      // Featured From Our Store grid.
+      // Weekly spotlight: the 12 Staff picks remain hand-selected, along with
+      // the three custom builds outside the FEATURED marker. Only the three
+      // supplemental slots rotate. Cross-check the latest feed against the
+      // exact-lot stock snapshot before presenting a rotating offer.
       if (ov.featured && ov.featured.length) {
         const items = ov.featured.map(resolve).filter(Boolean);
-        // Three approved supplemental picks for the full 12-item Staff lineup.
-        // Match the exact inventory lot, and never duplicate a Staff-selected card.
-        // If Staff clears or shortens the manual lineup, keep its intended size.
         if (ov.featured.length === 12 && items.length > 0) {
-          const extra = [
-            { no:'col477', lot:'538629147', type:'MINIFIG' },
-            { no:'min163', lot:'550077219', type:'MINIFIG' },
-            { no:'2431pb0499', lot:'577396118', type:'PART' },
-          ];
-          const seen = new Set(items.map(it => String(it.lot)));
-          for (const pick of extra) {
-            const hit = (byNo.get(pick.no.toUpperCase()) || []).find(it =>
-              String(it.lot) === pick.lot && it.type === pick.type && Number(it.qty) > 0);
-            if (hit && !seen.has(pick.lot)) {
-              items.push(hit);
-              seen.add(pick.lot);
+          const weeklyPicks = (latest, stock, manual, finder, now) => {
+            const observed = Date.parse(stock?.observedAt), latestAt = Date.parse(latest?.observedAt);
+            if (!Number.isFinite(observed) || latestAt !== observed ||
+                now < observed || now - observed > 6 * 60 * 60 * 1000 ||
+                !Array.isArray(stock.rows) || !Array.isArray(latest.rows)) return [];
+            const exact = new Map();
+            for (const row of stock.rows) {
+              const lot = String(row.lot || '');
+              if (lot) exact.set(lot, exact.has(lot) ? null : row);
             }
+            const finderLots = new Map();
+            for (const row of (finder.items || [])) {
+              const lot = String(row.lot || '');
+              if (lot) finderLots.set(lot, finderLots.has(lot) ? null : row);
+            }
+            const seenLots = new Set(manual.map(it => String(it.lot)));
+            const seenNos = new Set(manual.map(it => String(it.no).toUpperCase()));
+            const interests = row => {
+              if (row.type === 'MINIFIG' || row.type === 'SET' || row.type === 'GEAR') return 4;
+              if (/pattern|print|decorat/i.test(row.name)) return 3;
+              if (/minifigure|animal|tree|flower|food|snowshoe|weapon|utensil/i.test(row.name)) return 2;
+              if (/glow in dark|trans-neon|chrome|metallic/i.test(row.color)) return 1;
+              return 0;
+            };
+            const pool = latest.rows.filter(row => {
+              const lot = String(row?.lot || ''), found = exact.get(lot), cartRow = finderLots.get(lot);
+              const added = Date.parse(row?.addedAt);
+              return /^\d{4,15}$/.test(lot) && !seenLots.has(lot) &&
+                !seenNos.has(String(row.no || '').toUpperCase()) &&
+                found && cartRow && /^[-\w]+$/.test(String(row.no || '')) && row.name &&
+                ['PART','MINIFIG','SET','GEAR'].includes(row.type) &&
+                /^\d+$/.test(String(row.color_id)) &&
+                found.no === row.no && found.color === row.color && found.cond === row.cond &&
+                cartRow.no === row.no && cartRow.type === row.type && cartRow.color === row.color &&
+                String(cartRow.color_id) === String(row.color_id) && cartRow.cond === row.cond &&
+                Number(cartRow.qty) === row.qty && Math.round(Number(cartRow.price)*100) === row.cents &&
+                Number.isInteger(found.qty) && found.qty > 0 && found.qty === row.qty &&
+                Number.isInteger(found.cents) && found.cents > 0 && found.cents === row.cents &&
+                Number.isFinite(added) && added <= observed && interests(row) > 0;
+            }).sort((a, b) => interests(b) - interests(a) ||
+              Date.parse(b.addedAt) - Date.parse(a.addedAt) || Number(b.lot) - Number(a.lot));
+            // One item per catalog number, favoring the newer exact lot.
+            const unique = pool.filter(row => {
+              const no = String(row.no).toUpperCase();
+              if (seenNos.has(no)) return false;
+              seenNos.add(no);
+              return true;
+            }).slice(0, 15);
+            if (!unique.length) return [];
+            // Reproducible Monday-to-Monday rotation in the shop's time zone.
+            // Changes within a week only when the inventory feed changes.
+            const parts = new Intl.DateTimeFormat('en-US', {
+              timeZone:'America/New_York', year:'numeric', month:'numeric', day:'numeric'
+            }).formatToParts(new Date(now));
+            const part = key => Number(parts.find(p => p.type === key)?.value);
+            const localDay = Date.UTC(part('year'), part('month') - 1, part('day'));
+            const week = Math.floor((localDay - Date.UTC(2026,11,28)) / 604800000);
+            const start = ((week * 3) % unique.length + unique.length) % unique.length;
+            const count = Math.min(3, unique.length);
+            return Array.from({length:count}, (_, i) => {
+              const row = unique[(start + i) % unique.length];
+              return {...row, price:row.cents/100};
+            });
+          };
+          try {
+            const [latestRes, stockRes] = await Promise.all([
+              fetch('/new-items/latest.json', {cache:'no-store',signal:AbortSignal.timeout?.(4000)}),
+              fetch('/cart/stock.json', {cache:'no-store',signal:AbortSignal.timeout?.(4000)})
+            ]);
+            if (latestRes.ok && stockRes.ok) {
+              items.push(...weeklyPicks(await latestRes.json(), await stockRes.json(), items, inv, Date.now()));
+            }
+          } catch (_) {
+            // No unverified rotating slots: keep the Staff selection and the
+            // three custom builds intact if either inventory source is down.
           }
         }
         if (items.length) swapSection('#featured-grid', 'FEATURED', items.map(gridCard).join('\n'));
