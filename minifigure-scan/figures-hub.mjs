@@ -1,5 +1,6 @@
 import {scannerDay,categoryOrder,archive} from './figures-model.mjs?v=20261216-12';
-import {attachChecklist, resetChecklistViews} from './series-checklists.mjs?v=2';
+import {attachChecklist, resetChecklistViews} from './series-checklists.mjs?v=20261229-collection-stars';
+import {checklistChanged} from './collection.mjs?v=2';
 const by=id=>document.getElementById(id);
 const el=(t,s)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;return n;};
 // Categories matched to BrickLink's public Collectible Minifigures catalog tree.
@@ -71,7 +72,10 @@ function archiveGroup(label,expanded,key=label){
   const group=el('details');
   group.dataset.key=key;
   group.open=expanded.has(key);
-  group.append(el('summary',label));
+  group.dataset.collectionGroup='';
+  const summary=el('summary',label);
+  const star=el('span',' ★');star.className='collection-star group-collection-star';star.hidden=true;star.setAttribute('role','img');star.setAttribute('aria-label','Contains collected figures');
+  summary.append(star);group.append(summary);
   return group;
 }
 function waveList(waves,expanded,category){
@@ -96,6 +100,16 @@ function waveList(waves,expanded,category){
   }
   return list;
 }
+function refreshGroupCollectionStars() {
+  const root=by('figure-groups');
+  if(!root)return;
+  for(const group of root.querySelectorAll('[data-collection-group]')){
+    const star=group.firstElementChild?.querySelector('.group-collection-star');
+    if(star)star.hidden=!group.querySelector('.series-checklist[data-has-collected="true"]');
+  }
+}
+window.addEventListener(checklistChanged,refreshGroupCollectionStars);
+window.addEventListener('storage',refreshGroupCollectionStars);
 const picker=by('series-jump');
 function refreshPicker(root,available){
   if(!picker)return;
@@ -185,6 +199,7 @@ function render(now=new Date()){
       return [group];
     });
     root.replaceChildren(...groups);
+    refreshGroupCollectionStars();
     refreshPicker(root,today.available);
   }
   last=today.day;
