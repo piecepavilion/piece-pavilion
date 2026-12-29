@@ -611,9 +611,22 @@ function drawWallColorChoices(item){
   }
   swatches.hidden=!modern.length;
 }
+function syncWallMode(){
+  const enabled=$("wallMode").checked;
+  if(enabled)$("scanKind").value="part";
+  $("scanKind").disabled=enabled;
+}
 $("wallMode").addEventListener("change",()=>{
-  if($("wallMode").checked)$("scanKind").value="part";
+  syncWallMode();
+  // A result belongs to the mode in which it was identified. Discard it and
+  // cancel pending lookups rather than show a stale result under a new mode.
+  if(activeItem?.type!=="S"){
+    startActivity($("wallMode").checked?
+      "Pick a Brick mode on. Take a photo or check an exact part number.":
+      "Pick a Brick mode off. Scan an item or check an exact part number.");
+  }
 });
+syncWallMode();
 function showItem(item, focus){
   activeItem = item;
   $("result").hidden = false;
@@ -1000,6 +1013,8 @@ for (const id of ["cameraInput","fileInput"]){
 $("partColor").addEventListener("change",()=>{
   if(activeItem?.type!=="P") return;
   const chosen = activeItem.palette.find(c=>c.id===$("partColor").value);
+  // Quantities refer to the exact color previously selected, not this one.
+  $("wallQty").value="";
   const item = {...activeItem,color:chosen?.id || "",colorName:chosen?.name || ""};
   if (chosen) item.note = item.note.replace(/(?:^| )Choose the piece’s color to see its prices\.$/,"");
   showItem(item,false);
