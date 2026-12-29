@@ -422,8 +422,15 @@
     const hero = el("section", "ppcl-hero");
     const intro = el("div", "ppcl-hero-copy");
     const deck = el("p", "ppcl-deck", "Limited-time BrickLink deals from our store.");
+    const guide = el("p", "pp-context-guide");
+    const guideLink = el("a", "", "Guide: Finding Clearance deals ");
+    guideLink.href = "/blog/four-ways-to-use-piece-pavilion-8752efe0/";
+    const guideArrow = el("span", "", "→");
+    guideArrow.setAttribute("aria-hidden", "true");
+    guideLink.append(guideArrow);
+    guide.append(guideLink);
     intro.append(el("p", "ppcl-eyebrow", "PIECE PAVILION"),
-      el("h1", "ppcl-headline", "Clearance"), deck);
+      el("h1", "ppcl-headline", "Clearance"), deck, guide);
     const counter = el("div", "ppcl-counter");
     const countNumber = el("strong", "", "—");
     const countCaption = el("span", "", "Active deals");
