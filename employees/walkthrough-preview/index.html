@@ -21,7 +21,7 @@ video.addEventListener('error',()=>{status.hidden=false;status.textContent='The 
 try{
 const data=await get('all');step='playback folder';const folder=data.folders.find(f=>f.name==='Walkthrough playback settings');if(!folder)throw Error('config');
 const drafts=await get(folder.id);step='playback configuration';const item=drafts.items.find(x=>x.title==='Home HD playback configuration');if(!item)throw Error('config');
-const u=new URL(item.link);const match=u.hash.match(/^#key=([A-Za-z0-9_-]{43})$/);if(u.origin!==location.origin||u.pathname!=='/employees/walkthrough-preview/'||!match||u.username||u.password)throw Error('config');
+const u=new URL(item.link,location.origin);const match=u.hash.match(/^#key=([A-Za-z0-9_-]{43})$/);if(u.origin!==location.origin||u.pathname!=='/employees/walkthrough-preview/'||!match||u.username||u.password)throw Error('config');
 step='secure playback';const raw=Uint8Array.from(atob(match[1].replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0));
 const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);raw.fill(0);
 step='media manifest';status.textContent='Loading the full-quality video…';
