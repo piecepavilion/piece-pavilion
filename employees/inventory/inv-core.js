@@ -60,17 +60,21 @@
     return 0;
   }
 
-  /**
-   * Whole calendar days between a YYYY-MM-DD string and now, in UTC, so the
-   * count never drifts by one across a timezone or a daylight-saving change.
-   */
+  // BrickLink date-only values are the store's Eastern calendar dates.
+  // Shift by calendar days, not elapsed hours, so DST cannot change the date.
+  var EASTERN_DATE = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  function easternDateISO(nowMs, offsetDays) {
+    var parts = EASTERN_DATE.formatToParts(new Date(nowMs == null ? Date.now() : nowMs));
+    var get = function (type) { return Number(parts.find(function(p){return p.type===type;}).value); };
+    var day = new Date(Date.UTC(get("year"), get("month") - 1, get("day") - (offsetDays || 0)));
+    return day.toISOString().slice(0,10);
+  }
   function daysBetween(isoDate, nowMs) {
     if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(isoDate || "")) return null;
-    var p = isoDate.split("-");
-    var then = Date.UTC(+p[0], +p[1] - 1, +p[2]);
-    var n = new Date(nowMs);
-    var today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
-    return Math.floor((today - then) / 86400000);
+    return Math.round((Date.parse(easternDateISO(nowMs,0)+"T00:00:00Z") -
+      Date.parse(isoDate+"T00:00:00Z")) / 86400000);
   }
 
   // -------------------------------------------------------------- decorate
@@ -346,6 +350,7 @@
     fracToNum: fracToNum,
     compareSizes: compareSizes,
     daysBetween: daysBetween,
+    easternDateISO: easternDateISO,
     decorate: decorate,
     facets: facets,
     matchesText: matchesText,
