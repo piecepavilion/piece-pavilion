@@ -135,7 +135,7 @@
     .bl-grid td textarea{min-height:36px;line-height:1.3;font-family:'Nunito'}
     .bl-grid td input:focus, .bl-grid td textarea:focus, .bl-grid td select:focus{background:#fff8d6;box-shadow:inset 0 0 0 2px var(--yellow)}
     .bl-grid td.num input{text-align:right;font-family:'JetBrains Mono','Consolas',monospace}
-    .bl-grid-wrap{overflow-x:auto;margin-top:4px}
+    .bl-grid-wrap{overflow-x:auto;margin-top:4px}\n    .bl-grid{min-width:880px}\n    .bl-grid select[data-k="MANUALTYPE"]{cursor:pointer;box-sizing:border-box}\n    .bl-grid select[data-k="MANUALTYPE"][hidden]{display:none!important}
     .grid-col-rownum{width:68px;min-width:68px;background:#f3f4f6!important;color:var(--muted);text-align:center;font-weight:700;font-family:'JetBrains Mono','Consolas',monospace;font-size:.8rem;padding:6px 2px!important;user-select:none}
     .grid-col-del{width:32px;text-align:center!important;padding:0!important}
     .grid-col-del button{background:transparent;border:none;color:var(--muted);font-size:1.1rem;font-weight:700;width:100%;height:100%;padding:8px 0;cursor:pointer;line-height:1}
@@ -417,7 +417,7 @@
             <thead>
               <tr>
                 <th class="grid-col-rownum">#</th>
-                <th style="width:13%">Part ID</th>
+                <th style="width:13%">Item ID / Type</th>
                 <th style="width:10%">Color</th>
                 <th style="width:7%">Qty</th>
                 <th style="width:9%">Price</th>
@@ -558,7 +558,7 @@
 
     <details>
       <summary>Required fields &amp; valid values (click to expand)</summary>
-      <p><strong>Required per item:</strong> <code>ITEMTYPE</code>, <code>ITEMID</code>, <code>QTY</code>, <code>PRICE</code>, <code>CONDITION</code>. For parts and minifigs you also need <code>COLOR</code> (color ID). <em>Tip: your sheet probably says "MINQTY" or "Quantity" — the converter maps those to QTY automatically.</em></p>
+      <p><strong>Required per item:</strong> <code>ITEMTYPE</code>, <code>ITEMID</code>, <code>QTY</code>, <code>PRICE</code>, <code>CONDITION</code>. Use the exact <code>COLOR</code> for parts and color 0 (Not Applicable) for whole minifigures. <em>Tip: your sheet probably says "MINQTY" or "Quantity" — the converter maps those to QTY automatically.</em></p>
       <p><strong>ITEMTYPE:</strong> <code>P</code> = Part, <code>M</code> = Minifig, <code>S</code> = Set, <code>G</code> = Gear, <code>B</code> = Book, <code>C</code> = Catalog, <code>I</code> = Instruction, <code>O</code> = Original Box</p>
       <p><strong>CONDITION:</strong> <code>N</code> = New, <code>U</code> = Used</p>
       <p><strong>Optional:</strong> <code>DESCRIPTION</code>, <code>REMARKS</code>, <code>MYCOST</code>, <code>BULK</code>, <code>SALE</code>, <code>STOCKROOM</code>, <code>RETAIN</code>, <code>SUBCONDITION</code>, <code>TIERQTY1..3</code>, <code>TIERPRICE1..3</code>, <code>BUYERUSERNAME</code>, <code>NOTIFY</code></p>
@@ -878,9 +878,8 @@
   }
 
   function buildXML(items){
-    // XML declaration at top. BrickLink's own exports include this and some
-    // of their parsers refuse files without it.
-    const lines = ['<?xml version="1.0" encoding="UTF-8"?>', "<INVENTORY>"];
+    // BrickLink's current bulk-upload format starts directly with INVENTORY (no declaration).
+    const lines = ["<INVENTORY>"];
     items.forEach(it => {
       lines.push("  <ITEM>");
       FIELD_ORDER.forEach(k => {
@@ -1352,7 +1351,7 @@
           if(values.SUBCONDITION&&values.CONDITION!=="U")throw Error("Item "+(i+1)+": this file has a Used-only subcondition.");
         }
       }
-      const xml=changed?'<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(model.doc.documentElement):file.xml;
+      const xml=changed?new XMLSerializer().serializeToString(model.doc.documentElement):file.xml;
       if(xml===file.xml && title===file.title){savedEditor.close();return;}
       const db=await openXmlFolderDb(), tx=db.transaction(["folders","batches"],"readwrite"), done=txDone(tx);
       const batches=tx.objectStore("batches"), folders=tx.objectStore("folders");
@@ -1455,7 +1454,7 @@
     const tr = document.createElement("tr");
     tr.innerHTML =
       '<td class="grid-col-rownum"><span class="xml-row-ref"><button type="button" class="xml-row-photo" title="View BrickLink photo" aria-label="View BrickLink photo for row '+n+'"><span aria-hidden="true">🖼️</span></button><span class="xml-row-number">'+n+'</span></span></td>' +
-      '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /><input type="hidden" data-k="IMPORTTYPE" /><input type="hidden" data-k="PARTOUT" /><small class="set-import-item-type" hidden></small></td>' +
+      '<td><input type="text" data-k="ITEMID" autocomplete="off" placeholder="e.g. 3005" /><select data-k="MANUALTYPE" aria-label="Item type" title="Choose the BrickLink item type" style="font-size:.78rem;padding:5px 3px;border-top:1px solid #e5e7eb"><option value="">Auto (Part)</option><option value="P">Part</option><option value="M">Minifigure</option><option value="S">Set</option><option value="G">Gear</option><option value="I">Instructions</option><option value="B">Book</option><option value="C">Catalog</option><option value="O">Original box</option></select><input type="hidden" data-k="IMPORTTYPE" /><input type="hidden" data-k="PARTOUT" /><small class="set-import-item-type" hidden></small></td>' +
       '<td><input type="text" data-k="COLOR"  autocomplete="off" placeholder="5 or red" /><button type="button" class="xml-color-review" hidden>Check color</button></td>' +
       '<td class="num"><input type="text" inputmode="numeric" data-k="QTY" autocomplete="off" placeholder="1" /></td>' +
       '<td class="num"><input type="text" inputmode="decimal" data-k="PRICE" autocomplete="off" placeholder="0.00" /></td>' +
@@ -1479,6 +1478,25 @@
   const partOutTypeRank=type=>type==="I"?0:type==="M"?1:type==="P"?2:3;
   function gridBit(tr,key){ return tr.querySelector('[data-k="'+key+'"]'); }
   function isSetImportRow(tr){ return Boolean(gridBit(tr,"IMPORTTYPE").value); }
+  function inferredItemType(id){
+    return /^(?:sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)\d+[a-z0-9]*$/i.test(id) ? "M" : "P";
+  }
+  function rowItemType(tr){
+    return gridBit(tr,"IMPORTTYPE").value || gridBit(tr,"MANUALTYPE").value || inferredItemType(gridBit(tr,"ITEMID").value.trim());
+  }
+  function typeHasNoColor(type){return /^[MSBCIO]$/.test(type);}
+  function rowColor(tr){
+    return typeHasNoColor(rowItemType(tr)) ? "0" : colorNameToId(gridBit(tr,"COLOR").value.trim());
+  }
+  function syncManualType(tr){
+    const selector=gridBit(tr,"MANUALTYPE"), color=gridBit(tr,"COLOR");
+    selector.hidden=isSetImportRow(tr);
+    if(isSetImportRow(tr))return;
+    selector.options[0].textContent="Auto ("+(inferredItemType(gridBit(tr,"ITEMID").value.trim())==="M"?"Minifigure":"Part")+")";
+    const noColor=typeHasNoColor(rowItemType(tr));
+    if(noColor){color.value="0";color.readOnly=true;}
+    else{if(color.readOnly&&color.value==="0")color.value="";color.readOnly=false;}
+  }
   function importKey(tr){
     return ["ITEMID","COLOR","CONDITION"].map(k=>gridBit(tr,k).value.trim()).join("|");
   }
@@ -1619,7 +1637,7 @@
     clearPartPhoto();
     const row=button.closest("tr");
     const item=gridBit(row,"ITEMID").value.trim();
-    const type=gridBit(row,"IMPORTTYPE").value.trim()||"P";
+    const type=rowItemType(row);
     const input=gridBit(row,"COLOR").value.trim();
     const colorId=colorNameToId(input);
     const validItem=/^[a-z0-9][a-z0-9_.+-]{0,79}$/i.test(item);
@@ -1684,7 +1702,9 @@
       el.addEventListener("input", () => {
         const tr = el.closest("tr");
         if (el.dataset.k === "ITEMID") autoFillOnPartId(tr);
-        if (["ITEMID","COLOR","CONDITION"].includes(el.dataset.k)) autoPriceRow(tr);
+        if (el.dataset.k === "MANUALTYPE" && gridBit(tr,"PRICE").value.trim()) tr.dataset.priceManual="1";
+        syncManualType(tr);
+        if (["ITEMID","COLOR","CONDITION","MANUALTYPE"].includes(el.dataset.k)) autoPriceRow(tr);
         // Mark that the price was typed by hand so auto-price doesn't overwrite it.
         if (el.dataset.k === "PRICE") tr.dataset.priceManual = "1";
         recountGrid(); saveGridDebounced(); flagRow(tr);
@@ -1693,11 +1713,13 @@
       el.addEventListener("change", () => {
         const tr = el.closest("tr");
         // Condition is a <select> — only fires 'change' on selection, not 'input'.
-        if (["ITEMID","COLOR","CONDITION"].includes(el.dataset.k)) autoPriceRow(tr);
+        if (el.dataset.k === "MANUALTYPE" && gridBit(tr,"PRICE").value.trim()) tr.dataset.priceManual="1";
+        syncManualType(tr);
+        if (["ITEMID","COLOR","CONDITION","MANUALTYPE"].includes(el.dataset.k)) autoPriceRow(tr);
         recountGrid(); saveGridDebounced(); flagRow(tr);
       });
       el.addEventListener("keydown", (e) => {
-        if (e.isComposing || e.defaultPrevented) return;
+        if (e.isComposing || e.defaultPrevented || (el.dataset.k==="MANUALTYPE" && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))) return;
         if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey &&
             ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
           const cell = el.closest("td");
@@ -1730,12 +1752,13 @@
     if (!tr) return;
     const get = (k) => (tr.querySelector('[data-k="'+k+'"]').value || "").trim();
     const partId = get("ITEMID");
+    syncManualType(tr);
     const importedType = get("IMPORTTYPE");
     const badge=tr.querySelector(".set-import-item-type");
     badge.hidden=!importedType||!partId;
     badge.textContent=({P:"Part",M:"Minifigure",I:"Instructions",S:"Set",B:"Book",G:"Gear",C:"Catalog",U:"Unsorted lot"})[importedType]||"";
     checkImportedPrice(tr);
-    window.PPXmlVariantReview?.update(tr,{part:partId,color:colorNameToId(get("COLOR")),type:importedType,condition:get("CONDITION")});
+    window.PPXmlVariantReview?.update(tr,{part:partId,color:colorNameToId(get("COLOR")),type:rowItemType(tr),condition:get("CONDITION")});
     if (!partId){
       tr.classList.remove("row-complete"); tr.classList.remove("row-err");
       return;
@@ -1745,7 +1768,7 @@
     tr.classList.toggle("row-err", !ok);
   }
   function gridXmlSignature(){
-    const keys=["ITEMID","IMPORTTYPE","COLOR","QTY","PRICE","CONDITION","REMARKS","DESCRIPTION","PARTOUT"];
+    const keys=["ITEMID","IMPORTTYPE","COLOR","QTY","PRICE","CONDITION","REMARKS","DESCRIPTION","PARTOUT","MANUALTYPE"];
     return JSON.stringify(Array.from(GRID_BODY.rows,tr=>keys.map(k=>gridBit(tr,k).value.trim()))
       .filter(row=>row[0]||row[1]));
   }
@@ -1944,13 +1967,12 @@
       }
       const cond = condRaw.toUpperCase();
       const colorRaw = get("COLOR");
-      const isMinifig = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(no);
-      const color = colorRaw ? colorNameToId(colorRaw) : "";
-      if (!isMinifig && !color){
+      const type = rowItemType(tr);
+      const color = rowColor(tr);
+      if (!color){
         if (dbgEarly) dbgEarly.textContent = "price: " + no + " waiting for Color (couldn't resolve '" + colorRaw + "')";
         return;
       }
-      const type = isMinifig ? "M" : "P";
       const priceEl = tr.querySelector('[data-k="PRICE"]');
       priceEl.placeholder = "fetching...";
       const qs = "no=" + encodeURIComponent(no) +
@@ -1967,6 +1989,7 @@
           const text = await r.text();
           let j = null;
           try { j = JSON.parse(text); } catch(_){}
+          if (!tr.isConnected || get("ITEMID")!==no || rowItemType(tr)!==type || rowColor(tr)!==color || get("CONDITION").toUpperCase()!==cond) return;
           priceEl.placeholder = "0.00";
           if (!r.ok){
             if (dbg) dbg.textContent = "price: HTTP " + r.status + " for " + no + ". " + text.slice(0, 80);
@@ -2139,7 +2162,8 @@
         return;
       }
       const colorRaw = get("COLOR");
-      const color = colorNameToId(colorRaw);
+      const type = rowItemType(tr);
+      const color = rowColor(tr);
       const qty = get("QTY");
       const rawPrice = get("PRICE");
       const price = setListingPrices?normalizedListingPrice(rawPrice):rawPrice;
@@ -2150,9 +2174,9 @@
       else if(setListingPrices&&(!/^\d+$/.test(qty)||!Number.isSafeInteger(Number(qty))||Number(qty)<1))problems.push("Row "+n+": Qty must be a positive whole number");
       if (!price) problems.push("Row " + n + (rawPrice&&setListingPrices ? ": Use a valid price of at least $0.01 after rounding" : ": Price missing"));
       if (!cond) problems.push("Row " + n + ": Condition missing");
-      if (!colorRaw) problems.push("Row " + n + ": Color missing");
-      if (colorRaw && !color) problems.push("Row " + n + ': Color "' + colorRaw + '" not recognized');
-      rows.push({ ITEMTYPE:get("IMPORTTYPE")||"P", ITEMID:itemid, COLOR:color, QTY:qty, PRICE:price,
+      if (!typeHasNoColor(type) && !colorRaw) problems.push("Row " + n + ": Color missing");
+      if (!typeHasNoColor(type) && colorRaw && !color) problems.push("Row " + n + ': Color "' + colorRaw + '" not recognized');
+      rows.push({ ITEMTYPE:type, ITEMID:itemid, COLOR:color, QTY:qty, PRICE:price,
                   CONDITION:cond, REMARKS:remarks, DESCRIPTION:desc, provenance:get("PARTOUT") });
     });
     if (!rows.length){ clearXmlOutput(); gridMsg("err", "No rows filled in. Type at least one Part ID."); return; }
@@ -5432,10 +5456,9 @@
       const cond = (get("CONDITION") || "N").toUpperCase();
       if (!no) return;
       // Minifig items (sh*, njo*, col*, cas*, etc.) don't need a color.
-      const isMinifig = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(no);
-      const color = colorRaw ? colorNameToId(colorRaw) : "";
-      if (!isMinifig && !color) return;
-      targets.push({ tr, no, color: color || "", cond, type: isMinifig ? "M" : "P" });
+      const type=rowItemType(tr), color=rowColor(tr);
+      if (!color) return;
+      targets.push({ tr, no, color, cond, type });
     });
     if (!targets.length){
       gridMsg("warn", "No manual part rows to price. Set import rows keep their verified prices or stay blank.");
@@ -5461,7 +5484,7 @@
           // qty_avg_price is the lot-weighted average — usually more accurate
           // than the simple average when a small lot inflates min/max.
           const price = j.qty_avg_price > 0 ? j.qty_avg_price : j.avg_price;
-          if (price > 0){
+          if (price > 0 && tr.isConnected && gridBit(tr,"ITEMID").value.trim()===no && rowItemType(tr)===type && rowColor(tr)===color && (gridBit(tr,"CONDITION").value.trim()||"N").toUpperCase()===cond){
             const el = tr.querySelector('[data-k="PRICE"]');
             el.value = Number(price).toFixed(2);
             flagRow(tr);
@@ -5489,10 +5512,9 @@
       const get = (k) => gridBit(tr,k).value.trim();
       const no = get("ITEMID");
       const cond = get("CONDITION");
-      const type = /^(sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)/i.test(no) ? "M" : "P";
-      const color = colorNameToId(get("COLOR"));
+      const type=rowItemType(tr), color=rowColor(tr);
       if (!tr.isConnected || !GRID_BODY.contains(tr) || isSetImportRow(tr) ||
-          get("PRICE") || !no || !/^[NU]$/.test(cond) || (type === "P" && !color)) return "";
+          get("PRICE") || !no || !/^[NU]$/.test(cond) || (!color)) return "";
       return new URLSearchParams({no,type,condition:cond,...(color ? {color_id:color} : {})}).toString();
     };
     const targets = Array.from(GRID_BODY.rows, (tr) => ({tr, qs:key(tr)})).filter(({qs}) => qs);
