@@ -569,7 +569,7 @@
       <p><strong>Required per item:</strong> <code>ITEMTYPE</code>, <code>ITEMID</code>, <code>QTY</code>, <code>PRICE</code>, <code>CONDITION</code>. Use the exact <code>COLOR</code> for parts and color 0 (Not Applicable) for whole minifigures. <em>Tip: your sheet probably says "MINQTY" or "Quantity" — the converter maps those to QTY automatically.</em></p>
       <p><strong>ITEMTYPE:</strong> <code>P</code> = Part, <code>M</code> = Minifig, <code>S</code> = Set, <code>G</code> = Gear, <code>B</code> = Book, <code>C</code> = Catalog, <code>I</code> = Instruction, <code>O</code> = Original Box</p>
       <p><strong>CONDITION:</strong> <code>N</code> = New, <code>U</code> = Used</p>
-      <p><strong>Optional:</strong> <code>DESCRIPTION</code>, <code>REMARKS</code>, <code>MYCOST</code>, <code>BULK</code>, <code>SALE</code>, <code>STOCKROOM</code>, <code>RETAIN</code>, <code>SUBCONDITION</code>, <code>TIERQTY1..3</code>, <code>TIERPRICE1..3</code>, <code>BUYERUSERNAME</code>, <code>NOTIFY</code></p>
+      <p><strong>Optional:</strong> <code>DESCRIPTION</code>, <code>REMARKS</code>, <code>MYCOST</code>, <code>BULK</code>, <code>SALE</code>, <code>STOCKROOM</code>, <code>RETAIN</code>, <code>SUBCONDITION</code>, <code>TQ1..3</code>, <code>TP1..3</code>, <code>BUYERUSERNAME</code>, <code>NOTIFY</code></p>
     </details>
   </div>
 
@@ -596,7 +596,9 @@
     "COST":"MYCOST","MYCOSTEACH":"MYCOST",
     "COND":"CONDITION","NEW":"CONDITION","USED":"CONDITION",
     "DESC":"DESCRIPTION","NOTES":"REMARKS","REMARK":"REMARKS",
-    "BIN":"REMARKS","LOCATION":"REMARKS"
+    "BIN":"REMARKS","LOCATION":"REMARKS",
+    "TQ1":"TIERQTY1","TQ2":"TIERQTY2","TQ3":"TIERQTY3",
+    "TP1":"TIERPRICE1","TP2":"TIERPRICE2","TP3":"TIERPRICE3"
   };
   const BOOLS = {"RETAIN":1,"STOCKROOM":1,"NOTIFY":1};
 
@@ -701,10 +703,16 @@
     const n=Number(raw.replace(/,/g,""));
     return Number.isSafeInteger(n)&&n>=1?String(n):"";
   }
-  function intOnly(v){
-    if (v == null || v === "") return "";
-    const n = parseInt(String(v).replace(/[^0-9-]/g,""), 10);
-    return isFinite(n) ? String(n) : "";
+  function optionalWhole(v, key){
+    const raw=String(v??"").trim();
+    if(key==="SALE"){
+      if(!/^[+-]?\d+\s*%?$/.test(raw))return "";
+      const n=Number(raw.replace(/\s*%$/,""));
+      return Number.isSafeInteger(n)&&n>=-100&&n<=100?String(n):"";
+    }
+    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw))return "";
+    const n=Number(raw.replace(/,/g,""));
+    return Number.isSafeInteger(n)&&n>=(key==="BULK"?1:0)?String(n):"";
   }
   function unesc(s){
     if (!s) return "";
@@ -734,20 +742,11 @@
     return "";
   }
   function normItemType(v){
-    const s = String(v||"").trim().toUpperCase();
-    if (!s) return "";
-    const first = s[0];
-    if ("PMSBGCIO".indexOf(first) >= 0) return first;
-    // Spell-out fallbacks
-    if (s.startsWith("PART")) return "P";
-    if (s.startsWith("MINI")) return "M";
-    if (s.startsWith("SET"))  return "S";
-    if (s.startsWith("GEAR")) return "G";
-    if (s.startsWith("BOOK")) return "B";
-    if (s.startsWith("CAT"))  return "C";
-    if (s.startsWith("INS"))  return "I";
-    if (s.startsWith("BOX"))  return "O";
-    return "";
+    const s=String(v??"").trim().toUpperCase();
+    if(/^[PMSBGCIO]$/.test(s))return s;
+    const key=s.replace(/[\s_-]+/g,"");
+    const names={PART:"P",PARTS:"P",MINIFIG:"M",MINIFIGS:"M",MINIFIGURE:"M",MINIFIGURES:"M",SET:"S",SETS:"S",GEAR:"G",GEARITEM:"G",GEARITEMS:"G",BOOK:"B",BOOKS:"B",CATALOG:"C",CATALOGS:"C",INSTRUCTION:"I",INSTRUCTIONS:"I",BOX:"O",BOXES:"O",ORIGINALBOX:"O",ORIGINALBOXES:"O"};
+    return Object.hasOwn(names,key)?names[key]:"";
   }
   function normBool(v){
     const s = String(v||"").trim().toUpperCase();
@@ -820,7 +819,10 @@
   // ========== BUILD CLEAN XML ==========
   function cleanItem(rec){
     const out = {};
-    if (rec.ITEMTYPE)    out.ITEMTYPE   = normItemType(rec.ITEMTYPE);
+    if (String(rec.ITEMTYPE??"").trim()) {
+      out.ITEMTYPE=normItemType(rec.ITEMTYPE);
+      if(!out.ITEMTYPE)out._TYPE_INVALID=true;
+    }
     // ITEMID: preserve case EXACTLY (minifig IDs like "sw0001a" are case
     // sensitive in BrickLink). Only trim and strip surrounding junk.
     if (rec.ITEMID)      out.ITEMID     = String(rec.ITEMID).trim().replace(/\s+/g,"");
@@ -857,14 +859,15 @@
     // DESCRIPTION and REMARKS: BrickLink caps at 255 chars. Trim and clip.
     if (rec.DESCRIPTION) out.DESCRIPTION = String(rec.DESCRIPTION).trim().replace(/\s+/g," ").slice(0,255);
     if (rec.REMARKS)     out.REMARKS    = String(rec.REMARKS).trim().replace(/\s+/g," ").slice(0,255);
-    if (rec.BULK)        out.BULK       = intOnly(rec.BULK);
-    if (rec.SALE)        out.SALE       = intOnly(rec.SALE);
+    for(const key of ["BULK","SALE","TIERQTY1","TIERQTY2","TIERQTY3"]){
+      if(!String(rec[key]??"").trim())continue;
+      const value=optionalWhole(rec[key],key);
+      if(value!=="")out[key]=value;
+      else (out._INTEGER_INVALID??=[]).push(key);
+    }
     if (rec.STOCKROOM)   out.STOCKROOM  = normBool(rec.STOCKROOM);
     if (rec.RETAIN)      out.RETAIN     = normBool(rec.RETAIN);
     if (rec.NOTIFY)      out.NOTIFY     = normBool(rec.NOTIFY);
-    for (let i=1;i<=3;i++){
-      if (rec["TIERQTY"+i])   out["TIERQTY"+i]   = intOnly(rec["TIERQTY"+i]);
-    }
     if (rec.BUYERUSERNAME) out.BUYERUSERNAME = String(rec.BUYERUSERNAME).trim();
     // Strip empties
     Object.keys(out).forEach(k=>{ if (out[k] === "" || out[k] == null) delete out[k]; });
@@ -877,7 +880,25 @@
     items.forEach((it, idx) => {
       const n = idx + 1;
       const id = it.ITEMID || "?";
-      if (!it.ITEMTYPE)  errors.push("Row "+n+" ("+id+"): missing ITEMTYPE");
+      if(it._TYPE_INVALID)errors.push("Row "+n+" ("+id+"): unsupported ITEMTYPE. Use P, M, S, B, G, C, I or O, or its full category name.");
+      else if (!it.ITEMTYPE) errors.push("Row "+n+" ("+id+"): missing ITEMTYPE");
+      delete it._TYPE_INVALID;
+      for(const key of it._INTEGER_INVALID||[])errors.push("Row "+n+" ("+id+"): "+key+(key==="SALE"?" must be a whole percentage from -100 to 100.":key==="BULK"?" must be a positive whole quantity.":" must be a nonnegative whole quantity."));
+      const tierKeys=["TIERQTY1","TIERPRICE1","TIERQTY2","TIERPRICE2","TIERQTY3","TIERPRICE3"];
+      const hasTier=tierKeys.some(key=>Object.hasOwn(it,key))||(it._INTEGER_INVALID||[]).some(key=>key.startsWith("TIER"))||(it._PRICE_INVALID||[]).some(key=>key.startsWith("TIER"));
+      if(hasTier){
+        if(!tierKeys.every(key=>Object.hasOwn(it,key)))errors.push("Row "+n+" ("+id+"): include all six tier quantity/price fields or omit all six.");
+        else {
+          let prevQty=0,prevPrice=Number(it.PRICE),ended=false;
+          for(let k=1;k<=3;k++){
+            const qty=Number(it["TIERQTY"+k]),price=Number(it["TIERPRICE"+k]);
+            if(qty===0&&price===0){ended=true;continue;}
+            if(ended||qty<=prevQty||!(price>0)||!(price<prevPrice))errors.push("Row "+n+" ("+id+"): tier "+k+" needs a larger quantity and lower positive price; unused trailing tiers must have quantity and price 0.");
+            prevQty=qty;prevPrice=price;
+          }
+        }
+      }
+      delete it._INTEGER_INVALID;
       if (!it.ITEMID)    errors.push("Row "+n+": missing ITEMID");
       if(it._QTY_INVALID || (it.QTY && !positiveWholeQuantity(it.QTY)))errors.push("Row "+n+" ("+id+"): QTY must be a positive whole number (no fractions or letters).");
       else if (!it.QTY) errors.push("Row "+n+" ("+id+"): missing QTY (quantity)");
@@ -923,7 +944,8 @@
       lines.push("  <ITEM>");
       FIELD_ORDER.forEach(k => {
         if (it[k] !== undefined && it[k] !== "") {
-          lines.push("    <"+k+">"+escXML(it[k])+"</"+k+">");
+          const tag=k.replace(/^TIERQTY([123])$/,"TQ$1").replace(/^TIERPRICE([123])$/,"TP$1");
+          lines.push("    <"+tag+">"+escXML(it[k])+"</"+tag+">");
         }
       });
       lines.push("  </ITEM>");
