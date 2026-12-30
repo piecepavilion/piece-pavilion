@@ -670,13 +670,15 @@
   function money(v){
     // Always emit at least 2 decimals for prices. 12 -> "12.00", 0.8 -> "0.80".
     if (v == null || v === "") return "";
-    const n = parseFloat(String(v).replace(/[$,\s]/g,""));
+    const raw = String(v).trim().replace(/^\$\s*/, "");
+    // Validate the entire field before numeric conversion, including comma grouping.
+    if (!/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(raw)) return "";
+    const n = Number(raw.replace(/,/g,""));
     if (!isFinite(n)) return "";
-    // Keep extra precision past 2 decimals (0.025 stays 0.025), else pad to 2.
-    const s = String(n);
-    if (s.indexOf(".") < 0) return n.toFixed(2);
-    const dec = s.split(".")[1].length;
-    return dec >= 2 ? s : n.toFixed(2);
+    // Preserve exact decimal digits instead of converting back from a float.
+    const [whole, fraction=""] = raw.replace(/[+,\-]/g,"").split(".");
+    const digits=(whole||"0").replace(/^0+(?=\d)/,"");
+    return (raw.startsWith("-")&&n!==0?"-":"")+digits+"."+fraction.replace(/0+$/,"").padEnd(2,"0");
   }
   function listingCents(value){
     const text=String(value??"").trim().replace(/^\$\s*/,"");
@@ -844,8 +846,12 @@
       else out._QTY_INVALID=true;
     }
     // PRICE/MYCOST always 2+ decimals.
-    if (rec.PRICE)       out.PRICE      = money(rec.PRICE);
-    if (rec.MYCOST)      out.MYCOST     = money(rec.MYCOST);
+    for (const key of ["PRICE","MYCOST","TIERPRICE1","TIERPRICE2","TIERPRICE3"]) {
+      if (!String(rec[key]??"").trim()) continue;
+      const value=money(rec[key]);
+      if (value) out[key]=value;
+      else (out._PRICE_INVALID??=[]).push(key);
+    }
     if (rec.CONDITION)   out.CONDITION  = normCondition(rec.CONDITION);
     if (rec.SUBCONDITION)out.SUBCONDITION = String(rec.SUBCONDITION).trim().toUpperCase();
     // DESCRIPTION and REMARKS: BrickLink caps at 255 chars. Trim and clip.
@@ -858,7 +864,6 @@
     if (rec.NOTIFY)      out.NOTIFY     = normBool(rec.NOTIFY);
     for (let i=1;i<=3;i++){
       if (rec["TIERQTY"+i])   out["TIERQTY"+i]   = intOnly(rec["TIERQTY"+i]);
-      if (rec["TIERPRICE"+i]) out["TIERPRICE"+i] = money(rec["TIERPRICE"+i]);
     }
     if (rec.BUYERUSERNAME) out.BUYERUSERNAME = String(rec.BUYERUSERNAME).trim();
     // Strip empties
@@ -877,8 +882,10 @@
       if(it._QTY_INVALID || (it.QTY && !positiveWholeQuantity(it.QTY)))errors.push("Row "+n+" ("+id+"): QTY must be a positive whole number (no fractions or letters).");
       else if (!it.QTY) errors.push("Row "+n+" ("+id+"): missing QTY (quantity)");
       delete it._QTY_INVALID;
-      if (!it.PRICE)     errors.push("Row "+n+" ("+id+"): missing PRICE");
-      else if (parseFloat(it.PRICE) <= 0) errors.push("Row "+n+" ("+id+"): PRICE must be greater than 0");
+      for (const key of it._PRICE_INVALID||[]) errors.push("Row "+n+" ("+id+"): "+key+" must be a valid decimal amount (no letters or malformed separators).");
+      if (!it.PRICE && !(it._PRICE_INVALID||[]).includes("PRICE")) errors.push("Row "+n+" ("+id+"): missing PRICE");
+      else if (it.PRICE && parseFloat(it.PRICE) <= 0) errors.push("Row "+n+" ("+id+"): PRICE must be greater than 0");
+      delete it._PRICE_INVALID;
       if (!it.CONDITION) errors.push("Row "+n+" ("+id+"): missing CONDITION (N or U)");
       // Parts and Minifigs need COLOR. Sets/Books/Gear don't.
       if ((it.ITEMTYPE === "P" || it.ITEMTYPE === "M") && !it.COLOR){
@@ -1513,7 +1520,7 @@
   function gridBit(tr,key){ return tr.querySelector('[data-k="'+key+'"]'); }
   function isSetImportRow(tr){ return Boolean(gridBit(tr,"IMPORTTYPE").value); }
   function inferredItemType(id){
-    return /^(?:sh|tlm|njo|col|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)\d+[a-z0-9]*$/i.test(id) ? "M" : "P";
+    return /^(?:sh|tlm|njo|col|coltlbm|colhp|colmar|colspi|coldnd|colsh|cas|cty|dim|hp|lor|sw|hs|hol|pi|pln|tgb|idea|fab|jw)\d+[a-z0-9]*$/i.test(id) ? "M" : "P";
   }
   function rowItemType(tr){
     return gridBit(tr,"IMPORTTYPE").value || gridBit(tr,"MANUALTYPE").value || inferredItemType(gridBit(tr,"ITEMID").value.trim());
