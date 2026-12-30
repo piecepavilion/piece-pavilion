@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "observedAt": "2026-12-30T11:00:01Z",
+  "observedAt": "2026-12-30T18:18:58Z",
   "rows": [
+    {
+      "lot": "578001790",
+      "no": "87552",
+      "name": "Panel 1 x 2 x 2 with Side Supports - Hollow Studs",
+      "type": "PART",
+      "color": "Trans-Clear",
+      "color_id": "12",
+      "cond": "New",
+      "qty": 8,
+      "cents": 6,
+      "addedAt": "2026-12-30T05:00:00Z"
+    },
     {
       "lot": "577900379",
       "no": "80677pb02",
@@ -348,18 +360,6 @@
       "cond": "New",
       "qty": 6,
       "cents": 8,
-      "addedAt": "2026-12-26T05:00:00Z"
-    },
-    {
-      "lot": "577396120",
-      "no": "3069",
-      "name": "Tile 1 x 2",
-      "type": "PART",
-      "color": "Dark Bluish Gray",
-      "color_id": "85",
-      "cond": "New",
-      "qty": 6,
-      "cents": 10,
       "addedAt": "2026-12-26T05:00:00Z"
     }
   ]
