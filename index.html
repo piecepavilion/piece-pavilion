@@ -1482,7 +1482,6 @@
       const ov = await ovRes.json();
       const inv = await invRes.json();
       const hasAny = (ov.banner && ov.banner.length) || (ov.hero && ov.hero.length) || (ov.featured && ov.featured.length) || (ov.newest && ov.newest.length);
-      if (!hasAny) return;
 
       // Index inventory by item # (uppercase). Keep all lots so we can match type.
       const byNo = new Map();
@@ -1580,10 +1579,38 @@
           if (typeof window.__heroReinit === 'function') window.__heroReinit();
         }
       }
-      // Just Added row.
+      // Just Added: Staff picks take precedence, otherwise use live rolling data.
+      const automaticNewest = (latest,stock,now)=>{
+        const t=Date.parse(stock?.observedAt);
+        if(!Number.isFinite(t)||latest?.observedAt!==stock.observedAt||t>now||
+           now-t>21600000||!Array.isArray(latest.rows)||!Array.isArray(stock.rows))return [];
+        const exact=new Map(stock.rows.map(r=>[String(r.lot),r])),seen=new Set();
+        return latest.rows.filter(row=>{
+          const id=String(row?.lot||''),r=exact.get(id);
+          if(!/^\d{4,15}$/.test(id)||seen.has(id)||!r||!row.name||
+             !['PART','MINIFIG','SET','GEAR'].includes(row.type)||!/^\d+$/.test(String(row.color_id))||
+             !/^[-\w]+$/.test(String(row.no||''))||!Number.isFinite(Date.parse(row.addedAt))||
+             Date.parse(row.addedAt)>t||r.no!==row.no||r.color!==row.color||
+             r.cond!==row.cond||r.cents!==row.cents||r.qty!==row.qty||
+             !Number.isInteger(row.qty)||row.qty<1||!Number.isInteger(row.cents)||row.cents<1)return false;
+          seen.add(id);return true;
+        }).sort((a,b)=>Date.parse(b.addedAt)-Date.parse(a.addedAt)||Number(b.lot)-Number(a.lot))
+          .slice(0,8).map(row=>({...row,price:row.cents/100}));
+      };
       if (ov.newest && ov.newest.length) {
         const items = ov.newest.map(resolve).filter(Boolean);
         if (items.length) swapSection('#newest .featured-grid', 'NEWEST', items.map(gridCard).join('\n'));
+      } else {
+        try {
+          const [latestRes, stockRes]=await Promise.all([
+            fetch('/new-items/latest.json',{cache:'no-store',signal:AbortSignal.timeout?.(4000)}),
+            fetch('/cart/stock.json',{cache:'no-store',signal:AbortSignal.timeout?.(4000)})
+          ]);
+          if(latestRes.ok&&stockRes.ok){
+            const items=automaticNewest(await latestRes.json(),await stockRes.json(),Date.now());
+            if(items.length)swapSection('#newest .featured-grid','NEWEST',items.map(gridCard).join('\n'));
+          }
+        }catch(_) { /* Keep existing fallback cards on fetch failures. */ }
       }
       // Weekly spotlight: the 12 Staff picks remain hand-selected, along with
       // the three custom builds outside the FEATURED marker. Only the three

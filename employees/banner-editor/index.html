@@ -246,6 +246,10 @@
   <div class="section">
     <h3 class="added"><span class="dot"></span> Handpicked store items (up to 10)</h3>
     <p class="hint">Choose exact listings to show alongside Just Added. Out-of-stock or unverified items will not appear in the public banner.</p>
+    <div style="background:#fff7d9;border:1px solid #e8c66e;padding:12px;border-radius:10px;margin:10px 0 14px">
+      <button type="button" class="picker-add" id="today-picks" style="width:100%;min-height:44px;background:#ffce00;color:#281a00;font-weight:800;border:1px solid #b78d00;border-radius:8px" disabled>Add Today’s New Items</button>
+      <p class="pick-meta" id="today-picks-status" aria-live="polite" style="margin:7px 0 0">Checking today's verified listings…</p>
+    </div>
     <label class="picker-label" for="item-search">Enter a BrickLink catalog ID or lot ID</label>
     <input id="item-search" class="picker-control" type="search" placeholder="e.g. 854186 or 3004" autocomplete="off" autocapitalize="none" spellcheck="false" disabled>
     <label class="picker-label" for="item-choice">Matching listing</label>
@@ -303,6 +307,29 @@
   const validBlogs = arr => Array.isArray(arr) ? [...new Set(arr.filter(v=>typeof v==='string'&&/^\/blog\/[a-z0-9-]+\/$/.test(v)))].slice(0,5) : [];
   const validLots = arr => Array.isArray(arr) ? [...new Set(arr.filter(v=>typeof v==='string'&&/^\d{5,20}$/.test(v)))].slice(0,10) : [];
   let blogsReady=false, inventoryReady=false;
+  let recentRows=[];
+  const storeDay=(ms)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms)).filter(p=>p.type!=='literal').map(p=>p.type+'='+p.value).sort().join('|');
+  function todaysVerifiedLots(rows,verified,now){
+    const day=storeDay(now),seen=new Set();
+    return rows.filter(row=>{
+      const id=String(row?.lot||''),match=verified.get(id),date=Date.parse(row?.addedAt);
+      if(!match||seen.has(id)||!Number.isFinite(date)||storeDay(date)!==day||
+         match.no!==row.no||match.color!==row.color||match.cond!==row.cond||
+         match.type!==row.type||String(match.color_id)!==String(row.color_id)||
+         Number(match.qty)!==row.qty||Math.round(Number(match.price)*100)!==row.cents)return false;
+      seen.add(id);return true;
+    }).sort((a,b)=>Number(b.type==='MINIFIG')-Number(a.type==='MINIFIG')||Number(a.lot)-Number(b.lot)).map(row=>String(row.lot));
+  }
+  function addTodayPicks(){
+    if(!loaded||busy||reorderOnly||!inventoryReady)return;
+    const today=todaysVerifiedLots(recentRows,inventory,Date.now());
+    const previous=state.selected_inventory_lots;
+    const next=[...previous,...today.filter(id=>!previous.includes(id))].slice(0,10);
+    if(next.length===previous.length)return;
+    state.selected_inventory_lots=next;
+    renderPicks();refreshPreview();markDirty();
+    showToast('Added '+(next.length-previous.length)+' item(s). Click Save to publish.');
+  }
   const typeLabels={PART:'Part',SET:'Set',MINIFIG:'Minifigure',GEAR:'Gear / keychain',INSTRUCTION:'Instruction',BOOK:'Book'};
   const imageTypes={PART:'P',SET:'S',MINIFIG:'M',GEAR:'G',INSTRUCTION:'I',BOOK:'B'};
   function pickChange(key,id,checked,limit) {
@@ -351,6 +378,10 @@
     $('blog-status').textContent=blogs.length+' / 5 selected · '+(blogsReady?published.size+' published posts':'Published list unavailable; existing picks kept');
     renderSelected($('blog-selected'),'selected_blog_urls',published,5,(x,id)=>x?.title||id+' (not currently listed)');
     const q=itemSearch.value.trim();
+    const today=todaysVerifiedLots(recentRows,inventory,Date.now()), availableToday=today.filter(id=>!lots.includes(id)), room=Math.max(0,10-lots.length);
+    $("today-picks").disabled=!inventoryReady||!loaded||busy||!availableToday.length||!room;
+    $("today-picks").textContent="Add Today’s New Items"+(availableToday.length&&room?" ("+Math.min(room,availableToday.length)+")":"");
+    $("today-picks-status").textContent=!inventoryReady?"Waiting for verified inventory.":!today.length?"No verified new listings dated today (Eastern time).":!availableToday.length?"All "+today.length+" of today's items are already selected.":!room?"All 10 slots are filled. Remove a pick to add another.":availableToday.length+" available · adds up to "+room+" without replacing your picks. Click Save to publish.";
     itemSearch.disabled=!inventoryReady||!loaded||busy||lots.length>=10;
     const matches=inventoryReady?exactItemMatches(inventory,q):[];
     const available=matches.filter(([id])=>!lots.includes(id));
@@ -387,8 +418,9 @@
       const age=Date.now()-Date.parse(s.observedAt);if(!Number.isFinite(age)||age < -300000||age>21600000)throw Error('stale stock');
       const exact=new Map((s.rows||[]).map(row=>[String(row.lot),row]));inventory.clear();
       for(const x of f.items||[]){const id=String(x.lot),v=exact.get(id),color=x.type==='PART'?String(x.color_id||'0'):'0';if(!v||Number(v.qty)<=0||String(x.no)!==String(v.no)||x.color!==v.color||x.cond!==v.cond||!imageTypes[x.type]||!/^\d+$/.test(color))continue;inventory.set(id,{...x,qty:v.qty,img:'https://img.bricklink.com/ItemImage/'+imageTypes[x.type]+'N/'+color+'/'+encodeURIComponent(x.no)+'.png'})}
-      inventoryReady=inventory.size>0;
-    }catch(_){inventoryReady=false}
+      inventoryReady=inventory.size>0;recentRows=[];
+      try{const latest=await fetch('/new-items/latest.json',{cache:'no-store'});if(latest.ok){const data=await latest.json();if(Array.isArray(data.rows)&&Date.parse(data.observedAt)<=Date.parse(s.observedAt))recentRows=data.rows;}}catch(_){}
+    }catch(_){inventoryReady=false;recentRows=[]}
     renderPicks();refreshPreview();
   }
   function renderAnnouncements() {
@@ -627,6 +659,7 @@
     $('item-search').oninput=()=>{$('item-choice').value='';renderPicks()};
     $('item-choice').onchange=refreshAddButtons;
     $('item-add').onclick=addSelectedItem;
+    $('today-picks').onclick=addTodayPicks;
     $('item-search').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addSelectedItem()}};
     $('show_just_added').addEventListener('change', e => { state.show_just_added = e.target.checked; refreshPreview(); markDirty(); });
     $('just_added_count').addEventListener('input', e => { state.just_added_count = Math.max(1, Math.min(8, +e.target.value||3)); refreshPreview(); markDirty(); });
