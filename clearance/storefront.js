@@ -300,7 +300,7 @@
         deal.saleCents <= 0 || deal.saleCents >= deal.regularCents) return;
     const add = el("button", "ppcl-cart-add");
     add.type = "button";
-    add.setAttribute("aria-label", "One " + deal.name + " in your Piece Pavilion cart");
+    add.setAttribute("aria-label", "Add one " + deal.name + " to your Piece Pavilion cart");
     const ns = "http://www.w3.org/2000/svg";
     const icon = document.createElementNS(ns,"svg");
     for (const [key,value] of Object.entries({viewBox:"0 0 24 24",width:"21",height:"21",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"})) icon.setAttribute(key,value);
@@ -317,6 +317,7 @@
     function syncCart(items) {
       const active = cart.selected(product, items);
       add.setAttribute("aria-pressed", String(active));
+      add.setAttribute("aria-label", cart.buttonLabel?.(product,items) ?? ((active ? "Remove one " : "Add one ") + deal.name + (active ? " from" : " to") + " your Piece Pavilion cart"));
       add.title = active ? "Remove one from your cart" : "Add one to your cart";
       line.setAttribute("d", active ? "m5 12 5 5L20 7" : "M1 2h4l3 13h12l3-9H6m4 14h.01m9 0h.01");
       view.hidden = !active;
