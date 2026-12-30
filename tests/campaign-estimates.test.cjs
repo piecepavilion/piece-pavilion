@@ -2,15 +2,14 @@ const assert = require('node:assert/strict');
 const vm=require('node:vm'), fs=require('node:fs'), path=require('node:path');
 const src=process.env.CART_TEST_SRC || fs.readFileSync(path.join(__dirname,'../cart-items.js'),'utf8');
 const campaignEnd=Date.parse('2027-01-02T17:00:00Z');
-const serverStart=Date.parse('2026-12-28T20:33:00Z');
+const serverStart=Date.parse('2026-12-30T16:00:00Z');
 const config={enabled:true,title:'Bricking into 2027 sale!!!!!!',endsAt:'2027-01-02T17:00:00.000Z'};
-const manifest={version:1,verifiedAt:'2026-12-28T20:29:00Z',endsAt:'2027-01-02T17:00:00Z',
-  rows:[['577396118','2431pb0499',24],['550510521','40923-1',3000],['529134082','col470',600],
-    ['577592050','4589',5],['515781752','60481-1',1600],['515782158','60482-1',1600]],
-  exceptions:[['515781752','60481-1',1600,30],['515782158','60482-1',1600,30]]};
-const tile={lot:'577396118',no:'2431pb0499',price:.24},shrek={lot:'550510521',no:'40923-1',price:30},
-  bunny={lot:'529134082',no:'col470',price:6},cone={lot:'577592050',no:'4589',price:.05},
-  police={lot:'515781752',no:'60481-1',price:16},fire={lot:'515782158',no:'60482-1',price:16};
+const manifest={version:2,verifiedAt:'2026-12-30T11:00:01Z',endsAt:'2027-01-02T17:00:00Z',
+  rows:[['577396118','2431pb0499',24,'New'],['550510521','40923-1',3000,'New'],['529134082','col470',600,'Used'],
+    ['577592050','4589',5,'New'],['515781752','60481-1',1600,'New'],['515782158','60482-1',1600,'Used']],rates:{New:10,Used:20}};
+const tile={lot:'577396118',no:'2431pb0499',price:.24,cond:'New'},shrek={lot:'550510521',no:'40923-1',price:30,cond:'New'},
+  bunny={lot:'529134082',no:'col470',price:6,cond:'Used'},cone={lot:'577592050',no:'4589',price:.05,cond:'New'},
+  police={lot:'515781752',no:'60481-1',price:16,cond:'New'},fire={lot:'515782158',no:'60482-1',price:16,cond:'Used'};
 const deal=(p,server,regular=Math.round(p.price*100),pct=20)=>({id:p.lot,no:p.no,status:'active',
   regularCents:regular,discountPct:pct,endsAt:new Date(campaignEnd).toISOString(),
   verifiedUntil:new Date(server+100000).toISOString(),hideAt:new Date(campaignEnd+100000).toISOString(),
@@ -31,15 +30,18 @@ function make(overrides={}){
 }
 (async()=>{
  const a=make();await a.cart.loadOffers();
- assert.equal(a.cart.activeOfferCents(tile),19);
- assert.equal(a.cart.activeOfferCents(shrek),2400);
- assert.equal(a.cart.estimatedCents({...tile,price:.19},24),19);
+ assert.equal(a.cart.activeOfferCents(tile),22);
+ assert.equal(a.cart.campaignDeal(deal(tile,serverStart)).discountPct,10);
+ assert.equal(a.cart.campaignDeal(deal(tile,serverStart)).saleCents,22);
+ assert.equal(a.cart.activeOfferCents({...tile,cond:'Used'}),null);
+ assert.equal(a.cart.activeOfferCents(shrek),2700);
+ assert.equal(a.cart.estimatedCents({...tile,price:.22},24),22);
  assert.equal(a.cart.estimatedCents(tile,25),25);
  assert.equal(a.cart.activeOfferCents(bunny),480);
  assert.equal(a.cart.estimatedCents({...bunny,price:4.8},600),480);
- assert.equal(a.cart.activeOfferCents(cone),4);
- assert.equal(a.cart.activeOfferCents(police),1120);
- assert.equal(a.cart.activeOfferCents(fire),1120);
+ assert.equal(a.cart.activeOfferCents(cone),5);
+ assert.equal(a.cart.activeOfferCents(police),1440);
+ assert.equal(a.cart.activeOfferCents(fire),1280);
  assert.equal(a.cart.activeOfferCents({...bunny,lot:'999999999'}),null);
  assert.equal(a.cart.activeOfferCents({...bunny,no:'wrong'}),null);
  assert.equal(a.cart.activeOfferCents({...bunny,price:4.8}),null);
@@ -53,11 +55,11 @@ function make(overrides={}){
  a.state.cfg={...config,enabled:false};await a.cart.loadOffers(true);
  assert.equal(a.cart.activeOfferCents(bunny),null);
  const b=make({cfg:{...config,title:'Other sale'}});await b.cart.loadOffers();
- assert.equal(b.cart.activeOfferCents(bunny),null);assert.equal(b.cart.activeOfferCents(tile),19);
+ assert.equal(b.cart.activeOfferCents(bunny),null);assert.equal(b.cart.activeOfferCents(tile),null);
  const c=make({cfg:null});await c.cart.loadOffers();
- assert.equal(c.cart.activeOfferCents(bunny),null);assert.equal(c.cart.activeOfferCents(shrek),2400);
+ assert.equal(c.cart.activeOfferCents(bunny),null);assert.equal(c.cart.activeOfferCents(shrek),null);
  const d=make({clearance:[deal(bunny,serverStart,600,35)]});await d.cart.loadOffers();
- assert.equal(d.cart.activeOfferCents(bunny),390); // no stacked discount
+ assert.equal(d.cart.activeOfferCents(bunny),480); // stale former campaign override cannot survive
  const e=make({clearance:[deal(bunny,serverStart),deal(bunny,serverStart)]});await e.cart.loadOffers();
  assert.equal(e.cart.activeOfferCents(bunny),null);
  const f=make({serverNow:campaignEnd-1000,clearance:[]});await f.cart.loadOffers();
@@ -68,5 +70,5 @@ function make(overrides={}){
  assert.equal(h.cart.activeOfferCents(bunny),null);
  const i=make({fail:true,clearance:[]}); await i.cart.loadOffers();
  assert.equal(i.cart.estimatedCents(bunny,600),600);
- console.log('PASS: 29 exact price, scope, conflict, disabled, network, and expiry assertions');
+ console.log('PASS: exact price, scope, conflict, disabled, network, and expiry assertions');
 })().catch(e=>{console.error(e);process.exit(1)});
