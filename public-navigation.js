@@ -103,7 +103,7 @@
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
-    const href='/public-navigation.css?v=20261229-lego-guide';
+    const href='/public-navigation.css?v=20261230-back-to-top';
     const existing=document.querySelector('link[data-pp-nav-css]');
     if(existing){
       if(existing.getAttribute('href')!==href)existing.setAttribute('href',href);
@@ -173,4 +173,27 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dropdown.open){dropdown.open=false;dropdown.querySelector('summary').focus();}});
   marker.replaceWith(bar,drawer);
   document.querySelectorAll('[data-pp-nav-fallback]').forEach(n=>n.hidden=true);
+})();
+
+/* Discreet return-to-top action on long public pages. */
+(() => {
+  const path = location.pathname.replace(/index\.html$/, '');
+  if (!document.documentElement.dataset.ppPublicNavigation || /^\/(?:employees|cart|minifigure-scan)(?:\/|$)/.test(path) || document.body.classList.contains('pp-embedded') || document.querySelector('.pp-back-to-top')) return;
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'pp-back-to-top'; button.hidden = true;
+  button.setAttribute('aria-label', 'Back to top'); button.title = 'Back to top';
+  const arrow = document.createElement('span'); arrow.setAttribute('aria-hidden','true'); arrow.textContent = '↑';
+  button.append(arrow, document.createTextNode(' Top'));
+  document.body.append(button);
+  const update = () => { button.hidden = window.scrollY < 600; };
+  window.addEventListener('scroll', update, {passive:true});
+  window.addEventListener('pageshow', update);
+  button.addEventListener('click', () => {
+    const target = document.querySelector('main h1, main .hero h1, main, h1') || document.body;
+    const addedTabIndex = !target.hasAttribute('tabindex');
+    if (addedTabIndex) { target.setAttribute('tabindex','-1'); target.addEventListener('blur', () => target.removeAttribute('tabindex'), {once:true}); }
+    target.focus({preventScroll:true});
+    window.scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  });
+  update();
 })();

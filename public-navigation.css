@@ -147,3 +147,9 @@ body[data-pp-nav-theme] .ppn-drawer li a[aria-current="page"]{background:var(--p
   .ppn-existing .header-inner,.ppn-standalone .ppn-inner{gap:clamp(8px,.85vw,14px)}
 }
 
+
+/* A small calm utility button, away from the mobile checkout/menu controls. */
+.pp-back-to-top{position:fixed;left:auto;right:max(18px,env(safe-area-inset-right));bottom:max(24px,calc(env(safe-area-inset-bottom) + 10px));z-index:38;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:62px;min-height:44px;padding:7px 10px;border:1px solid #b9c9d4;border-radius:12px;background:#fff;color:#2d5069;box-shadow:0 2px 8px #213d501c;cursor:pointer;font:750 .8rem/1.1 system-ui,sans-serif;white-space:nowrap}
+.pp-back-to-top>span{font-size:1rem}.pp-back-to-top:hover{background:#edf5fb;color:#173d59}.pp-back-to-top:focus-visible{outline:3px solid #236ba9;outline-offset:3px}.pp-back-to-top[hidden]{display:none!important}
+body:has(dialog[open], #sidebar.open, .pp-consent:not([hidden])) .pp-back-to-top{visibility:hidden;pointer-events:none}
+@media(max-width:650px){.pp-back-to-top{right:auto;left:max(12px,env(safe-area-inset-left));bottom:max(64px,calc(env(safe-area-inset-bottom) + 44px));min-height:44px;min-width:58px}}
