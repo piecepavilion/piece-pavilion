@@ -48,7 +48,7 @@
       if (!id || byId.has(id)) continue;
       byId.set(id, {
         id, name: row.name, no: typeof row.no === "string" ? row.no : String(row.no ?? ""),
-        category: row.category, discountPct: row.discountPct, regularCents: row.regularCents,
+        category: row.category, cond:row.cond==='New'||row.cond==='Used'?row.cond:'', discountPct: row.discountPct, regularCents: row.regularCents,
         saleCents: Number.isSafeInteger(row.saleCents) && row.saleCents >= 0 && row.saleCents < row.regularCents
           ? row.saleCents : Math.round(row.regularCents * (100 - row.discountPct) / 100),
         endsAt: row.endsAt, end: Date.parse(row.endsAt),
@@ -393,7 +393,7 @@
     media.append(plate);
     if (badge) media.append(badge);
     const body = el("div", "ppcl-card-body");
-    const meta = el("p", "ppcl-metadata", names.get(deal.category) + (deal.no ? "  ·  #" + deal.no : ""));
+    const meta = el("p", "ppcl-metadata", names.get(deal.category) + (deal.cond ? "  ·  " + deal.cond : "") + (deal.no ? "  ·  #" + deal.no : ""));
     const title = el("h3", "ppcl-name", deal.name);
     const prices = el("div", "ppcl-prices");
     const was = el("del", "ppcl-was", money(deal.regularCents));
@@ -606,8 +606,10 @@
       refreshView();
       try {
         const rows = await api.list();
+        const cart=window.ppCartItems;
+        await cart?.loadOffers?.(true);
         if (disposed || request !== revision) return;
-        data = normalize(rows);
+        data = normalize(cart?.campaignDeal ? rows.map(row=>cart.campaignDeal(row)).filter(Boolean) : rows);
       } catch (_) {
         if (disposed || request !== revision) return;
         data = [];

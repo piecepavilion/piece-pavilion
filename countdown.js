@@ -20,7 +20,7 @@
   }
   var saleLabel = document.createElement('p');
   saleLabel.className = 'countdown-winter-sale-label';
-  saleLabel.textContent = '20% OFF ALL';
+  saleLabel.textContent = '10% OFF NEW · 20% OFF USED';
   saleLabel.hidden = true;
   clock.insertAdjacentElement('afterend', saleLabel);
   var snow = document.createElement('div');
