@@ -38,11 +38,13 @@
          data.rows.length<1 || data.rows.length>8000 ||
          data.rates?.New!==10 || data.rates?.Used!==20) return null;
       const rows=new Map();
-      for(const [lot,no,regular,cond] of data.rows){
+      for(const [lot,no,regular,cond,exactSale] of data.rows){
         if(!/^\d{4,15}$/.test(lot)||typeof no!=='string'||!no||no.length>64||
            !Number.isSafeInteger(regular)||regular<=0||rows.has(lot)||!['New','Used'].includes(cond))return null;
-        const pct=data.rates[cond];
-        rows.set(lot,{lot,no,regular,cond,pct,cents:Math.round(regular*(100-pct)/100),until:campaignEnd});
+        const pct=data.rates[cond], rounded=Math.round(regular*(100-pct)/100);
+        // Optional exact sale cents for sub-cent base prices rounded for display.
+        if(exactSale!==undefined && (!Number.isSafeInteger(exactSale)||exactSale<0||exactSale>regular||Math.abs(exactSale-rounded)>1))return null;
+        rows.set(lot,{lot,no,regular,cond,pct,cents:exactSale??rounded,until:campaignEnd});
       }
       savedCampaign=rows;
       return rows;
