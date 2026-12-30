@@ -32,7 +32,8 @@ body{margin:0}
 .ni-hero p{margin:.55rem 0 0;color:var(--muted)}
 .ni-toolbar{display:flex;gap:.7rem;align-items:end;justify-content:space-between;flex-wrap:wrap;margin:1rem 0 .7rem}
 .ni-toolbar-group{display:flex;gap:.55rem;flex-wrap:wrap}
-.ni-toolbar label{display:grid;gap:.25rem;font-size:.77rem;font-weight:800}
+ .ni-toolbar label{display:grid;gap:.25rem;font-size:.77rem;font-weight:800;min-width:0}
+@media(max-width:560px){.ni-toolbar-group{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ni-toolbar-group label:last-child{grid-column:1/-1}.ni-toolbar select{width:100%;min-width:0;font-size:16px;box-sizing:border-box}}
 .ni-toolbar select,.ni-add{font:inherit;min-height:44px;border:1px solid #adcdc0;border-radius:.65rem;background:#f9fcf9;color:var(--ink);padding:.45rem .68rem;cursor:pointer}
 .ni-status{color:var(--muted);font-size:.86rem}
 .ni-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:.76rem}
@@ -112,7 +113,7 @@ body{margin:0}
 <section class="ni-slider" aria-label="New items strip" hidden><div class="ni-rail" id="ni-rail" tabindex="0" aria-label="Browse new items"></div></section>
 <main class="ni-wrap">
 <section class="ni-hero" id="new"><div><span class="ni-hero-tag">Piece Pavilion · Shop inventory</span><h1>New Items</h1><p>Fresh in the shop. Checkout is on BrickLink.</p><p class="ni-updated">Last update: <time id="ni-updated">December 20th</time></p><p class="pp-context-guide"><a href="/blog/four-ways-to-use-piece-pavilion-8752efe0/">Guide: Finding the newest listings <span aria-hidden="true">&rarr;</span></a></p></div></section>
-<section aria-label="Shop the latest items"><div class="ni-toolbar"><div class="ni-toolbar-group"><label>Category<select id="ni-category"><option value="any">All items</option><option value="PART">Parts</option><option value="MINIFIG">Minifigures</option><option value="SET">Sets</option><option value="GEAR">Gear</option><option value="OTHER">Other</option></select></label><label>Sort by<select id="ni-order"><option value="recent">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div><span id="ni-status" class="ni-status" role="status"></span></div><div id="ni-grid" class="ni-grid"></div></section>
+<section aria-label="Shop the latest items"><div class="ni-toolbar"><div class="ni-toolbar-group"><label>Category<select id="ni-category"><option value="any">All items</option><option value="PART">Parts</option><option value="MINIFIG">Minifigures</option><option value="SET">Sets</option><option value="GEAR">Gear</option><option value="OTHER">Other</option></select></label><label>Condition<select id="ni-condition"><option value="">All</option><option value="New">New</option><option value="Used">Used</option></select></label><label>Sort by<select id="ni-order"><option value="recent">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div><span id="ni-status" class="ni-status" role="status"></span></div><div id="ni-grid" class="ni-grid"></div></section>
 </main><div id="ni-cart-feedback" class="ni-cart-feedback" role="status" aria-atomic="true"></div><script>const USD = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
 const CATS = {PART:"Parts",MINIFIG:"Minifigures",SET:"Sets",GEAR:"Gear",OTHER:"Other"};
 const lotPattern = /^\d{4,15}$/;
@@ -148,8 +149,8 @@ function readItems(input, now=Date.now(), allowDatedSnapshot=false){
   }
   return [...rows.values()].filter(row=>!ambiguous.has(row.lot)).sort((a,b)=>b.added-a.added||Number(b.lot)-Number(a.lot)).slice(0,30);
 }
-function sortedItems(rows,selected,sort,shownCents=row=>row.cents){
-  const out=rows.filter(row=>selected==="any"||row.type===selected);
+function sortedItems(rows,selected,sort,shownCents=row=>row.cents,condition=""){
+  const out=rows.filter(row=>(selected==="any"||row.type===selected)&&(!condition||row.cond===condition));
   if(sort==="low")out.sort((a,b)=>shownCents(a)-shownCents(b)||b.added-a.added);
   if(sort==="high")out.sort((a,b)=>shownCents(b)-shownCents(a)||b.added-a.added);
   return out;
@@ -189,7 +190,10 @@ function photo(row,cls,shownCents=row.cents){
 function start(host,{rows,cart,clock=Date.now}){
   const items=readItems(rows,clock(),true);
   const rail=host.querySelector("#ni-rail"), grid=host.querySelector("#ni-grid");
-  const category=host.querySelector("#ni-category"), sort=host.querySelector("#ni-order");
+  const category=host.querySelector("#ni-category"), sort=host.querySelector("#ni-order"), condition=host.querySelector("#ni-condition");
+  const prior=performance.getEntriesByType("navigation")[0]?.type==="back_forward"?history.state?.ppNewItems:null;
+  for(const [control,value] of [[category,prior?.category],[sort,prior?.sort],[condition,prior?.condition]])if([...control.options].some(option=>option.value===value))control.value=value;
+  function saveFilters(){try{history.replaceState({...history.state,ppNewItems:{category:category.value,sort:sort.value,condition:condition.value}},"");}catch(_){}}
   const note=host.querySelector("#ni-status");
   const feedback=host.querySelector("#ni-cart-feedback");
   let feedbackTimer=0;
@@ -259,15 +263,17 @@ function start(host,{rows,cart,clock=Date.now}){
     return box;
   };
   const draw=()=>{
-    const chosen=sortedItems(items,category.value,sort.value,shownCents);
+    const chosen=sortedItems(items,category.value,sort.value,shownCents,condition.value);
+    saveFilters();
     controls.clear();
     const list=chosen.map(card);
-    if(!list.length)list.push(el("p","ni-empty",items.length?"No items in this category.":"No verified new listings to show yet."));
+    if(!list.length)list.push(el("p","ni-empty",items.length?"No items match these filters.":"No verified new listings to show yet."));
     grid.replaceChildren(...list);
     note.textContent=chosen.length+" of "+items.length+" item"+(items.length===1?"":"s");
   };
   category.addEventListener("change",draw);
   sort.addEventListener("change",draw);
+  condition.addEventListener("change",draw);
   const syncCart=()=>{ for(const update of controls.values())update(); };
   window.addEventListener("pp:cart-changed",syncCart);
   window.addEventListener("storage",e=>{if(e.key==="pp-cart"||e.key===null)syncCart();});
