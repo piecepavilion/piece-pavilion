@@ -132,6 +132,8 @@
     .database-stock-filters { display: flex; justify-content: center; align-items: center; gap: 2px 18px; flex-wrap: wrap; margin: 6px auto 2px; }
     .database-stock-filters .catalog-search-stock-only { margin: 0; }
     .database-minimum { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .9rem; }
+    .database-condition { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .9rem; }
+    .database-condition select { min-height: 44px; width: 5.5rem; padding: 6px; font-size: 16px; }
     .database-minimum input { box-sizing: border-box; min-height: 44px; width: 5rem; padding: 6px; border-radius: 8px; border: 0; font: inherit; font-size: 16px; }
     #minimum-help { display: block; color: #fff; font-size: .78rem; margin-top: 4px; }
     .inventory-freshness { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
@@ -314,6 +316,9 @@
         <div class="database-stock-filters">
           <!-- Preserve existing stock=1 links without a visible stock-only control. -->
           <input id="stock-only" type="checkbox" hidden>
+          <label class="database-condition" for="condition">Condition
+            <select id="condition"><option value="">All</option><option value="New">New</option><option value="Used">Used</option></select>
+          </label>
           <label class="database-minimum" for="minimum-qty">Need this many
             <input id="minimum-qty" type="number" inputmode="numeric" min="1" max="99999" step="1" placeholder="Any" aria-describedby="minimum-help">
           </label>
@@ -961,6 +966,7 @@
     const qEl = document.getElementById('q');
     const typeEl = document.getElementById('type');
     const sortEl = document.getElementById('sort');
+    const conditionEl = document.getElementById('condition');
     const statusEl = document.getElementById('status');
     const resEl = document.getElementById('results');
     const spotEl = document.getElementById('landing-spotlight');
@@ -1011,6 +1017,7 @@
       const url = new URL('/parts/', location.origin), q = qEl.value.trim().slice(0,160);
       if(q) url.searchParams.set('q',q);
       if(typeEl.value) url.searchParams.set('type',typeEl.value);
+      if(conditionEl.value) url.searchParams.set('condition',conditionEl.value);
       if(sortEl.value && sortEl.value!=='rel') url.searchParams.set('sort',sortEl.value);
       if(minQty()) url.searchParams.set('qty',String(minQty()));
       if(stockOnlyEl.checked) url.searchParams.set('stock','1');
@@ -1107,7 +1114,7 @@
     function run(){
       const q = qEl.value.trim().replace(/^#/,"");
       const qLow = q.toLowerCase();
-      const type = typeEl.value, sort = sortEl.value;
+      const type = typeEl.value, sort = sortEl.value, condition = conditionEl.value;
       // Accept compact dimensions (2x4, 2X4, 2×4) like catalog names (2 x 4).
       const searchText = qLow.replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
       const terms = searchText.split(/\s+/).filter(Boolean);
@@ -1115,7 +1122,7 @@
       const stockOnly=stockOnlyEl.checked;
       const minimum=minQty();
       const qualified=(!type || type==='PART') && matchNicknameWithColor(q);
-      const nextCriteria=JSON.stringify([q,type,sort,stockOnly,minimum]);
+      const nextCriteria=JSON.stringify([q,type,sort,condition,stockOnly,minimum]);
       if(nextCriteria!==criteria){
         criteria=nextCriteria; limits.clear();
         if (restoringLimits) {
@@ -1128,8 +1135,8 @@
       saveView();
       syncShare();
       showFreshness();
-      compareEl.hidden=stockOnly || !!minimum || (!!type && type!=='PART');
-      const stockSearchOnly=stockOnly || !!minimum;
+      compareEl.hidden=stockOnly || !!minimum || !!condition || (!!type && type!=='PART');
+      const stockSearchOnly=stockOnly || !!minimum || !!condition;
       externalEl.href=q ? "https://www.bricklink.com/v2/search.page?q="+encodeURIComponent(q) : "https://www.bricklink.com/catalog.asp";
       externalEl.textContent=q ? "Search BrickLink’s catalog ↗" : "Browse BrickLink’s catalog ↗";
       // Local parts guides and the broader BrickLink catalog are distinct from our stock.
@@ -1143,6 +1150,7 @@
       let hits = [];
       for (const it of ITEMS){
         if (type && it.type !== type) continue;
+        if (condition && it.cond !== condition) continue;
         if (minimum && Number(it.qty)<minimum) continue;
         if (qualified && (it.type!=='PART' || String(it.no).toLowerCase()!==qualified.no || normalizeColor(it.color||'')!==qualified.color)) continue;
         const name = (it.name||"").toLowerCase();
@@ -1175,7 +1183,7 @@
       const idLike = /^\d[a-z\d_*-]{2,49}$/i.test(q) && !/^\d+x\d+$/i.test(q);
       const selected = canSelectPart && (firstExact || (landing?.exact && landing) || (q && onlyPart) || (idLike && { no: q, name: '' })) || null;
       exactEl.hidden = true;
-      const filteredExact = !!qualified || !!minimum;
+      const filteredExact = !!qualified || !!minimum || !!condition;
       const exactItems = filteredExact ? hits.map(h=>h.it) : ITEMS;
       if (selected && stock && (!stockSearchOnly || hits.some(h => h.it.type==="PART" && String(h.it.no).toLowerCase()===String(selected.no).toLowerCase()))) stock.render(exactEl, selected, exactItems, inventoryState);
       renderReferences(q,type,hits,stockSearchOnly,landing);
@@ -1186,7 +1194,7 @@
         statusEl.textContent = inventoryState === 'loading' ? 'Checking our BrickLink inventory snapshot…'
           : inventoryState === 'error' ? 'We couldn’t check our stock right now.'
           : minimum ? 'No verified matching listings have '+minimum+' or more available in this snapshot.'
-          : 'No in-stock listings match. '+(stockOnly?'Try another name or item number.':'Check our parts guides or search the BrickLink catalog.');
+          : 'No in-stock listings match. '+(stockSearchOnly?'Try another filter, name or item number.':'Check our parts guides or search the BrickLink catalog.');
         return;
       }
       statusEl.textContent = hits.length + ' in-stock listing' + (hits.length === 1 ? '' : 's') + ' in our latest snapshot';
@@ -1288,6 +1296,7 @@
     });
     typeEl.addEventListener('change', () => { syncTypeButtons(); run(); });
     sortEl.addEventListener('change', run);
+    conditionEl.addEventListener('change', run);
     stockOnlyEl.addEventListener('change', run);
     document.getElementById('go').addEventListener('click', run);
     qEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
@@ -1302,7 +1311,7 @@
       if (restorePending) return;
       try {
         history.replaceState({ ...history.state, ppDatabase: {
-          q:qEl.value, type:typeEl.value, sort:sortEl.value, stock:stockOnlyEl.checked,
+          q:qEl.value, type:typeEl.value, sort:sortEl.value, condition:conditionEl.value, stock:stockOnlyEl.checked,
           qty:qtyEl.value, y:window.scrollY, limits:[...limits], anchor:leavingAnchor
         } }, '');
       } catch (_) { /* A restricted browser can still search without history state. */ }
@@ -1335,6 +1344,8 @@
     if ([...typeEl.options].some(option => option.value === startingType)) typeEl.value = startingType;
     const startingSort=prior?.sort ?? p.get('sort');
     if ([...sortEl.options].some(option => option.value === startingSort)) sortEl.value=startingSort;
+    const startingCondition=prior?.condition ?? p.get('condition');
+    if ([...conditionEl.options].some(option=>option.value===startingCondition)) conditionEl.value=startingCondition;
     stockOnlyEl.checked = prior?.stock ?? (p.get('stock') === '1');
     const startingQty=prior?.qty ?? p.get('qty') ?? '';
     qtyEl.value=/^[1-9]\d{0,4}$/.test(String(startingQty)) ? startingQty : '';
