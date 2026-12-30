@@ -287,7 +287,7 @@
        the same thing here as on the pick sheet. Must load before inv-core. -->
   <script src="/employees/inventory/public-stock-health.js?v=1"></script>
   <script src="/employees/pick/pick-core.js"></script>
-  <script src="/employees/inventory/inv-core.js?v=20261028-age"></script>
+  <script src="/employees/inventory/inv-core.js?v=20261229-eastern-day"></script>
   <script>
   (function () {
     "use strict";
@@ -698,12 +698,9 @@
     $("f-from").onchange = apply;
     $("f-to").onchange = apply;
 
-    /** Today in the same calendar terms the data uses (UTC date parts). */
+    /** Today and age filters follow Piece Pavilion's Eastern calendar. */
     function todayISO(offsetDays) {
-      var d = new Date(Date.now() - (offsetDays || 0) * 86400000);
-      return d.getUTCFullYear() + "-" +
-        String(d.getUTCMonth() + 1).padStart(2, "0") + "-" +
-        String(d.getUTCDate()).padStart(2, "0");
+      return V.easternDateISO(Date.now(),offsetDays);
     }
     $("quickdates").onclick = function (e) {
       var b = e.target.closest("button");
