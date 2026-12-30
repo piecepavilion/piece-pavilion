@@ -616,7 +616,7 @@
           </div>
           <div class="featured-info">
             <span class="featured-category">Part</span>
-            <h4>Tile, Round 2 x 2 Splat with Side Extensions…</h4>
+            <h4>Ghost Tile</h4>
             <p class="featured-id">80677pb02</p>
             <p class="featured-price">$0.63</p>
           </div>
@@ -632,7 +632,7 @@
           </div>
           <div class="featured-info">
             <span class="featured-category">Part</span>
-            <h4>Tile 2 x 2 with Bright Green Baseball Lineup…</h4>
+            <h4>Baseball Tile</h4>
             <p class="featured-id">3068pb2820</p>
             <p class="featured-price">$0.70</p>
           </div>
@@ -648,7 +648,7 @@
           </div>
           <div class="featured-info">
             <span class="featured-category">Part</span>
-            <h4>Koala with Black Eyes and Nose Pattern</h4>
+            <h4>Koala</h4>
             <p class="featured-id">2589pb01</p>
             <p class="featured-price">$1.33</p>
           </div>
@@ -664,7 +664,7 @@
           </div>
           <div class="featured-info">
             <span class="featured-category">Part</span>
-            <h4>Owl, Angular Features with Dark Brown Beak…</h4>
+            <h4>Gold Owl</h4>
             <p class="featured-id">92084pb08</p>
             <p class="featured-price">$1.50</p>
           </div>
@@ -680,7 +680,7 @@
           </div>
           <div class="featured-info">
             <span class="featured-category">Minifigure</span>
-            <h4>Pink Reindeer Costume Fan (BAM)</h4>
+            <h4>Pink Reindeer</h4>
             <p class="featured-id">hol443</p>
             <p class="featured-price">$5.00</p>
           </div>
@@ -696,7 +696,7 @@
           </div>
           <div class="featured-info">
             <span class="featured-category">Minifigure</span>
-            <h4>Mrs. Claus - Pearl Gold (BAM)</h4>
+            <h4>Mrs. Claus - Pearl Gold</h4>
             <p class="featured-id">hol445</p>
             <p class="featured-price">$6.00</p>
           </div>
@@ -1356,7 +1356,7 @@
   </div><!-- end .main-content -->
 
   <script src="/cart-items.js?v=20261228-verified-sale"></script>
-  <script src="/script.js?v=20261226-featured-filters"></script>
+  <script src="/script.js?v=20261229-short-product-labels"></script>
   <script>
   (() => {
     // Use the stable banner node so rebuilding its news links cannot leave
@@ -1522,7 +1522,7 @@
           <span class="hero-card-price">${price(it)}</span>
         </a>`;
       };
-      const gridCard = it => {
+      const gridCard = (it, compact = false) => {
         const c = CATS[it.type] || CATS.PART;
         return `<a href="https://store.bricklink.com/PiecePavilion?itemID=${esc(it.lot)}" target="_blank" rel="noopener" class="featured-item" data-category="${c.attr}">
           <div class="featured-img-wrap">
@@ -1530,7 +1530,7 @@
           </div>
           <div class="featured-info">
             <span class="featured-category">${c.label}</span>
-            <h4>${esc(niceName(it))}</h4>
+            <h4>${esc(compact && typeof compactProductLabel === 'function' ? compactProductLabel(niceName(it), 'https://store.bricklink.com/PiecePavilion?itemID=' + encodeURIComponent(it.lot)) : niceName(it))}</h4>
             <p class="featured-id">${esc(it.no)}</p>
             <p class="featured-price">${price(it)}</p>
           </div>
@@ -1599,18 +1599,37 @@
       };
       if (ov.newest && ov.newest.length) {
         const items = ov.newest.map(resolve).filter(Boolean);
-        if (items.length) swapSection('#newest .featured-grid', 'NEWEST', items.map(gridCard).join('\n'));
+        if (items.length) swapSection('#newest .featured-grid', 'NEWEST', items.map(it=>gridCard(it,true)).join('\n'));
       } else {
-        try {
-          const [latestRes, stockRes]=await Promise.all([
-            fetch('/new-items/latest.json',{cache:'no-store',signal:AbortSignal.timeout?.(4000)}),
-            fetch('/cart/stock.json',{cache:'no-store',signal:AbortSignal.timeout?.(4000)})
-          ]);
-          if(latestRes.ok&&stockRes.ok){
+        // Fetch again when an older tab becomes visible, so the homepage does
+        // not keep yesterday's cards after the public stock feed has refreshed.
+        let newestSignature = '', newestBusy = false;
+        const refreshNewest = async () => {
+          if (newestBusy || document.hidden) return;
+          newestBusy = true;
+          try {
+            const [latestRes, stockRes]=await Promise.all([
+              fetch('/new-items/latest.json',{cache:'no-store',signal:AbortSignal.timeout?.(4000)}),
+              fetch('/cart/stock.json',{cache:'no-store',signal:AbortSignal.timeout?.(4000)})
+            ]);
+            if(!latestRes.ok || !stockRes.ok) return;
             const items=automaticNewest(await latestRes.json(),await stockRes.json(),Date.now());
-            if(items.length)swapSection('#newest .featured-grid','NEWEST',items.map(gridCard).join('\n'));
-          }
-        }catch(_) { /* Keep existing fallback cards on fetch failures. */ }
+            const signature = JSON.stringify(items.map(it=>[it.lot,it.cents,it.qty,it.name,it.color_id,it.cond]));
+            if(items.length && signature !== newestSignature) {
+              swapSection('#newest .featured-grid','NEWEST',items.map(it=>gridCard(it,true)).join('\n'));
+              newestSignature = signature;
+              if (typeof tickerState !== 'undefined' && typeof readJustAdded === 'function') {
+                tickerState.justAdded = readJustAdded();
+                renderTicker();
+              }
+            }
+          } catch(_) { /* Keep existing fallback cards on fetch failures. */ }
+          finally { newestBusy = false; }
+        };
+        await refreshNewest();
+        window.addEventListener('pageshow',refreshNewest);
+        document.addEventListener('visibilitychange',refreshNewest);
+        setInterval(refreshNewest,120000);
       }
       // Weekly spotlight: the 12 Staff picks remain hand-selected, along with
       // the three custom builds outside the FEATURED marker. Only the three

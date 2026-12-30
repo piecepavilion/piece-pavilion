@@ -283,6 +283,25 @@ function readHardcodedAnnouncement() {
   };
 }
 
+// Shopping-friendly display names; exact lot links and catalog names remain unchanged.
+function compactProductLabel(name, href) {
+  const lot = /[?&]itemID=(\d+)(?:&|$)/.exec(String(href || ''))?.[1];
+  const aliases = {
+    '577900374': 'Mrs. Claus - Pearl Gold',
+    '577900375': 'Pink Reindeer',
+    '577900376': 'Gold Owl',
+    '577900377': 'Koala',
+    '577900378': 'Baseball Tile',
+    '577900379': 'Ghost Tile'
+  };
+  if (lot && Object.prototype.hasOwnProperty.call(aliases, lot)) return aliases[lot];
+  const clean = String(name || '').replace(/\s*\(BAM\)\s*$/i, '').replace(/…\s*$/, '').trim();
+  if (clean.length <= 38) return clean;
+  const prefix = clean.slice(0, 38);
+  const boundary = prefix.lastIndexOf(' ');
+  return (boundary > 14 ? prefix.slice(0, boundary) : prefix) + '…';
+}
+
 function readJustAdded() {
   // Read the pp-ops-generated #newest grid. Non-homepage pages won't have
   // this section and will return [].
@@ -294,8 +313,7 @@ function readJustAdded() {
       const imgEl = a.querySelector('img');
       const href = a.getAttribute('href');
       if (!h4 || !priceEl || !imgEl || !href) return null;
-      let name = h4.textContent.replace(/…\s*$/, '').trim();
-      if (name.length > 48) name = name.slice(0, 48).replace(/\s+\S*$/, '') + '…';
+      const name = a.querySelector('.add-cart-btn')?.dataset.name || h4.textContent.trim();
       return {
         name,
         price: priceEl.textContent.trim(),
@@ -415,7 +433,7 @@ function renderTicker() {
           '<a class="ticker-item" href="' + esc(p.href) + '" target="_blank" rel="noopener">' +
             '<img src="' + esc(p.img) + '" alt="" loading="lazy">' +
             '<span class="ticker-pill">' + (manual ? 'From our store' : 'Just added') + '</span>' +
-            '<span class="ticker-text">' + esc(p.name) + '<span class="price">' + esc(p.price) + '</span></span>' +
+            '<span class="ticker-text" title="' + esc(p.name) + '">' + esc(compactProductLabel(p.name, p.href)) + '<span class="price">' + esc(p.price) + '</span></span>' +
           '</a>')
         .join('');
     }
@@ -424,7 +442,7 @@ function renderTicker() {
         '<a class="ticker-item" href="' + esc(p.href) + '" target="_blank" rel="noopener">' +
         '<img src="' + esc(p.img) + '" alt="" loading="lazy">' +
         '<span class="ticker-pill">From our store</span>' +
-        '<span class="ticker-text">' + esc(p.name) + '</span></a>').join('');
+        '<span class="ticker-text" title="' + esc(p.name) + '">' + esc(compactProductLabel(p.name, p.href)) + '</span></a>').join('');
     }
     return '';
   };
