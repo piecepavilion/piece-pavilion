@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observedAt": "2026-12-30T03:08:50Z",
+  "observedAt": "2026-12-30T11:00:01Z",
   "rows": [
     {
       "lot": "577900379",
@@ -59,7 +59,7 @@
       "color_id": "0",
       "cond": "New",
       "qty": 1,
-      "cents": 500,
+      "cents": 630,
       "addedAt": "2026-12-29T05:00:00Z"
     },
     {
@@ -71,7 +71,7 @@
       "color_id": "0",
       "cond": "New",
       "qty": 1,
-      "cents": 600,
+      "cents": 730,
       "addedAt": "2026-12-29T05:00:00Z"
     },
     {
