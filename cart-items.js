@@ -12,15 +12,14 @@
   let pending, snapshot, state='unchecked';
   let offerRequest, offers=null, offersObserved=0, offersServerTime=0;
   let campaignScope=null, savedCampaign=null;
-  const campaignEnd=Date.parse('2027-01-02T17:00:00Z'), campaignVerified=Date.parse('2026-12-28T20:29:00Z');
+  const campaignEnd=Date.parse('2027-01-02T17:00:00Z'), campaignVerified=Date.parse('2026-12-30T11:00:01Z');
   const cents = value => typeof value==='number' && Number.isFinite(value) && value>=0 &&
     Number.isSafeInteger(Math.round(value*100)) ? Math.round(value*100) : null;
   const time = value => typeof value==='string' ? Date.parse(value) : NaN;
   const maxOfferAge = 60_000;
   const offerTime = () => offersServerTime + Math.max(0, performance.now()-offersObserved);
-  // Dec 28 BrickLink Sale Amount sort: all 4,510 lots on sale, minimum 20%,
-  // maximum 30% (two exact truck lots). Keep that snapshot's exact lot +
-  // catalog + regular price as the scope, never apply to arbitrary new rows.
+  // Exact condition-specific scope matching the owner's uploaded bulk update.
+  // Never estimate a discount on newly added or changed lots outside this snapshot.
   async function loadCampaign(serverNow) {
     if(serverNow<campaignVerified || serverNow>=campaignEnd) return null;
     try {
@@ -34,21 +33,16 @@
          !/^bricking into 2027 sale[!\s]*$/i.test(String(config.title||'').trim()))return null;
       if(savedCampaign)return savedCampaign;
       const data=await get('/cart/campaign-2027-estimates.json');
-      if(data.version!==1 || time(data.verifiedAt)!==campaignVerified ||
+      if(data.version!==2 || time(data.verifiedAt)!==campaignVerified ||
          time(data.endsAt)!==campaignEnd || !Array.isArray(data.rows) ||
          data.rows.length<1 || data.rows.length>8000 ||
-         !Array.isArray(data.exceptions) || data.exceptions.length!==2) return null;
+         data.rates?.New!==10 || data.rates?.Used!==20) return null;
       const rows=new Map();
-      for(const [lot,no,regular] of data.rows){
+      for(const [lot,no,regular,cond] of data.rows){
         if(!/^\d{4,15}$/.test(lot)||typeof no!=='string'||!no||no.length>64||
-           !Number.isSafeInteger(regular)||regular<=0||rows.has(lot))return null;
-        rows.set(lot,{lot,no,regular,cents:Math.round(regular*80/100),until:campaignEnd});
-      }
-      const seen=new Set();
-      for (const [lot,no,regular,pct] of data.exceptions) {
-        const row=rows.get(lot);
-        if(!row||row.no!==no||row.regular!==regular||pct!==30||seen.has(lot))return null;
-        seen.add(lot); row.cents=Math.round(regular*(100-pct)/100);
+           !Number.isSafeInteger(regular)||regular<=0||rows.has(lot)||!['New','Used'].includes(cond))return null;
+        const pct=data.rates[cond];
+        rows.set(lot,{lot,no,regular,cond,pct,cents:Math.round(regular*(100-pct)/100),until:campaignEnd});
       }
       savedCampaign=rows;
       return rows;
@@ -64,6 +58,7 @@
         if(!Array.isArray(data.deals)||data.deals.length>100||
            !Number.isSafeInteger(data.serverNow)||data.serverNow<=0) throw Error('Invalid Clearance data');
         const next=new Map();
+        const campaign=await loadCampaign(data.serverNow);
         for(const row of data.deals) {
           const lot=String(row?.id??'');
           if(!/^\d{4,15}$/.test(lot))continue;
@@ -79,11 +74,16 @@
              link.searchParams.getAll('itemID').length!==1||link.searchParams.get('itemID')!==lot) {
             next.set(lot,null);continue;
           }
+          const current=campaign?.get(lot);
+          // A stale Staff clearance record for this campaign cannot restore the former discount.
+          if(time(row.endsAt)===campaignEnd){
+            if(!current||current.no!==row.no||current.regular!==regular){next.set(lot,null);continue;}
+            next.set(lot,{...current,until:Math.min(current.until,until)});continue;
+          }
           const reduced=Number.isSafeInteger(row.saleCents)&&row.saleCents>=0&&row.saleCents<regular
             ? row.saleCents : Math.round(regular*(100-pct)/100);
           next.set(lot,reduced>=0&&reduced<regular?{lot,no:row.no,cents:reduced,regular,until}:null);
         }
-        const campaign=await loadCampaign(data.serverNow);
         // Publish both price sources atomically, so refreshing cannot flash base prices.
         offers=next; campaignScope=campaign;
         // Elapsed request time biases toward ending offers early, never late.
@@ -93,7 +93,13 @@
   }
   function validOffer(source,item) {
     return source && performance.now()-offersObserved<maxOfferAge &&
-       sameLot(source,item) && offerTime()<source.until ? source : null;
+       sameLot(source,item) && (!source.cond||!variant(item).cond||source.cond===variant(item).cond) && offerTime()<source.until ? source : null;
+  }
+  function campaignDeal(row) {
+    if(time(row.endsAt)!==campaignEnd)return row;
+    const candidate=validOffer(campaignScope?.get(String(row.id)),{lot:String(row.id),no:row.no,cond:row.cond});
+    if(!candidate || candidate.regular!==row.regularCents || offers?.get(String(row.id))===null)return null;
+    return {...row,discountPct:candidate.pct,saleCents:candidate.cents,cond:candidate.cond};
   }
   function campaignOffer(item,regular) {
     // A contradictory/invalid Clearance record never grants a second discount.
@@ -251,5 +257,5 @@
     });
   }
   window.ppCartRecommendationSignals={off:recDisabled,setOff:recSet,recent:recRead};
-  window.ppCartItems = {catalog:()=>snapshot?[...snapshot.values()].filter(Boolean):[],read,write,add,details,loadSnapshot,loadOffers,estimatedCents,activeOfferCents,key,toggle,selected,paintButton};
+  window.ppCartItems = {catalog:()=>snapshot?[...snapshot.values()].filter(Boolean):[],read,write,add,details,loadSnapshot,loadOffers,estimatedCents,activeOfferCents,campaignDeal,key,toggle,selected,paintButton};
 })();
