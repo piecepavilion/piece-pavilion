@@ -69,7 +69,16 @@
     var out = { raw: s, bins: [], notes: [], ok: false };
     if (!s) return out;
 
-    var tokens = s.split("/");
+    // A slash is a bin separator only outside a parenthetical note.
+    // E.g. C-2/A (sale/1-saving) is C-2/A with one note, not three tokens.
+    var tokens = [], start = 0, depth = 0;
+    for (var pos = 0; pos < s.length; pos++) {
+      var ch = s.charAt(pos);
+      if (ch === "(" && s.indexOf(")",pos+1)!==-1) depth++;
+      else if (ch === ")" && depth > 0) depth--;
+      else if (ch === "/" && depth === 0) { tokens.push(s.slice(start,pos)); start=pos+1; }
+    }
+    tokens.push(s.slice(start));
     for (var i = 0; i < tokens.length; i++) {
       var tok = tokens[i].trim();
       if (!tok) continue;
