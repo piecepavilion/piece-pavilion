@@ -93,6 +93,11 @@
       }).catch(()=>{offers=null;campaignScope=null;}).finally(()=>{offerRequest=null;});
     return offerRequest;
   }
+  function offerPricingStatus() {
+    const current=offers && performance.now()-offersObserved<maxOfferAge;
+    if(current && (offerTime()<campaignVerified || offerTime()>=campaignEnd || campaignScope)) return 'ready';
+    return offerRequest ? 'checking' : 'unverified';
+  }
   function validOffer(source,item) {
     return source && performance.now()-offersObserved<maxOfferAge &&
        sameLot(source,item) && (!source.cond||!variant(item).cond||source.cond===variant(item).cond) && offerTime()<source.until ? source : null;
@@ -206,10 +211,16 @@
     }
     return {selected:!notice,notice};
   }
+  function buttonLabel(product,items=read()) {
+    const row=items.find(item=>sameLot(item,product));
+    const qty=row?.qty||0;
+    const action=selected(product,items) ? 'Remove one ' : 'Add one ';
+    return action+(product.name||product.no)+' '+(selected(product,items)?'from':'to')+' your Piece Pavilion cart'+(qty?' ('+qty+' in cart)':'');
+  }
   function paintButton(button, product, idle, items) {
     const active=selected(product,items);
     button.setAttribute('aria-pressed',String(active));
-    button.setAttribute('aria-label','One '+(product.name||product.no)+' in your Piece Pavilion cart');
+    button.setAttribute('aria-label',buttonLabel(product,items));
     button.title=active ? 'Remove one from your cart' : 'Add one to your cart';
     button.classList.toggle('added',active);
     if(!button._cartTimer) button.textContent=active ? 'In cart ✓' : idle;
@@ -259,5 +270,5 @@
     });
   }
   window.ppCartRecommendationSignals={off:recDisabled,setOff:recSet,recent:recRead};
-  window.ppCartItems = {catalog:()=>snapshot?[...snapshot.values()].filter(Boolean):[],read,write,add,details,loadSnapshot,loadOffers,estimatedCents,activeOfferCents,campaignDeal,key,toggle,selected,paintButton};
+  window.ppCartItems = {catalog:()=>snapshot?[...snapshot.values()].filter(Boolean):[],read,write,add,details,loadSnapshot,loadOffers,offerPricingStatus,estimatedCents,activeOfferCents,campaignDeal,key,toggle,selected,buttonLabel,paintButton};
 })();
