@@ -61,7 +61,8 @@
     return annualNewYearConfigs.get(incomingYear);
   }
   function scheduledNewYear(now) {
-    return newYearActive(countdownConfig, now) ? newYearConfig : annualNewYear(now);
+    // The owner has ended the one-off 2026/27 display; retain future annual scheduling.
+    return annualNewYear(now);
   }
   function isNewYearDisplay(config) {
     return !!config && (config === newYearConfig ||
