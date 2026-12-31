@@ -19,9 +19,10 @@
       /^bricking into 2027 sale[!\s]*$/i.test((config.title || '').trim());
   }
   // New Year's Eve only. Keep the staff-published sale configuration intact.
-  // At midnight Eastern (05:00 UTC), this temporary card yields to that configuration.
+  // Celebrate midnight Eastern through noon; then restore the unchanged sale card.
   var newYearStart = Date.parse('2026-12-31T05:00:00Z');
   var newYearEnd = Date.parse('2027-01-01T05:00:00Z');
+  var newYearCelebrationEnd = Date.parse('2027-01-01T17:00:00Z');
   var newYearConfig = {
     enabled: true,
     endsAt: '2027-01-01T05:00:00Z',
@@ -30,12 +31,16 @@
     message: 'New year, new LEGO sets!',
     linkLabel: 'Explore January releases →',
     linkUrl: 'https://piecepavilion.com/blog/coming-soon/',
+    afterTitle: 'Happy New Year 2027!',
+    afterMessage: 'Celebrate the new year and discover the new LEGO releases!',
+    afterLinkLabel: 'Explore January releases →',
+    afterLinkUrl: 'https://piecepavilion.com/blog/coming-soon/',
     heartsEnabled: false,
     confettiEnabled: false
   };
   function newYearActive(config, now) {
     return !!config && config.enabled === true && isWinterSale(config) &&
-      now >= newYearStart && now < newYearEnd;
+      now >= newYearStart && now < newYearCelebrationEnd;
   }
   var saleLabel = document.createElement('p');
   saleLabel.className = 'countdown-winter-sale-label';
@@ -74,7 +79,7 @@
     var winter = isWinterSale(config);
     box.classList.toggle('countdown-winter-campaign', winter);
     saleLabel.hidden = !winter || complete;
-    newYearSale.hidden = config !== newYearConfig || complete;
+    newYearSale.hidden = config !== newYearConfig;
     snow.hidden = !winter || complete;
   }
   var actions = document.createElement('div');
@@ -107,7 +112,27 @@
   function updateMotion() { box.classList.toggle('countdown-paused', document.hidden || !viewable); }
   function updateFallDistance() { box.style.setProperty('--confetti-fall', (box.clientHeight + 32) + 'px'); }
   function pad(value) { return String(value).padStart(2, '0'); }
-  function clearCelebration() { box.classList.remove('countdown-complete'); confetti.replaceChildren(); }
+  function clearCelebration() { box.classList.remove('countdown-complete', 'countdown-new-year-celebration'); confetti.replaceChildren(); }
+  function newYearFireworks() {
+    if (motion.matches) { confetti.replaceChildren(); return; }
+    if (confetti.childElementCount) return;
+    // Two gentle fireworks and two upward fans of golden cannon sparks.
+    for (var group = 0; group < 4; group++) {
+      for (var spark = 0; spark < 12; spark++) {
+        var particle = document.createElement('i');
+        var cannon = group >= 2;
+        var angle = cannon ? (-Math.PI * .80 + spark / 11 * Math.PI * .60) : spark * Math.PI / 6;
+        var radius = cannon ? 75 + (spark % 4) * 12 : 48 + (spark % 3) * 9;
+        particle.className = cannon ? 'ny-cannon-spark' : 'ny-firework-spark';
+        particle.style.setProperty('--origin-x', [18,82,7,93][group] + '%');
+        particle.style.setProperty('--origin-y', [21,38,96,96][group] + '%');
+        particle.style.setProperty('--dx', (Math.cos(angle) * radius).toFixed(1) + 'px');
+        particle.style.setProperty('--dy', (Math.sin(angle) * radius).toFixed(1) + 'px');
+        particle.style.setProperty('--delay', (group * -.92 - (spark % 3) * .045) + 's');
+        confetti.appendChild(particle);
+      }
+    }
+  }
   function celebrate() {
     var afterTitle = typeof active.afterTitle === 'string' && active.afterTitle.trim() ? active.afterTitle : 'Countdown complete';
     if (title.textContent !== afterTitle) title.textContent = afterTitle;
@@ -119,6 +144,11 @@
       updateFallDistance();
     }
     updateMotion();
+    if (active === newYearConfig) {
+      box.classList.add('countdown-new-year-celebration');
+      newYearFireworks();
+      return;
+    }
     if (active.confettiEnabled === false || motion.matches) { confetti.replaceChildren(); return; }
     if (confetti.childElementCount) return;
     var winter = isWinterSale(active);
@@ -139,12 +169,12 @@
     }
   }
   function tick() {
-    if (active === newYearConfig && Date.now() >= newYearEnd) {
+    if (active === newYearConfig && Date.now() >= newYearCelebrationEnd) {
       applyHomepage();
       return;
     }
     if (!active) return;
-    var remaining=Math.max(0,Math.ceil((Date.parse(active.endsAt)-Date.now())/1000));
+    var remaining=Math.max(0,Math.ceil(((active === newYearConfig ? newYearEnd : Date.parse(active.endsAt))-Date.now())/1000));
     var days=Math.floor(remaining/86400), hours=Math.floor(remaining%86400/3600), mins=Math.floor(remaining%3600/60), secs=remaining%60;
     var dayUnit=box.querySelector('[data-countdown-days]');
     dayUnit.hidden=days===0;
