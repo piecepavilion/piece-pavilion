@@ -14,15 +14,15 @@
     const live=unique(stock.rows),catalog=unique(finder.items),rows=[];
     for(const [lot,r] of live){const f=catalog.get(lot);
       if(!r||!f||f.type!=="PART"||!noPattern.test(String(r.no))||typeof f.name!=="string"||!f.name.trim()||String(f.no)!==String(r.no)||r.color!==f.color||r.cond!==f.cond||!["New","Used"].includes(r.cond)||!Number.isSafeInteger(r.qty)||r.qty<1||!Number.isSafeInteger(f.qty)||f.qty<1||!Number.isSafeInteger(r.cents)||r.cents<1||Math.round(Number(f.price)*100)!==r.cents)continue;
-      const colorId=String(f.color_id||"0");if(!/^\d{1,5}$/.test(colorId))continue;
+      const colorId=String(f.color_id??"");if(!/^[1-9]\d{0,4}$/.test(colorId))continue;
       rows.push({lot,no:String(r.no),name:f.name.trim(),color:r.color,cond:r.cond,qty:r.qty,cents:r.cents,price:r.cents/100,img:"https://img.bricklink.com/ItemImage/PN/"+colorId+"/"+encodeURIComponent(r.no)+".png"});
     }return{rows,observed};
   }
   function shelf(c){return Number.isSafeInteger(c)&&c>=1&&c<=50?(c<=10?1:c<=25?2:3):0;}
   function score(r){const q=Math.min(r.qty,30)/10;return (/pattern|printed|flower|plant|animal|utensil|accessor|food/i.test(r.name)?20:/brick|plate|tile/i.test(r.name)?8:5)+q;}
-  function picks(rows,cart){
+  function picks(rows,cart,failedImages=new Set()){
     if(cart?.offerPricingStatus?.()!=="ready")return [];
-    const eligible=rows.map(r=>({...r,display:cart.activeOfferCents(r)??r.cents})).filter(r=>shelf(r.display)).sort((a,b)=>score(b)-score(a)||b.qty-a.qty||a.display-b.display);
+    const eligible=rows.filter(r=>!failedImages.has(r.img)).map(r=>({...r,display:cart.activeOfferCents(r)??r.cents})).filter(r=>shelf(r.display)).sort((a,b)=>score(b)-score(a)||b.qty-a.qty||a.display-b.display);
     return [1,2,3].map(band=>{
       const set=eligible.filter(r=>shelf(r.display)===band);
       const first=set[0],second=set.find(r=>first&&r.no!==first.no&&r.cond!==first.cond)||set.find(r=>first&&r.no!==first.no);
@@ -30,14 +30,15 @@
     });
   }
   let rows=[],observed=0,pending=null,signature="";
+  const failedImages=new Set();
   function paint(){
-    const selection=observed&&Date.now()-observed<=86400000?picks(rows,cart()):[];
+    const selection=observed&&Date.now()-observed<=86400000?picks(rows,cart(),failedImages):[];
     const next=selection.map(group=>group.map(r=>r.lot+":"+r.display).join(",")).join("|");
     if(next===signature)return;signature=next;
     cards.forEach((card,index)=>{
       const area=card.querySelector(".pp-penny-examples"),items=selection[index]||[];
       const children=items.map(r=>{const box=document.createElement("div");box.className="pp-penny-example";
-        const image=document.createElement("img");image.src=r.img;image.alt=r.name+" ("+r.color+", "+r.cond+")";image.loading="lazy";image.decoding="async";image.addEventListener("error",()=>{image.hidden=true;},{once:true});
+        const image=document.createElement("img");image.alt=r.name+" ("+r.color+", "+r.cond+")";image.loading="lazy";image.decoding="async";image.addEventListener("error",()=>{image.hidden=true;failedImages.add(r.img);if(image.isConnected)paint();},{once:true});image.src=r.img;
         const price=document.createElement("span");price.className="pp-penny-price";price.textContent=r.display+"¢";price.title="Estimated price; confirm on BrickLink";
         const name=document.createElement("span");name.className="pp-penny-name";name.textContent=r.name;name.title=[r.color,r.cond,r.no].join(" · ");
         box.append(image,price,name);return box;});
