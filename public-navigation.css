@@ -156,23 +156,14 @@ body:has(dialog[open], #sidebar.open, .pp-consent:not([hidden])) .pp-back-to-top
 
 /* Five desktop destinations, with direct buying and context-specific links beneath them. */
 .ppn-existing .header-nav .ppn-shop,
-.ppn-standalone .ppn-main .ppn-shop,
-.ppn-existing .header-nav .ppn-blog,
-.ppn-standalone .ppn-main .ppn-blog{flex:0 0 auto;white-space:nowrap}
+.ppn-standalone .ppn-main .ppn-shop{flex:0 0 auto;white-space:nowrap}
 .ppn-existing .ppn-shop > summary,.ppn-standalone .ppn-shop > summary{
   display:inline-flex;align-items:center;gap:5px;list-style:none;color:#a71927;
   font:800 clamp(.8rem,1vw,.94rem)/1.25 Nunito,system-ui,sans-serif;min-height:44px
 }
-.ppn-existing .ppn-shop > summary::-webkit-details-marker,.ppn-blog-more > summary::-webkit-details-marker{display:none}
-.ppn-shop > summary:focus-visible,.ppn-blog-more > summary:focus-visible,.ppn-blog > a:focus-visible{outline:2px solid #0057a8;outline-offset:2px}
+.ppn-existing .ppn-shop > summary::-webkit-details-marker{display:none}
+.ppn-shop > summary:focus-visible,.ppn-existing .header-nav > a:focus-visible{outline:2px solid #0057a8;outline-offset:2px}
 .ppn-shop-menu a:first-child{font-weight:850;color:#a71927}
-.ppn-blog{display:flex;align-items:center;gap:1px;position:relative}
-.ppn-blog > a{display:inline-flex;align-items:center;color:inherit;text-decoration:none;font-size:clamp(.8rem,1vw,.94rem);min-height:44px;white-space:nowrap}
-.ppn-blog > a:hover,.ppn-blog > a[aria-current="page"]{color:#a71927}
-.ppn-blog-more{position:relative}
-.ppn-blog-more > summary{display:grid;place-items:center;min-width:34px;height:44px;cursor:pointer;list-style:none;color:inherit}
-.ppn-blog-more > summary:hover,.ppn-blog-more[open] > summary{color:#a71927}
-.ppn-blog-more .ppn-shop-menu{left:auto;right:0;min-width:168px;top:100%}
 .ppn-shop .ppn-shop-menu{top:100%}
 .ppn-drawer-heading{display:block;padding:11px 10px 4px;font-size:.86rem;color:#6d343a;font-weight:850}
 #sidebar .ppn-drawer-subitems,.ppn-drawer .ppn-drawer-subitems{list-style:none;padding:0 0 4px 9px;margin:0 0 4px 5px;border-left:2px solid #e9ded9}
