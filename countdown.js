@@ -18,6 +18,25 @@
     return !!config && Date.parse(config.endsAt) === saleEnd &&
       /^bricking into 2027 sale[!\s]*$/i.test((config.title || '').trim());
   }
+  // New Year's Eve only. Keep the staff-published sale configuration intact.
+  // At midnight Eastern (05:00 UTC), this temporary card yields to that configuration.
+  var newYearStart = Date.parse('2026-12-31T05:00:00Z');
+  var newYearEnd = Date.parse('2027-01-01T05:00:00Z');
+  var newYearConfig = {
+    enabled: true,
+    endsAt: '2027-01-01T05:00:00Z',
+    timeZone: 'America/New_York',
+    title: 'Countdown to 2027 & LEGO Releases',
+    message: 'New year, new LEGO sets!\nBricking Into 2027 sale: 10% off NEW · 20% off USED until Jan 2 at noon ET.',
+    linkLabel: 'Explore January releases →',
+    linkUrl: 'https://piecepavilion.com/blog/coming-soon/',
+    heartsEnabled: false,
+    confettiEnabled: false
+  };
+  function newYearActive(config, now) {
+    return !!config && config.enabled === true && isWinterSale(config) &&
+      now >= newYearStart && now < newYearEnd;
+  }
   var saleLabel = document.createElement('p');
   saleLabel.className = 'countdown-winter-sale-label';
   saleLabel.textContent = '10% OFF NEW · 20% OFF USED';
@@ -105,6 +124,10 @@
     }
   }
   function tick() {
+    if (active === newYearConfig && Date.now() >= newYearEnd) {
+      applyHomepage();
+      return;
+    }
     if (!active) return;
     var remaining=Math.max(0,Math.ceil((Date.parse(active.endsAt)-Date.now())/1000));
     var days=Math.floor(remaining/86400), hours=Math.floor(remaining%86400/3600), mins=Math.floor(remaining%3600/60), secs=remaining%60;
@@ -127,11 +150,12 @@
   function apply(config) {
     box.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: !!config && config.enabled === true && config.heartsEnabled !== false && Number.isFinite(Date.parse(config.endsAt))}));
     if (!config || config.enabled!==true || !Number.isFinite(Date.parse(config.endsAt))) {
-      active=null; updateWinter(null, false); updateLink(false); lastKey=''; box.hidden=true; carousel.hidden=false; clearCelebration(); return;
+      active=null; box.classList.remove('countdown-new-year-release'); updateWinter(null, false); updateLink(false); lastKey=''; box.hidden=true; carousel.hidden=false; clearCelebration(); return;
     }
     var key=JSON.stringify([config.endsAt,config.title,config.message,config.afterTitle,config.afterMessage,config.timeZone,config.linkLabel,config.linkUrl,config.afterLinkLabel,config.afterLinkUrl,config.heartsEnabled,config.confettiEnabled]);
     if (key===lastKey) { tick(); return; }
     clearCelebration(); lastKey=key; active=config;
+    box.classList.toggle('countdown-new-year-release', active === newYearConfig);
     title.textContent=typeof config.title==='string'?config.title:'Countdown';
     message.textContent=typeof config.message==='string'?config.message:'';
     status.textContent='';
@@ -139,6 +163,7 @@
     try { target.textContent=date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:config.timeZone||'UTC'})+' · '+(config.timeZone||'UTC'); }
     catch (_) { target.textContent=date.toISOString(); }
     if (isWinterSale(config)) target.textContent = 'Ends — Jan 2, 2027 at 12:00 PM ET';
+    if (config === newYearConfig) target.textContent = 'Jan 1, 2027 · 12:00 AM ET';
     target.dateTime=date.toISOString();
     carousel.hidden=true; box.hidden=false; tick();
   }
@@ -149,11 +174,11 @@
       newsBox.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: !!showNews && newsConfig.heartsEnabled !== false}));
     }
     if (showNews) {
-      active = null; updateWinter(null, false); lastKey = ''; clearCelebration();
+      active = null; box.classList.remove('countdown-new-year-release'); updateWinter(null, false); lastKey = ''; clearCelebration();
       box.hidden = true; carousel.hidden = true;
       box.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: false}));
       window.PPBreakingNews.render(newsBox, newsConfig);
-    } else apply(countdownConfig);
+    } else apply(newYearActive(countdownConfig, Date.now()) ? newYearConfig : countdownConfig);
   }
   async function readConfig(url) {
     var controller = new AbortController();
