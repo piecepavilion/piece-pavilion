@@ -344,6 +344,7 @@
 .pp-home-simplified .hero .hero-actions>a:first-child{font-weight:900;box-shadow:0 4px 10px rgba(100,12,12,.18)}
 @media(max-width:768px){.pp-home-simplified .hero .hero-content,.pp-home-simplified .hero-visual{flex:0 1 auto;width:100%}}
 </style>
+  <link rel="stylesheet" href="/home-design.css?v=20261231-personality">
 </head>
 <body class="pp-even-public-menu">
 
@@ -530,6 +531,7 @@
         </a>
         <a href="/penny-brick-shop/" class="btn-ghost">See Penny Brick Shop</a>
       </div>
+      <nav class="pp-home-help" aria-label="Helpful guides"><a href="/links/">Piece Pavilion Directory ↗</a><a href="/start-here/">New to LEGO, Start Here ↗</a></nav>
       <div class="hero-trust">
         <span><span class="star">&#9733;</span> <!--FEEDBACK-->100%<!--/FEEDBACK--> positive feedback</span>
         <span class="dot">&bull;</span>
@@ -555,6 +557,7 @@
         <p class="countdown-message" data-countdown-message></p>
         <time class="countdown-target" data-countdown-target></time>
         <span class="countdown-status" data-countdown-status role="status"></span>
+        <a class="pp-sale-cta" href="/clearance/">Shop the sale →</a>
       </section>
       <section class="homepage-countdown homepage-breaking" id="homepage-breaking-news" aria-labelledby="breaking-news-title" hidden>
         <h2 id="breaking-news-title" class="breaking-label">Breaking News</h2>
@@ -624,6 +627,15 @@
         <script type="application/json" id="state-data">{"AL":4,"CA":6,"CO":1,"DE":1,"FL":3,"GA":1,"IA":3,"IL":3,"IN":3,"MA":13,"MD":1,"MI":5,"MN":8,"MO":5,"NC":3,"NE":1,"NH":1,"NJ":2,"NV":1,"NY":4,"OH":3,"OK":1,"OR":3,"PA":7,"RI":1,"SC":2,"TX":5,"UT":2,"VA":5,"WA":4,"WI":3,"WV":2}</script>
       </div>
     </div>
+    <article class="pp-home-daily" id="pp-home-daily" aria-label="Item of the Day">
+  <div class="pp-home-daily-top"><span>★ Item of the Day</span><span data-daily-date></span></div>
+  <a class="pp-home-daily-visual" data-daily-image href="/parts/" aria-label="Explore our daily find">
+    <img alt="" hidden decoding="async" width="200" height="200"><span class="pp-home-daily-empty" data-daily-empty aria-hidden="true">★</span>
+  </a>
+  <div class="pp-home-daily-copy"><h3 data-daily-title>Discover a new favorite</h3><p data-daily-info>Browse more finds from our store.</p>
+    <a class="pp-home-daily-btn" data-daily-link href="/parts/">Explore our inventory</a>
+  </div>
+</article>
   </section>
 
   <!-- ===== SOCIAL PROOF BAR ===== -->
@@ -807,7 +819,7 @@
     <div class="container">
       <div class="section-header">
         <h2>Featured From Our Store</h2>
-        <p>Hand-picked highlights from our BrickLink inventory — updated regularly</p>
+        <p>Hand-picked finds for every kind of builder.</p>
       </div>
 
       <!-- Category Filter Tabs -->
@@ -1140,6 +1152,49 @@
   </section>
 
 
+  <!-- Homepage discovery: replaces the legacy blog-preview section without
+       changing the #blog anchor, public blog links or other standalone pages. -->
+  <section class="section pp-home-discovery" id="blog" aria-labelledby="pp-discovery-title">
+    <div class="container" id="pp-home-discovery">
+      <div class="pp-discovery-head">
+        <div>
+          <h2 id="pp-discovery-title">Explore the LEGO world</h2>
+          <p>Something new to discover, whether you're just starting or have been building for years.</p>
+        </div>
+        <a class="pp-discovery-link" href="/blog/">Visit the blog &rarr;</a>
+      </div>
+      <div class="pp-discovery-grid">
+        <a class="pp-discovery-card" data-discovery-story href="/blog/2026-lego-bricklink-year-in-review/">
+          <div class="pp-discovery-photo"><img src="/thumb/2026-lego-bricklink-year-in-review.png" alt="" loading="lazy" decoding="async"></div>
+          <div class="pp-discovery-copy">
+            <span class="pp-discovery-kicker" data-discovery-kicker>Latest story · Dec 31</span>
+            <h3>2026 in Review: LEGO &amp; BrickLink</h3>
+            <p>Revisit the biggest moments from all twelve months.</p>
+            <span class="pp-discovery-link">Read the story &rarr;</span>
+          </div>
+        </a>
+        <a class="pp-discovery-card" data-discovery-figure href="/minifigure-scan/">
+          <div class="pp-discovery-photo pp-discovery-figure"><img src="https://img.bricklink.com/ItemImage/MN/0/coltlbm22.png" alt="Easter Bunny Batman" loading="lazy" decoding="async"></div>
+          <div class="pp-discovery-copy">
+            <span class="pp-discovery-kicker">Minifigure of the Day</span>
+            <h3>Easter Bunny Batman</h3>
+            <p>Discover collectible figures and track your collection.</p>
+            <span class="pp-discovery-link">Explore minifigures &rarr;</span>
+          </div>
+        </a>
+        <a class="pp-discovery-card" href="/blog/guess-that-part-16880c24/">
+          <div class="pp-discovery-photo"><img src="/thumb/guess-that-part-16880c24.png?v=20261228-subject-covers" alt="" loading="lazy" decoding="async"></div>
+          <div class="pp-discovery-copy">
+            <span class="pp-discovery-kicker">Play a quick quiz</span>
+            <h3>Guess the Part</h3>
+            <p>Can you identify ten of our unusual LEGO pieces?</p>
+            <span class="pp-discovery-link">Take the quiz &rarr;</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+  <script src="/home-discovery.js?v=20261231a" defer></script>
   <!-- Staff-selected featured story; a hidden selection leaves no gap. -->
   <section id="homepage-featured-story" class="pp-magazine-host" data-pp-magazine="preview" hidden aria-label="Featured story"></section>
 
@@ -1151,7 +1206,8 @@
         <h2>Our Story</h2>
         <p>A family business built one brick at a time</p>
       </div>
-      <div class="about-content">
+      <div class="pp-home-story-card"><img src="/Photos/home-sorting-bricks.jpg" width="512" height="360" alt="A real batch of LEGO pieces being sorted at Piece Pavilion" loading="lazy"><div class="pp-home-story-copy"><span>BEHIND THE SCENES</span><h3>A real store. Real bricks.</h3><p>We sort, clean and carefully check our LEGO pieces before they’re listed. Take a look at the work behind every little order.</p><a class="btn-primary" href="#pp-family-story">Meet Piece Pavilion →</a></div></div>
+      <div class="about-content" id="pp-family-story">
         <div class="about-text">
           <p>Piece Pavilion started the way the best ideas do — with a kid who couldn't stop building. At 13 years old, our founder turned a passion for LEGO into something bigger: a real business, a real store, and a mission to connect builders with the pieces they need.</p>
           <p>What started as one teenager sorting bricks in the basement and building their custom LEGO city quickly became a family effort. Parents, siblings, everyone got pulled in — not because they had to, but because the enthusiasm was impossible to resist. That energy is still at the heart of everything we do.</p>
@@ -1242,55 +1298,6 @@
     </div>
   </section>
 
-  <!-- ===== FROM THE BLOG ===== -->
-  <section class="blog-preview section" id="blog">
-    <div class="container">
-      <div class="section-header">
-        <h2>From the Blog</h2>
-        <p>Tips, guides, and stories for LEGO builders and collectors</p>
-      </div>
-      <!-- Auto-filled with the 3 newest posts by loadBlogPreview() in script.js.
-           These hardcoded cards are the no-JS / fallback view (kept current). -->
-      <div class="blog-preview-grid">
-
-        <a href="/blog/how-to-store-lego-long-term/" class="blog-preview-card">
-          <div class="blog-preview-thumb" style="background-image:url('/thumb/how-to-store-lego-long-term.png');background-size:cover;background-position:center;"></div>
-          <div class="blog-preview-body">
-            <span class="blog-preview-date">November 2, 2026</span>
-            <h3>How to Store LEGO Long-Term: Stop Yellowing, Warping and Lost Pieces</h3>
-            <p>How to store LEGO long-term: keep bricks out of sunlight and heat, choose sealed bins, sort first, clean and dry, and protect stickers, boxes and minifigures.</p>
-            <span class="blog-preview-link">Read More &rarr;</span>
-          </div>
-        </a>
-
-        <a href="/blog/how-to-spot-fake-lego-minifigures/" class="blog-preview-card">
-          <div class="blog-preview-thumb" style="background-image:url('/thumb/how-to-spot-fake-lego-minifigures.png');background-size:cover;background-position:center;"></div>
-          <div class="blog-preview-body">
-            <span class="blog-preview-date">November 1, 2026</span>
-            <h3>How to Spot a Fake LEGO Minifigure: 5 Checks Before You Buy</h3>
-            <p>Learn how to spot a fake LEGO minifigure: check stud logos, torso print, plastic feel and fit, plus listing red flags to watch before you buy a rare figure.</p>
-            <span class="blog-preview-link">Read More &rarr;</span>
-          </div>
-        </a>
-
-        <a href="/blog/lego-october-2026-releases/" class="blog-preview-card">
-          <div class="blog-preview-thumb" style="background-image:url('/thumb/lego-october-2026-releases.png');background-size:cover;background-position:center;"></div>
-          <div class="blog-preview-body">
-            <span class="blog-preview-date">October 31, 2026</span>
-            <h3>LEGO October 2026 Releases: The Sets and Freebies Worth Grabbing Before the Holiday Rush</h3>
-            <p>LEGO's October 2026 calendar: Icons Holiday House, Bookshop and Wallace &amp; Gromit, the free Astro Bot gift-with-purchase, 800+ new Pick a Brick pieces, and what is still rumor.</p>
-            <span class="blog-preview-link">Read More &rarr;</span>
-          </div>
-        </a>
-
-      </div>
-      <div class="blog-preview-more">
-        <a href="/blog/" class="btn-secondary">Visit the Blog &rarr;</a>
-      </div>
-    </div>
-  </section>
-
-
   <!-- ===== SELL / CONSIGN ===== -->
   <section class="sell-section section" id="sell">
     <div class="container">
@@ -1377,6 +1384,7 @@
   <script src="/cart-items.js?v=20261230-price-labels"></script>
   <script defer src="/penny-brick-shop/home-shelves.js?v=20261231-rotate"></script>
   <script src="/script.js?v=20261231-annual-new-year"></script>
+  <script type="module" src="/home-item-of-day.mjs?v=20261231-home"></script>
   <script id="pp-home-ux-2027-script">
   (() => {
     const newest=document.getElementById("newest"),grid=document.getElementById("pp-newest-grid"),more=document.getElementById("pp-more-newest");
@@ -1392,8 +1400,8 @@
     new MutationObserver(update).observe(grid,{childList:true});update();
   })();
   (() => {
-    // Keep this year’s holiday hero intact until the approved gold theme ends.
-    if(Date.now()<Date.parse("2027-01-03T05:00:00Z")) return;
+    // The newly approved design moves the shipping map below Our Story now;
+    // the separate gold banner schedule is unchanged.
     document.documentElement.classList.add("pp-home-simplified");
     const area=document.querySelector("#pp-home-map-area .pp-home-map-inner");
     const map=document.getElementById("map"), viewers=document.getElementById("viewer-badge");
@@ -1773,7 +1781,34 @@
             // three custom builds intact if either inventory source is down.
           }
         }
-        if (items.length) swapSection('#featured-grid', 'FEATURED', items.map(gridCard).join('\n'));
+        // Approved homepage spotlight, exact-lot verified against fresh stock.
+        // A new staff selection supersedes today's approved display order.
+        const approvedStaff = '[{"no":"HOL443","type":"MINIFIG"},"PI074","COLSHR-2","SW1247","3004P90","30708-1","SH0857","COL473","854196","27063PB01","14518C04PB01","3068PB1156"]';
+        if (JSON.stringify(ov.featured) === approvedStaff) {
+          try {
+            const response = await fetch('/cart/stock.json', {cache:'no-store',signal:AbortSignal.timeout?.(4000)});
+            if (response.ok) {
+              const stock=await response.json(), at=Date.parse(stock.observedAt);
+              const exactIds=['550510521','577900375','577900376','514297207','549887849','571014970','577900377','557371871'];
+              const exact = new Map();
+              for (const row of (stock.rows || [])) { const id=String(row.lot); exact.set(id,exact.has(id)?null:row); }
+              if (Number.isFinite(at) && at <= Date.now() && Date.now()-at<=21600000) {
+                const spotlight=exactIds.map(id=>{
+                  const row=exact.get(id), matches=(inv.items||[]).filter(it=>String(it.lot)===id);
+                  if(!row || matches.length!==1) return null;
+                  const it=matches[0];
+                  return row.no===it.no && row.color===it.color && row.cond===it.cond &&
+                    Number.isInteger(row.qty) && row.qty>0 && row.qty===Number(it.qty) &&
+                    Number.isInteger(row.cents) && row.cents>0 &&
+                    row.cents===Math.round(Number(it.price)*100) ? it : null;
+                }).filter(Boolean);
+                const ids=new Set(spotlight.map(it=>String(it.lot)));
+                items.splice(0,items.length,...spotlight,...items.filter(it=>!ids.has(String(it.lot))));
+              }
+            }
+          } catch (_) { /* Preserve Staff picks if stock cannot be verified. */ }
+        }
+        if (items.length) swapSection('#featured-grid', 'FEATURED', items.map(it=>gridCard(it,true)).join('\n'));
       }
     } catch (e) {
       // Any failure (CORS, worker down, inventory not published yet) silently
@@ -1984,3 +2019,4 @@
   </script>
 </body>
 </html>
+
