@@ -139,3 +139,59 @@
 #homepage-countdown.countdown-new-year-release h2{color:#fff2c1;font-size:clamp(1.2rem,2.2vw,1.55rem)}
 #homepage-countdown.countdown-new-year-release .countdown-target{color:#ffe5a1;font-weight:700}
 #homepage-countdown.countdown-new-year-release .countdown-link{color:#ffe082;justify-content:center;text-align:center;border:1px solid #cda750;border-radius:10px;padding:8px 12px}
+
+/* New Year's Eve presentation only; the existing ticker track and contents aren't changed. */
+body:has(#homepage-countdown.countdown-new-year-release:not([hidden])) .sticky-head > .announcement-banner {
+  background:linear-gradient(105deg,#c18a29 0%,#f5d87a 19%,#fff0b6 38%,#d5a23e 58%,#fce49b 79%,#c69532 100%);
+  color:#291b08;box-shadow:inset 0 1px 0 #fff7d5,inset 0 -2px 0 #95631e,0 2px 10px #9f74232e;
+}
+body:has(#homepage-countdown.countdown-new-year-release:not([hidden])) .sticky-head .ticker-item,
+body:has(#homepage-countdown.countdown-new-year-release:not([hidden])) .sticky-head .announcement-close{color:#291b08}
+#homepage-countdown.countdown-new-year-release:not([hidden]){
+  border:3px solid #e8be61;border-radius:24px;padding:71px 19px 23px;gap:15px;
+  min-height:0;aspect-ratio:auto;
+  background:
+    radial-gradient(ellipse at 14% 0%,#9d6a292f,transparent 33%),
+    radial-gradient(ellipse at 88% 12%,#d9a95024,transparent 36%),
+    linear-gradient(155deg,#22243e 0%,#090e22 62%,#12192e 100%);
+  box-shadow:0 14px 36px #141a3380,inset 0 0 0 3px #ffdf7b24;
+}
+#homepage-countdown.countdown-new-year-release:not([hidden])::before{
+  content:"✦  NEW YEAR'S EVE  ✦";position:absolute;top:0;left:0;right:0;z-index:1;
+  background:linear-gradient(95deg,#bc8426,#f7d875 26%,#fff1b7 50%,#edbd58 76%,#bc8426);
+  color:#382509;font:900 clamp(.76rem,1.55vw,1rem)/1.3 system-ui,sans-serif;letter-spacing:.15em;
+  padding:13px 6px;border-bottom:2px solid #a16f25;pointer-events:none;
+  box-shadow:0 5px 18px #0004;
+}
+#homepage-countdown.countdown-new-year-release:not([hidden])::after{
+  content:"";position:absolute;inset:43px 0 0;z-index:0;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle at 8% 7%,#fce7a0 0 2px,transparent 3px),
+    radial-gradient(circle at 92% 8%,#fce7a0 0 2px,transparent 3px),
+    radial-gradient(circle at 5% 38%,#e9b847 0 1px,transparent 2px),
+    radial-gradient(circle at 96% 44%,#e9b847 0 1px,transparent 2px),
+    radial-gradient(circle at 10% 80%,#fce7a0 0 1px,transparent 2px),
+    radial-gradient(circle at 90% 82%,#fce7a0 0 1px,transparent 2px);
+}
+#homepage-countdown.countdown-new-year-release h2{position:relative;z-index:1;color:#fff2bd;font:900 clamp(1.35rem,2.5vw,1.8rem)/1.08 system-ui,sans-serif;text-shadow:0 3px 18px #ddb14b40}
+#homepage-countdown.countdown-new-year-release .countdown-clock{gap:8px}
+#homepage-countdown.countdown-new-year-release .countdown-colon{display:none}
+#homepage-countdown.countdown-new-year-release .countdown-unit{gap:7px}
+#homepage-countdown.countdown-new-year-release .countdown-unit strong{
+  font-size:clamp(2.05rem,3.8vw,3.1rem);font-weight:900;letter-spacing:-.06em;line-height:1;
+  padding:15px 2px;background:linear-gradient(160deg,#fff1b7,#f7cf67 50%,#cb9137);
+  color:#291b08;text-shadow:none;border:1px solid #ffe7a0;box-shadow:0 5px 0 #7c581c,0 7px 17px #0007;
+  border-radius:13px;
+}
+#homepage-countdown.countdown-new-year-release .countdown-unit span{color:#f3d784;font-size:.66rem;letter-spacing:.10em}
+#homepage-countdown.countdown-new-year-release .countdown-message{color:#fff8e5;font-weight:600;font-size:clamp(.85rem,1.15vw,.96rem);line-height:1.45}
+#homepage-countdown.countdown-new-year-release .countdown-target{font-weight:800;color:#ffe5a1;font-size:.82rem}
+#homepage-countdown.countdown-new-year-release .countdown-link{
+  background:linear-gradient(100deg,#e0aa4d,#ffedab,#dfaa4c);color:#39270b;border:1px solid #fff2c0;
+  font-weight:800;text-decoration:none;box-shadow:0 3px 0 #8d641e,0 5px 14px #0004;
+}
+#homepage-countdown.countdown-new-year-release .countdown-link:hover{text-decoration:underline}
+@media(max-width:480px){
+  #homepage-countdown.countdown-new-year-release:not([hidden]){padding:58px 12px 21px;gap:12px}
+  #homepage-countdown.countdown-new-year-release .countdown-unit strong{font-size:clamp(1.75rem,8vw,2.6rem);padding:13px 1px}
+  #homepage-countdown.countdown-new-year-release .countdown-clock{gap:6px}
+}
