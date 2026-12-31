@@ -315,9 +315,21 @@
 </style>
 <style id="pp-home-ux-2027">
 /* Keep the eight newest listings available to the live ticker; show a compact preview. */
-#newest{padding-block:clamp(24px,3.5vw,42px)}
-#newest .featured-grid > .featured-item:nth-of-type(n+5){display:none!important}
-#newest .pp-newest-more{margin-top:20px}
+#newest{padding-block:clamp(30px,4vw,52px);background:radial-gradient(circle at 1.5px 1.5px,rgba(227,0,11,.045) 1.5px,transparent 1.6px) 0 0/24px 24px,#fff8ec!important}
+#newest .section-header{margin-bottom:22px}
+#newest .section-header h2{display:inline-flex;align-items:center;gap:10px}
+#newest .section-header h2::before{content:"";width:12px;height:12px;border-radius:3px;background:#e3000b;box-shadow:4px -4px 0 #ffce00;transform:rotate(-10deg);flex:none}
+#newest .featured-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.6vw,22px);align-items:stretch}
+#newest:not(.pp-newest-expanded) .featured-grid > .featured-item:nth-of-type(n+5){display:none!important}
+#newest .featured-item{min-width:0;border:1px solid #ead9bc;background:#fff;box-shadow:0 3px 10px #483b2510;border-radius:14px}
+#newest .featured-img-wrap{background:linear-gradient(180deg,#fff,#f8f5ef);min-height:150px;border-bottom:1px solid #f0e7d7}
+#newest .featured-item:hover,#newest .featured-item:focus-within{border-color:#cf9c48;box-shadow:0 8px 22px #8c68301c}
+#newest .featured-info h4{overflow-wrap:anywhere}
+#newest .pp-newest-more{margin-top:22px;display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+#newest .pp-newest-more button{font:inherit;font-weight:800;cursor:pointer;min-height:44px}
+#newest .pp-newest-more button[hidden]{display:none!important}
+@media(max-width:900px){#newest .featured-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#newest .featured-grid{gap:9px}#newest .featured-img-wrap{min-height:105px;padding:12px}#newest .featured-img-wrap img{max-height:82px}#newest .featured-info{padding:10px 9px 5px}#newest .featured-actions{padding:0 8px 8px;display:flex;flex-direction:column;align-items:stretch;gap:2px}#newest .featured-cta{font-size:.76rem;text-align:center;padding:7px 2px}#newest .add-cart-btn{margin:0;min-height:44px;width:100%}#newest .featured-category{font-size:.63rem;padding-inline:7px}#newest .pp-newest-more>a,#newest .pp-newest-more>button{width:100%;max-width:360px;text-align:center}}
 #pp-more-featured[hidden],#pp-home-map-area[hidden]{display:none!important}
 #featured.pp-compact-featured:not(.pp-show-all) #featured-grid>.featured-item:nth-of-type(n+9){display:none!important}
 #featured .featured-store-link{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
@@ -655,7 +667,7 @@
         <h2>Just Added</h2>
         <p>Fresh in the store &mdash; our newest listings</p>
       </div>
-      <div class="featured-grid">
+      <div class="featured-grid" id="pp-newest-grid">
         <!--NEWEST-->
         <a href="https://store.bricklink.com/PiecePavilion?itemID=578001790" target="_blank" rel="noopener" class="featured-item" data-category="part">
           <div class="featured-img-wrap">
@@ -786,7 +798,7 @@
         </a>
         <!--/NEWEST-->
       </div>
-      <div class="featured-store-link pp-newest-more"><a href="/new-items/" class="btn-secondary">See all new arrivals &rarr;</a></div>
+      <div class="featured-store-link pp-newest-more"><button type="button" id="pp-more-newest" class="btn-secondary" aria-controls="pp-newest-grid" aria-expanded="false" hidden>Show more new arrivals</button><a href="/new-items/" class="btn-secondary">See all new arrivals &rarr;</a></div>
     </div>
   </section>
 
@@ -1366,6 +1378,19 @@
   <script defer src="/penny-brick-shop/home-shelves.js?v=20261231-rotate"></script>
   <script src="/script.js?v=20261231-annual-new-year"></script>
   <script id="pp-home-ux-2027-script">
+  (() => {
+    const newest=document.getElementById("newest"),grid=document.getElementById("pp-newest-grid"),more=document.getElementById("pp-more-newest");
+    if(!newest||!grid||!more)return;
+    const update=()=>{
+      const count=grid.querySelectorAll(".featured-item").length;
+      const expanded=newest.classList.contains("pp-newest-expanded");
+      more.hidden=count<=4;
+      more.textContent=expanded?"Show fewer new arrivals":"Show more new arrivals";
+      more.setAttribute("aria-expanded",String(expanded));
+    };
+    more.addEventListener("click",()=>{newest.classList.toggle("pp-newest-expanded");update();});
+    new MutationObserver(update).observe(grid,{childList:true});update();
+  })();
   (() => {
     // Keep this year’s holiday hero intact until the approved gold theme ends.
     if(Date.now()<Date.parse("2027-01-03T05:00:00Z")) return;
