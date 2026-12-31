@@ -7,7 +7,6 @@
   const store = ['https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop','Shop on BrickLink'];
   const inventory = ['/parts/', 'Our Inventory'];
   const blog = ['/blog/', 'Blog'];
-  const releases = ['/blog/coming-soon/', 'New Releases'];
   const basics = ['/start-here/', 'LEGO 101'];
   const scan = ['/minifigure-scan/', 'Minifigure Scan'];
   const directory = ['/links/', 'Piece Pavilion Directory'];
@@ -22,7 +21,7 @@
     ['/lego-star-wars-minifigures/', 'Star Wars Minifigures'],
     ['/retired-lego-sets/', 'Retired Sets']
   ];
-  const active = path.startsWith('/blog/coming-soon/') ? '/blog/coming-soon/' : path.startsWith('/blog/') ? '/blog/' :
+  const active = path.startsWith('/blog/') ? '/blog/' :
     /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : path === '/sell/' ? '/sell/' : path === '/new-items/' ? '/new-items/' : path === '/start-here/' ? '/start-here/' : path === '/minifigure-scan/' ? '/minifigure-scan/' : path === '/links/' ? '/links/' : path === penny[0] ? penny[0] : '';
   const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls;if(text)n.textContent=text;return n; };
   function link([href,label]) {
@@ -81,14 +80,8 @@
     for(const r of shop){list.append(link(r));}
     dd.append(list);return dd;
   }
-  function blogGroup(anchor) {
-    const group=el('div','ppn-blog'),dd=el('details','ppn-blog-more');
-    const summary=el('summary','','▾');summary.setAttribute('aria-label','More Blog links');
-    const list=el('div','ppn-shop-menu');list.append(link(releases));dd.append(summary,list);
-    group.append(anchor,dd);return group;
-  }
   function attachDisclosures(nav) {
-    const dropdowns=[...nav.querySelectorAll('details.ppn-shop, details.ppn-blog-more')];
+    const dropdowns=[...nav.querySelectorAll('details.ppn-shop')];
     for(const dd of dropdowns) {
       dd.addEventListener('toggle',()=>{if(dd.open)for(const other of dropdowns)if(other!==dd)other.open=false;});
       dd.addEventListener('click',e=>{if(e.target.closest('a[href]'))dd.open=false;});
@@ -103,8 +96,7 @@
     const group=el('li','ppn-drawer-section'),heading=el('strong','ppn-drawer-heading','Shop');
     const children=el('ul','ppn-drawer-subitems');buildLinks(children,shop,true);group.append(heading,children);
     const inv=el('li');inv.append(link(inventory));
-    const blogItem=el('li','ppn-drawer-section');blogItem.append(link(blog));
-    const blogChildren=el('ul','ppn-drawer-subitems');buildLinks(blogChildren,[releases],true);blogItem.append(blogChildren);
+    const blogItem=el('li');blogItem.append(link(blog));
     const learn=el('li');learn.append(link(basics));
     const scanner=el('li');scanner.append(link(scan));
     const more=el('li','ppn-drawer-directory');more.append(link(directory));
@@ -113,7 +105,7 @@
   function primary(dom,dropdown,navRoutes=routes) {
     const links=navRoutes.slice(dropdown?1:0).map(r=>{
       const old=[...dom.querySelectorAll(':scope > a')].find(a=>a.getAttribute('href')===r[0] || (home&&r[0].startsWith('/#')&&a.getAttribute('href')===r[0].slice(1)));
-      if(!old)return r[0]===blog[0]?blogGroup(link(r)):link(r);
+      if(!old)return link(r);
       old.removeAttribute('aria-current');if(r[0]===active)old.setAttribute('aria-current','page');
       if(r[0]==='/blog/coming-soon/'&&old.querySelector('.nav-release-new')){
         old.replaceChildren(el('span','nav-release-new','New'),document.createTextNode(' Releases'));
@@ -122,7 +114,7 @@
         // Preserve the word-level animation and its existing freshness state.
         old.setAttribute('aria-label','New Blog');
       }else{old.textContent=r[1];}
-      return r[0]===blog[0]?blogGroup(old):old;
+      return old;
     });
     dom.setAttribute('aria-label','Main menu');dom.replaceChildren(...(dropdown?[dropdown]:[]),...links);attachDisclosures(dom);
   }
@@ -133,7 +125,7 @@
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
-    const href='/public-navigation.css?v=20261231-simplified-nav';
+    const href='/public-navigation.css?v=20261231-blog-direct';
     const existing=document.querySelector('link[data-pp-nav-css]');
     if(existing){
       if(existing.getAttribute('href')!==href)existing.setAttribute('href',href);
