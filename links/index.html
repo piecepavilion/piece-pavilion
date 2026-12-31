@@ -38,6 +38,14 @@
     .rating{margin:0;font-size:.83rem;font-weight:800;color:#e0ecf1}.stars{color:#ffd070;letter-spacing:1px}
     .primary{margin:20px 0 25px;min-height:78px;border-radius:19px;display:flex;align-items:center;gap:15px;padding:18px 22px;background:var(--accent);box-shadow:0 8px 20px #c8102e19;text-decoration:none;color:#fff}
     .primary .icon{color:#fff;background:#ffffff24}.primary .sub{color:#ffe1e5}.primary .arrow{color:#fff}
+    .shop-start{margin:0 0 24px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:17px}
+    .shop-start h2{font-size:1rem;font-weight:900;margin:0 0 10px;color:var(--ink)}
+    .shop-start-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .shop-start-links a{display:flex;justify-content:center;align-items:center;text-align:center;min-height:44px;padding:7px 8px;border-radius:10px;background:#eaf1f5;color:#23516a;text-decoration:none;font-weight:900;font-size:.9rem;line-height:1.25}
+    .shop-start-links a:hover{background:#d9e8ef;text-decoration:underline}
+    .shop-start p{margin:10px 0 0;color:var(--muted);font-size:.82rem;line-height:1.45}
+    .shop-start p a{color:#23516a;font-weight:800}
+    @media(max-width:560px){.shop-start{padding:13px 12px}.shop-start-links{gap:5px}.shop-start-links a{font-size:.82rem;padding:7px 4px}}
     .section{margin-top:24px}.section h2{font-size:.84rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#607180;margin:0 0 11px 3px}
     .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .link{display:flex;align-items:center;gap:13px;min-height:86px;padding:15px 16px;background:#fff;border:1px solid var(--line);border-radius:17px;color:var(--ink);text-decoration:none;box-shadow:0 3px 8px #16334606}
@@ -84,6 +92,15 @@
       <div class="hero-copy"><p class="eyebrow">Your LEGO destination</p><h1>Piece Pavilion Directory</h1><p class="tag">Where every piece finds its place.</p><p class="rating"><span class="stars" aria-label="Five stars">★★★★★</span> 100% positive on BrickLink</p></div>
     </header>
     <a class="primary" href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 4h3l2.4 11h11.5l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span><span class="copy"><span class="name">Shop our BrickLink store</span><span class="sub">Browse and check out on BrickLink, our selling marketplace.</span></span><span class="arrow" aria-hidden="true">→</span></a>
+    <section class="shop-start" aria-labelledby="shop-start-title">
+      <h2 id="shop-start-title">Find what you need</h2>
+      <div class="shop-start-links">
+        <a href="/parts/?type=PART&amp;stock=1">Parts</a>
+        <a href="/parts/?type=MINIFIG&amp;stock=1">Minifigures</a>
+        <a href="/parts/?type=SET&amp;stock=1">Sets</a>
+      </div>
+      <p>These open our in-stock inventory. Not sure what a piece is called? <a href="/blog/name-that-lego-piece/">Identify LEGO parts</a>. First time buying? <a href="/start-here/#buying">See how to shop</a>.</p>
+    </section>
     <section class="section" aria-labelledby="shopping-title">
       <h2 id="shopping-title">Shop &amp; discover</h2>
       <div class="grid">
