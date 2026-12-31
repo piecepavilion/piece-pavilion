@@ -13,14 +13,15 @@
   ];
   const quick = [blog, ['/minifigure-scan/','Minifigure Scan'], ['/clearance/', 'Clearance']];
   const directory = ['/links/', 'Piece Pavilion Directory'];
-  const drawerRoutes = [routes[0],directory,...routes.slice(1)];
+  const penny = ['/penny-brick-shop/', 'Penny Brick Shop'];
+  const drawerRoutes = [routes[0],penny,directory,...routes.slice(1)];
   const shop = [
-    ['/lego-minifigures/', 'LEGO Minifigures'], ['/lego-star-wars-minifigures/','Star Wars Minifigures'],
+    penny, ['/lego-minifigures/', 'LEGO Minifigures'], ['/lego-star-wars-minifigures/','Star Wars Minifigures'],
     ['/retired-lego-sets/', 'Retired Sets'], ['/#shop', 'What We Carry'], directory, basics,
     ['https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop','All Products on BrickLink →']
   ];
   const active = path.startsWith('/blog/coming-soon/') ? '/blog/coming-soon/' : path.startsWith('/blog/') ? '/blog/' :
-    /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : path === '/sell/' ? '/sell/' : path === '/new-items/' ? '/new-items/' : path === '/start-here/' ? '/start-here/' : path === '/minifigure-scan/' ? '/minifigure-scan/' : path === '/links/' ? '/links/' : '';
+    /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : path === '/sell/' ? '/sell/' : path === '/new-items/' ? '/new-items/' : path === '/start-here/' ? '/start-here/' : path === '/minifigure-scan/' ? '/minifigure-scan/' : path === '/links/' ? '/links/' : path === penny[0] ? penny[0] : '';
   const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls;if(text)n.textContent=text;return n; };
   function link([href,label]) {
     const a=el('a','',label);a.setAttribute('href',home&&href.startsWith('/#')?href.slice(1):href);
@@ -123,7 +124,7 @@
     header.setAttribute('data-pp-nav-new-items','');
     const navRoutes=routes;
     const desktop=header.querySelector('.header-nav');
-    if(desktop){const dd=desktop.querySelector('.nav-dropdown')||newDropdown(); const toggle=dd.querySelector('.nav-dropdown-toggle'); if(toggle)shopLabel(toggle); const menu=dd.querySelector('.nav-dropdown-menu'); if(menu){for(const r of [directory,basics]){if(!menu.querySelector('a[href="'+r[0]+'"]')){const entry=link(r);const all=menu.querySelector('.nav-dropdown-all');menu.insertBefore(entry,all||null);}}} primary(desktop,dd,navRoutes);oldNewest?.remove();}
+    if(desktop){const dd=desktop.querySelector('.nav-dropdown')||newDropdown(); const toggle=dd.querySelector('.nav-dropdown-toggle'); if(toggle)shopLabel(toggle); const menu=dd.querySelector('.nav-dropdown-menu'); if(menu){for(const r of [penny,directory,basics]){if(!menu.querySelector('a[href="'+r[0]+'"]')){const entry=link(r);const all=menu.querySelector('.nav-dropdown-all');menu.insertBefore(entry,all||null);}}} primary(desktop,dd,navRoutes);oldNewest?.remove();}
     const list=document.querySelector('#sidebar .sidebar-links');
     if(list){buildLinks(list,drawerRoutes,true);const drawer=document.querySelector('#sidebar');
       const right=matchMedia('(min-width:1161px)');right.addEventListener?.('change',e=>{if(e.matches&&drawer.classList.contains('open'))drawer.querySelector('#sidebar-close')?.click();});
