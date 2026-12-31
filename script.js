@@ -266,6 +266,38 @@ const tickerState = {
 const esc = (s) => (s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function tickerBanner() { return document.querySelector('.announcement-banner'); }
 
+// One holiday treatment for every existing public ticker. Keep its track,
+// contents, links, visibility and animation untouched. Local time zone is irrelevant.
+(function holidayTickerColor() {
+  const start = Date.parse('2026-12-31T05:00:00Z');
+  const end = Date.parse('2027-01-03T05:00:00Z');
+  const gold = 'linear-gradient(105deg,#c18a29 0%,#f5d87a 19%,#fff0b6 38%,#d5a23e 58%,#fce49b 79%,#c69532 100%)';
+  let timer;
+  function refresh() {
+    clearTimeout(timer);
+    // Inline properties ensure a matching gold treatment with existing stylesheet versions.
+    const banner = tickerBanner();
+    if (!banner) return;
+    const now = Date.now();
+    if (now >= start && now < end) {
+      banner.dataset.nyGold = 'true';
+      banner.style.background = gold;
+      banner.style.boxShadow = 'inset 0 1px 0 #fff7d5,inset 0 -2px 0 #95631e,0 2px 10px #9f74232e';
+      timer = setTimeout(refresh, end - now);
+    } else {
+      if (banner.dataset.nyGold === 'true') {
+        banner.style.removeProperty('background');
+        banner.style.removeProperty('box-shadow');
+        delete banner.dataset.nyGold;
+      }
+      if (now < start && start - now <= 2147483647) timer = setTimeout(refresh, start - now);
+    }
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', refresh);
+})();
+
 function readHardcodedAnnouncement() {
   // The HTML ships with a baseline announcement — grab it before the
   // ticker overwrites that markup.
