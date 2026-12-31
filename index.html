@@ -313,6 +313,25 @@
 @media(max-width:640px){.pp-penny-sign{padding-bottom:17px}.pp-penny-shelves{gap:6px}.pp-penny-shelf{padding:9px 4px}.pp-penny-shelf header{padding-bottom:8px}.pp-penny-shelf h3{font-size:32px}.pp-penny-shelf strong{font-size:.88rem}.pp-penny-shelf small{font-size:.65rem}.pp-penny-examples{grid-template-columns:minmax(0,1fr);gap:5px}.pp-penny-example{padding:5px 3px;gap:2px}.pp-penny-example img{height:54px}.pp-penny-example .pp-penny-name{font-size:.66rem}.pp-penny-example .pp-penny-price{font-size:.84rem}.pp-penny-sign>p:not(.pp-penny-kicker):not(.pp-penny-caption){font-size:.88rem}.pp-penny-examples .pp-penny-example:nth-child(2){display:none}}
 @media(max-width:360px){.pp-penny-shelf h3{font-size:29px}.pp-penny-shelf strong{font-size:.79rem}.pp-penny-shelf small{font-size:.6rem}}
 </style>
+<style id="pp-home-ux-2027">
+/* Keep the eight newest listings available to the live ticker; show a compact preview. */
+#newest{padding-block:clamp(24px,3.5vw,42px)}
+#newest .featured-grid > .featured-item:nth-of-type(n+5){display:none!important}
+#newest .pp-newest-more{margin-top:20px}
+#pp-more-featured[hidden],#pp-home-map-area[hidden]{display:none!important}
+#featured.pp-compact-featured:not(.pp-show-all) #featured-grid>.featured-item:nth-of-type(n+9){display:none!important}
+#featured .featured-store-link{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+#pp-more-featured{min-height:44px;cursor:pointer}
+#pp-home-map-area{padding-block:30px;background:#fff8ec;scroll-margin-top:150px}
+.pp-home-map-inner{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:24px}
+#pp-home-map-area .hero-map{width:100%;max-width:440px;flex:0 1 440px;box-shadow:0 3px 16px rgba(20,22,29,.10)}
+#pp-home-map-area .viewer-badge{display:inline-flex;margin:8px auto}
+.pp-home-simplified .hero{gap:clamp(20px,4vw,48px);min-height:0;padding-block:clamp(28px,4vw,48px)}
+.pp-home-simplified .hero .hero-content{flex:1 1 430px}
+.pp-home-simplified .hero-visual{flex:1 1 330px;gap:16px}
+.pp-home-simplified .hero .hero-actions>a:first-child{font-weight:900;box-shadow:0 4px 10px rgba(100,12,12,.18)}
+@media(max-width:768px){.pp-home-simplified .hero .hero-content,.pp-home-simplified .hero-visual{flex:0 1 auto;width:100%}}
+</style>
 </head>
 <body class="pp-even-public-menu">
 
@@ -498,7 +517,7 @@
            target="_blank" rel="noopener" class="btn-primary">
           Shop on BrickLink
         </a>
-        <a href="#shop" class="btn-ghost">See Penny Brick Shop</a>
+        <a href="/penny-brick-shop/" class="btn-ghost">See Penny Brick Shop</a>
       </div>
       <div class="hero-trust">
         <span><span class="star">&#9733;</span> <!--FEEDBACK-->100%<!--/FEEDBACK--> positive feedback</span>
@@ -768,6 +787,7 @@
         </a>
         <!--/NEWEST-->
       </div>
+      <div class="featured-store-link pp-newest-more"><a href="/new-items/" class="btn-secondary">See all new arrivals &rarr;</a></div>
     </div>
   </section>
 
@@ -1036,6 +1056,7 @@
 
       </div>
       <div class="featured-store-link">
+        <button type="button" id="pp-more-featured" class="btn-secondary" hidden aria-controls="featured-grid" aria-expanded="false">Show more featured items</button>
         <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener" class="btn-secondary">
           Browse Full Inventory on BrickLink &rarr;
         </a>
@@ -1167,6 +1188,8 @@
       </div>
     </div>
   </section>
+
+  <section id="pp-home-map-area" class="section" hidden aria-label="Where we ship and visitor count"><div class="container pp-home-map-inner"></div></section>
 
   <!-- ===== CATEGORIES ===== -->
     <section class="categories section pp-penny-home" id="shop" aria-labelledby="pp-penny-title">
@@ -1317,7 +1340,7 @@
       </a>
       <p class="footer-tagline">Where every piece finds its place.</p>
       <nav class="footer-links">
-        <a href="#shop">Shop</a>
+        <a href="/penny-brick-shop/">Penny Brick Shop</a>
         <a href="#featured">Featured</a>
         <a href="#about">About Us</a>
         <a href="/lego-minifigures/">Minifigures</a>
@@ -1343,6 +1366,31 @@
   <script src="/cart-items.js?v=20261230-price-labels"></script>
   <script defer src="/penny-brick-shop/home-shelves.js?v=20261231-rotate"></script>
   <script src="/script.js?v=20261231-annual-new-year"></script>
+  <script id="pp-home-ux-2027-script">
+  (() => {
+    // Keep this year’s holiday hero intact until the approved gold theme ends.
+    if(Date.now()<Date.parse("2027-01-03T05:00:00Z")) return;
+    document.documentElement.classList.add("pp-home-simplified");
+    const area=document.querySelector("#pp-home-map-area .pp-home-map-inner");
+    const map=document.getElementById("map"), viewers=document.getElementById("viewer-badge");
+    if(area && map){area.append(map);if(viewers)area.append(viewers);area.parentElement.hidden=false;}
+    const featured=document.getElementById("featured"),more=document.getElementById("pp-more-featured"),grid=document.getElementById("featured-grid"),tabs=document.getElementById("filter-tabs");
+    if(!featured||!more||!grid||!tabs)return;
+    const update=()=>{
+      const all=(tabs.querySelector(".filter-tab.active")?.dataset.filter||"all")==="all";
+      const overflow=grid.querySelectorAll(".featured-item").length>8;
+      featured.classList.toggle("pp-compact-featured",all&&overflow);
+      more.hidden=!(all&&overflow);
+      const expanded=featured.classList.contains("pp-show-all");
+      more.textContent=expanded?"Show fewer featured items":"Show more featured items";
+      more.setAttribute("aria-expanded",String(expanded));
+    };
+    more.addEventListener("click",()=>{featured.classList.toggle("pp-show-all");update();});
+    tabs.addEventListener("click",update);
+    new MutationObserver(update).observe(grid,{childList:true});
+    update();
+  })();
+  </script>
   <script>
   (() => {
     // Use the stable banner node so rebuilding its news links cannot leave
