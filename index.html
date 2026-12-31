@@ -286,6 +286,33 @@
     .hero-map .pp-map-links a:focus-visible{outline:2px solid #0057a8;outline-offset:2px}
     @media(max-width:380px){.hero .hero-actions,.hero-map .pp-map-links{gap:6px}.hero .hero-actions>a,.hero-map .pp-map-links a{font-size:.82rem;padding-inline:5px}}
   </style>
+<style id="pp-penny-home-style">
+#shop.pp-penny-home{padding-block:clamp(28px,4vw,56px)}
+.pp-penny-sign{position:relative;background:#fff9ec;border:1.5px solid #b39358;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 4px #f3e7c8,0 3px 12px #8b72431c;text-align:center;padding:0 clamp(13px,3.5vw,32px) 22px;color:#183d34}
+.pp-penny-awning{height:17px;margin:0 calc(-1 * clamp(13px,3.5vw,32px)) 20px;background:repeating-linear-gradient(90deg,#892f29 0 38px,#f4e4bd 38px 76px);border-bottom:1px solid #b39358}
+.pp-penny-sign .pp-penny-kicker{color:#866535;font-size:.75rem;letter-spacing:.12em;font-weight:800;margin:0 0 6px}
+.pp-penny-sign h2{font-family:Georgia,serif;font-size:clamp(33px,5vw,48px);line-height:1.05;letter-spacing:-.025em;color:#862b25;margin:0 0 9px}
+.pp-penny-sign>p:not(.pp-penny-kicker):not(.pp-penny-caption){margin:0 auto 18px;font-size:1rem;line-height:1.45;max-width:580px;color:#374d43}
+.pp-penny-shelves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.pp-penny-shelf{padding:12px 10px;border:1.5px solid #d0b786;border-radius:12px;background:#fffdf7;box-shadow:0 2px 0 #ead9b6;min-width:0}
+.pp-penny-shelf header{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:0 0 11px;background:none;position:static;border:0;box-shadow:none}
+.pp-penny-shelf h3{font:700 clamp(30px,4vw,43px)/1 Georgia,serif;color:#862b25;margin:0 0 4px}
+.pp-penny-shelf strong{font:700 clamp(14px,2vw,18px)/1.15 Georgia,serif;color:#183d34}
+.pp-penny-shelf small{font-size:.75rem;color:#695f50}
+.pp-penny-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
+.pp-penny-examples[hidden],.pp-penny-caption[hidden]{display:none}
+.pp-penny-example{display:flex;flex-direction:column;align-items:center;min-width:0;background:#f8f1e4;border-radius:8px;padding:7px 5px;justify-content:flex-start;gap:3px}
+.pp-penny-example img{width:100%;height:65px;object-fit:contain;display:block;mix-blend-mode:multiply}
+.pp-penny-example img[hidden]{display:none}
+.pp-penny-example .pp-penny-price{font-weight:800;color:#183d34;font-size:.94rem}
+.pp-penny-example .pp-penny-name{font-size:.72rem;color:#374d43;line-height:1.25;overflow-wrap:anywhere}
+.pp-penny-caption{font-size:.76rem;color:#695f50;margin:12px 0 0;line-height:1.4}
+.pp-penny-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:#183d34;color:#fff7e3!important;border-radius:8px;text-decoration:none;font-weight:800;margin-top:17px;padding:11px 22px;box-shadow:0 2px 0 #092c24}
+.pp-penny-cta:hover{background:#285345}
+.pp-penny-cta:focus-visible{outline:3px solid #d7a635;outline-offset:3px}
+@media(max-width:640px){.pp-penny-sign{padding-bottom:17px}.pp-penny-shelves{gap:6px}.pp-penny-shelf{padding:9px 4px}.pp-penny-shelf header{padding-bottom:8px}.pp-penny-shelf h3{font-size:32px}.pp-penny-shelf strong{font-size:.88rem}.pp-penny-shelf small{font-size:.65rem}.pp-penny-examples{grid-template-columns:minmax(0,1fr);gap:5px}.pp-penny-example{padding:5px 3px;gap:2px}.pp-penny-example img{height:54px}.pp-penny-example .pp-penny-name{font-size:.66rem}.pp-penny-example .pp-penny-price{font-size:.84rem}.pp-penny-sign>p:not(.pp-penny-kicker):not(.pp-penny-caption){font-size:.88rem}.pp-penny-examples .pp-penny-example:nth-child(2){display:none}}
+@media(max-width:360px){.pp-penny-shelf h3{font-size:29px}.pp-penny-shelf strong{font-size:.79rem}.pp-penny-shelf small{font-size:.6rem}}
+</style>
 </head>
 <body class="pp-even-public-menu">
 
@@ -346,7 +373,7 @@
             <a href="/lego-star-wars-minifigures/">Star Wars Minifigures</a>
             <a href="/retired-lego-sets/">Retired Sets</a>
             <a href="/penny-brick-shop/">Penny Brick Shop</a>
-            <a href="#shop">What We Carry</a>
+            <a href="#shop">Penny Shop preview</a>
             <a href="/links/">Piece Pavilion Directory</a>
             <a href="/start-here/">LEGO 101</a>
             <a class="nav-dropdown-all" href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop" target="_blank" rel="noopener">All Products on BrickLink &rarr;</a>
@@ -471,7 +498,7 @@
            target="_blank" rel="noopener" class="btn-primary">
           Shop on BrickLink
         </a>
-        <a href="#shop" class="btn-ghost">See What We Carry</a>
+        <a href="#shop" class="btn-ghost">See Penny Brick Shop</a>
       </div>
       <div class="hero-trust">
         <span><span class="star">&#9733;</span> <!--FEEDBACK-->100%<!--/FEEDBACK--> positive feedback</span>
@@ -745,75 +772,30 @@
   </section>
 
   <!-- ===== CATEGORIES ===== -->
-  <section class="categories section" id="shop">
+    <section class="categories section pp-penny-home" id="shop" aria-labelledby="pp-penny-title">
     <div class="container">
-      <div class="section-header">
-        <h2>What We Carry</h2>
-        <p>Browse our full inventory on BrickLink — updated regularly</p>
-        <p style="margin-top:12px;font-weight:700;">
-          Popular: <a href="/lego-minifigures/" style="color:var(--red);">LEGO Minifigures</a> &middot;
-          <a href="/lego-star-wars-minifigures/" style="color:var(--red);">Star Wars Minifigures</a> &middot;
-          <a href="/retired-lego-sets/" style="color:var(--red);">Retired Sets</a>
-        </p>
-      </div>
-      <div class="card-grid">
-
-        <div class="card">
-          <div class="card-icon" style="background:#fff0f0; color:#e3000b;">
-            <!-- Individual Pieces: classic 2x4 LEGO brick, top-down view with 8 studs -->
-            <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
-              <!-- brick body -->
-              <rect x="6" y="14" width="36" height="22" rx="2" fill="currentColor"/>
-              <!-- 2x4 grid of studs rendered as recessed rings for depth -->
-              <circle cx="12" cy="20" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-              <circle cx="20" cy="20" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-              <circle cx="28" cy="20" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-              <circle cx="36" cy="20" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-              <circle cx="12" cy="30" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-              <circle cx="20" cy="30" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-              <circle cx="28" cy="30" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-              <circle cx="36" cy="30" r="2.6" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.3"/>
-            </svg>
-          </div>
-          <h3>Individual Pieces</h3>
-          <p>Find the exact brick, plate, tile, or specialty element you need — sorted by type, color, and condition.</p>
-          <a href="/parts/?type=PART" class="btn-card">Browse Parts &rarr;</a>
+      <div class="pp-penny-sign">
+        <div class="pp-penny-awning" aria-hidden="true"></div>
+        <p class="pp-penny-kicker">PIECE PAVILION · PICK &amp; MIX</p>
+        <h2 id="pp-penny-title">Penny Brick Shop</h2>
+        <p>Little pieces. Big possibilities. Discover affordable LEGO® parts in three sweet price shelves.</p>
+        <div class="pp-penny-shelves">
+          <article class="pp-penny-shelf" data-penny-home-band="1">
+            <header><h3>10¢</h3><strong>Penny Parts</strong><small>10¢ and under</small></header>
+            <div class="pp-penny-examples" hidden></div>
+          </article>
+          <article class="pp-penny-shelf" data-penny-home-band="2">
+            <header><h3>25¢</h3><strong>Little Treasures</strong><small>11¢ to 25¢</small></header>
+            <div class="pp-penny-examples" hidden></div>
+          </article>
+          <article class="pp-penny-shelf" data-penny-home-band="3">
+            <header><h3>50¢</h3><strong>Special Finds</strong><small>26¢ to 50¢</small></header>
+            <div class="pp-penny-examples" hidden></div>
+          </article>
         </div>
-
-        <div class="card featured-card">
-          <div class="card-icon" style="background:#fff8e0; color:#d4a000;">
-            <!-- Sets & Builds: full LEGO minifigure silhouette -->
-            <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" fill="currentColor">
-              <!-- head stud (connector on top) -->
-              <rect x="22" y="4" width="4" height="2" rx="0.5"/>
-              <!-- head (rounded square) -->
-              <rect x="17" y="6" width="14" height="10" rx="2"/>
-              <!-- neck -->
-              <rect x="22" y="16" width="4" height="1.5"/>
-              <!-- torso trapezoid -->
-              <path d="M13 17.5 L35 17.5 L37 30 L11 30 Z"/>
-              <!-- arms -->
-              <path d="M11 19 Q8 23 10 30 L13 30 L13 19 Z"/>
-              <path d="M37 19 Q40 23 38 30 L35 30 L35 19 Z"/>
-              <!-- legs (two separate rectangles) -->
-              <rect x="14" y="30" width="8" height="13" rx="0.5"/>
-              <rect x="26" y="30" width="8" height="13" rx="0.5"/>
-              <!-- hip joint line -->
-              <rect x="12" y="30" width="24" height="1.5" fill="rgba(0,0,0,0.2)"/>
-            </svg>
-          </div>
-          <h3>Sets &amp; Builds</h3>
-          <p>New and used sets — complete, partial, and in-between. Great for collectors, builders, and gifters.</p>
-          <a href="/parts/?type=SET" class="btn-card">Browse Sets &rarr;</a>
-        </div>
-
-        <!-- Bulk Lots tile hidden until bulk inventory is live. The dead-end
-             "Coming Soon" state on a prime homepage slot was weaker than
-             just showing a tight 2-tile row. Restore when ready to sell. -->
-
-
+        <p class="pp-penny-caption" hidden>Examples from our current inventory · Estimated prices; checkout on BrickLink.</p>
+        <a href="/penny-brick-shop/" class="pp-penny-cta">Browse the shelves &rarr;</a>
       </div>
-      <a href="/penny-brick-shop/" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 0;padding:15px 20px;text-decoration:none;border:1px solid #b99d65;border-radius:12px;background:#fff7e6;color:#183d34;box-shadow:0 2px 4px #30210e12"><span><strong style="font:700 22px Georgia,serif;color:#862b25;">Penny Brick Shop</strong><br><span style="font-size:.9rem;">Pick &amp; mix LEGO® pieces for 10¢, 25¢ or 50¢ and under.</span></span><span style="font-weight:700;color:#862b25;">Browse the shelves &rarr;</span></a>
     </div>
   </section>
 
@@ -1358,7 +1340,8 @@
 
   </div><!-- end .main-content -->
 
-  <script src="/cart-items.js?v=20261230-condition-sale"></script>
+  <script src="/cart-items.js?v=20261230-price-labels"></script>
+  <script defer src="/penny-brick-shop/home-shelves.js?v=20261231"></script>
   <script src="/script.js?v=20261229-short-product-labels"></script>
   <script>
   (() => {
