@@ -134,6 +134,8 @@
     .database-minimum { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .9rem; }
     .database-condition { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .9rem; }
     .database-condition select { min-height: 44px; width: 5.5rem; padding: 6px; font-size: 16px; }
+    .database-color { display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:.9rem; max-width:100%; }
+    .database-color select { min-height:44px; width:min(13rem,60vw); max-width:100%; padding:6px; font-size:16px; }
     .database-minimum input { box-sizing: border-box; min-height: 44px; width: 5rem; padding: 6px; border-radius: 8px; border: 0; font: inherit; font-size: 16px; }
     #minimum-help { display: block; color: #fff; font-size: .78rem; margin-top: 4px; }
     .inventory-freshness { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
@@ -319,11 +321,14 @@
           <label class="database-condition" for="condition">Condition
             <select id="condition"><option value="">All</option><option value="New">New</option><option value="Used">Used</option></select>
           </label>
+          <label class="database-color" for="inventory-color">Color
+            <select id="inventory-color" disabled><option value="">All colors</option></select>
+          </label>
           <label class="database-minimum" for="minimum-qty">Need this many
             <input id="minimum-qty" type="number" inputmode="numeric" min="1" max="99999" step="1" placeholder="Any" aria-describedby="minimum-help">
           </label>
         </div>
-        <small id="minimum-help">Minimum quantity applies to one exact color and condition, not the combined total.</small>
+        <small id="minimum-help">Minimum quantity applies to one exact color and condition, not the combined total. Add items to a shopping list here, then purchase on BrickLink.</small>
         <div class="parts-share-search" id="parts-share-search" hidden>
           <button type="button" id="parts-share-button">Share this search</button>
           <output id="parts-share-status" role="status" aria-live="polite"></output>
@@ -967,6 +972,7 @@
     const typeEl = document.getElementById('type');
     const sortEl = document.getElementById('sort');
     const conditionEl = document.getElementById('condition');
+    const colorEl = document.getElementById('inventory-color');
     const statusEl = document.getElementById('status');
     const resEl = document.getElementById('results');
     const spotEl = document.getElementById('landing-spotlight');
@@ -1018,6 +1024,7 @@
       if(q) url.searchParams.set('q',q);
       if(typeEl.value) url.searchParams.set('type',typeEl.value);
       if(conditionEl.value) url.searchParams.set('condition',conditionEl.value);
+      if(colorEl.value) url.searchParams.set('color',colorEl.value);
       if(sortEl.value && sortEl.value!=='rel') url.searchParams.set('sort',sortEl.value);
       if(minQty()) url.searchParams.set('qty',String(minQty()));
       if(stockOnlyEl.checked) url.searchParams.set('stock','1');
@@ -1114,7 +1121,7 @@
     function run(){
       const q = qEl.value.trim().replace(/^#/,"");
       const qLow = q.toLowerCase();
-      const type = typeEl.value, sort = sortEl.value, condition = conditionEl.value;
+      const type = typeEl.value, sort = sortEl.value, condition = conditionEl.value, color = colorEl.value;
       // Accept compact dimensions (2x4, 2X4, 2×4) like catalog names (2 x 4).
       const searchText = qLow.replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ");
       const terms = searchText.split(/\s+/).filter(Boolean);
@@ -1122,7 +1129,7 @@
       const stockOnly=stockOnlyEl.checked;
       const minimum=minQty();
       const qualified=(!type || type==='PART') && matchNicknameWithColor(q);
-      const nextCriteria=JSON.stringify([q,type,sort,condition,stockOnly,minimum]);
+      const nextCriteria=JSON.stringify([q,type,sort,condition,color,stockOnly,minimum]);
       if(nextCriteria!==criteria){
         criteria=nextCriteria; limits.clear();
         if (restoringLimits) {
@@ -1135,8 +1142,8 @@
       saveView();
       syncShare();
       showFreshness();
-      compareEl.hidden=stockOnly || !!minimum || !!condition || (!!type && type!=='PART');
-      const stockSearchOnly=stockOnly || !!minimum || !!condition;
+      compareEl.hidden=stockOnly || !!minimum || !!condition || !!color || (!!type && type!=='PART');
+      const stockSearchOnly=stockOnly || !!minimum || !!condition || !!color;
       externalEl.href=q ? "https://www.bricklink.com/v2/search.page?q="+encodeURIComponent(q) : "https://www.bricklink.com/catalog.asp";
       externalEl.textContent=q ? "Search BrickLink’s catalog ↗" : "Browse BrickLink’s catalog ↗";
       // Local parts guides and the broader BrickLink catalog are distinct from our stock.
@@ -1151,6 +1158,7 @@
       for (const it of ITEMS){
         if (type && it.type !== type) continue;
         if (condition && it.cond !== condition) continue;
+        if (color && normalizeColor(it.color||'') !== color) continue;
         if (minimum && Number(it.qty)<minimum) continue;
         if (qualified && (it.type!=='PART' || String(it.no).toLowerCase()!==qualified.no || normalizeColor(it.color||'')!==qualified.color)) continue;
         const name = (it.name||"").toLowerCase();
@@ -1183,7 +1191,7 @@
       const idLike = /^\d[a-z\d_*-]{2,49}$/i.test(q) && !/^\d+x\d+$/i.test(q);
       const selected = canSelectPart && (firstExact || (landing?.exact && landing) || (q && onlyPart) || (idLike && { no: q, name: '' })) || null;
       exactEl.hidden = true;
-      const filteredExact = !!qualified || !!minimum || !!condition;
+      const filteredExact = !!qualified || !!minimum || !!condition || !!color;
       const exactItems = filteredExact ? hits.map(h=>h.it) : ITEMS;
       if (selected && stock && (!stockSearchOnly || hits.some(h => h.it.type==="PART" && String(h.it.no).toLowerCase()===String(selected.no).toLowerCase()))) stock.render(exactEl, selected, exactItems, inventoryState);
       renderReferences(q,type,hits,stockSearchOnly,landing);
@@ -1215,7 +1223,7 @@
             '<div class="inv-meta">#'+esc(it.no)+' &middot; '+(it.color?esc(it.color)+' &middot; ':'')+esc(it.cond)+' &middot; '+Number(it.qty)+' available</div>'+
             '<span class="catalog-search-stock-flag">'+(publishedAt && Date.now()-+publishedAt<=21600000?'In stock (snapshot)':'Listed in older snapshot')+'</span>'+
             '<div class="inv-price">$'+Number(it.price).toFixed(2)+'</div>'+
-            '<button class="inv-cta add" data-idx="'+i+'">+ Add to Cart &rarr;</button>'+
+            '<button class="inv-cta add" data-idx="'+i+'">+ Save to List &rarr;</button>'+
             learn+'<div class="pp-stock-actions"></div></div></article>';
         }).join("");
         const links=grid.querySelectorAll(".pp-stock-actions");
@@ -1243,7 +1251,7 @@
       const items=cart.read();
       for(const button of resEl.querySelectorAll('button.add[data-idx]')) {
         const item=SHOWN[Number(button.dataset.idx)];
-        if(item) cart.paintButton(button,item,'+ Add to Cart →',items);
+        if(item) cart.paintButton(button,item,'+ Save to List →',items);
       }
     }
     window.addEventListener('pp:cart-changed',syncCartButtons);
@@ -1266,10 +1274,10 @@
       } catch (_) {notice="Couldn't save your cart";}
       clearTimeout(btn._cartTimer);
       btn._cartTimer=null;
-      cart.paintButton(btn,product,'+ Add to Cart →');
+      cart.paintButton(btn,product,'+ Save to List →');
       if(notice) {
         btn.textContent=notice;
-        btn._cartTimer=setTimeout(()=>{btn._cartTimer=null;cart.paintButton(btn,product,'+ Add to Cart →');},2000);
+        btn._cartTimer=setTimeout(()=>{btn._cartTimer=null;cart.paintButton(btn,product,'+ Save to List →');},2000);
       }
     }
     resEl.addEventListener('click', e => {
@@ -1297,6 +1305,7 @@
     typeEl.addEventListener('change', () => { syncTypeButtons(); run(); });
     sortEl.addEventListener('change', run);
     conditionEl.addEventListener('change', run);
+    colorEl.addEventListener('change', run);
     stockOnlyEl.addEventListener('change', run);
     document.getElementById('go').addEventListener('click', run);
     qEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
@@ -1311,7 +1320,7 @@
       if (restorePending) return;
       try {
         history.replaceState({ ...history.state, ppDatabase: {
-          q:qEl.value, type:typeEl.value, sort:sortEl.value, condition:conditionEl.value, stock:stockOnlyEl.checked,
+          q:qEl.value, type:typeEl.value, sort:sortEl.value, condition:conditionEl.value, color:colorEl.value, stock:stockOnlyEl.checked,
           qty:qtyEl.value, y:window.scrollY, limits:[...limits], anchor:leavingAnchor
         } }, '');
       } catch (_) { /* A restricted browser can still search without history state. */ }
@@ -1346,6 +1355,8 @@
     if ([...sortEl.options].some(option => option.value === startingSort)) sortEl.value=startingSort;
     const startingCondition=prior?.condition ?? p.get('condition');
     if ([...conditionEl.options].some(option=>option.value===startingCondition)) conditionEl.value=startingCondition;
+    const startingColor = normalizeColor(String(prior?.color ?? p.get('color') ?? '').slice(0,80));
+    if(startingColor){const option=new Option(startingColor,startingColor);colorEl.add(option);colorEl.value=startingColor;}
     stockOnlyEl.checked = prior?.stock ?? (p.get('stock') === '1');
     const startingQty=prior?.qty ?? p.get('qty') ?? '';
     qtyEl.value=/^[1-9]\d{0,4}$/.test(String(startingQty)) ? startingQty : '';
@@ -1374,6 +1385,13 @@
       const exactSnapshot = await exactResponse.json();
       const reconciled = reconcileExactLots(data.items.filter(validLot), exactSnapshot, latest);
       BASE_ITEMS=reconciled.items;
+      const selectedColor=colorEl.value, colorChoices=new Map();
+      for(const item of BASE_ITEMS){const key=normalizeColor(item.color||'');if(key&&!colorChoices.has(key))colorChoices.set(key,item.color);}
+      colorEl.replaceChildren(new Option('All colors',''));
+      for(const [key,label] of [...colorChoices].sort((a,b)=>a[1].localeCompare(b[1])))colorEl.add(new Option(label,key));
+      if(selectedColor && !colorChoices.has(selectedColor))colorEl.add(new Option(selectedColor+' (not currently in stock)',selectedColor));
+      colorEl.value=selectedColor;
+      colorEl.disabled=false;
       exactSnapshotForPrices=exactSnapshot;
       unresolvedLots=reconciled.unresolved;
       publishedAt = publishedAt && +publishedAt < +reconciled.observed ? publishedAt : reconciled.observed;
