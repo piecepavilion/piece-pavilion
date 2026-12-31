@@ -90,6 +90,13 @@ function visibleSeries(series){
   }
   return true;
 }
+function scrollSeriesIntoView(element,block='start'){
+  element.scrollIntoView({block,behavior:'instant'});
+  const header=document.querySelector('.ppn-standalone, #site-header');
+  const clearance=Math.max(0,header?.getBoundingClientRect().bottom||0)+12;
+  const top=element.getBoundingClientRect().top;
+  if(top<clearance)window.scrollBy({top:top-clearance,behavior:'instant'});
+}
 function showSeriesInMiddle(series,scroll=false){
   if(!wideLayout.matches||!visibleSeries(series))return;
   if(activeSeries===series){updateActiveSeriesHeading();return;}
@@ -104,7 +111,7 @@ function showSeriesInMiddle(series,scroll=false){
   activeBody.append(list);
   updateActiveSeriesHeading();
   activePanel.hidden=false;
-  if(scroll)requestAnimationFrame(()=>{if(activeSeries===series&&!activePanel.hidden)activePanel.scrollIntoView({block:'nearest',behavior:'instant'});});
+  if(scroll)requestAnimationFrame(()=>{if(activeSeries===series&&!activePanel.hidden)scrollSeriesIntoView(activePanel,'nearest');});
 }
 function seriesDisclosureChanged(series){
   if(series.open)showSeriesInMiddle(series,true);
@@ -200,10 +207,10 @@ picker?.addEventListener('change',()=>{
   requestAnimationFrame(()=>{
     if(activeSeries===target&&!activePanel.hidden){
       activeClose.focus({preventScroll:true});
-      activePanel.scrollIntoView({block:'start',behavior:'instant'});
+      scrollSeriesIntoView(activePanel);
     }else{
       summary.focus({preventScroll:true});
-      summary.scrollIntoView({block:'start',behavior:'instant'});
+      scrollSeriesIntoView(summary);
     }
   });
 });
