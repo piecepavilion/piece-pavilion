@@ -90,7 +90,23 @@
     }
   </style>
   <script defer src="/public-navigation.js?v=20261230-penny-shop" data-pp-public-menu></script>
-<link rel="stylesheet" href="/shopping-guides.css?v=20261229-context"></head>
+<link rel="stylesheet" href="/shopping-guides.css?v=20261229-context">  <style>
+    #cart-root .cart-edit-quantity { color:#253d61;background:#fff;border:1px dashed #91a1b8;text-decoration:underline;text-underline-offset:3px;border-radius:7px;min-width:44px!important;min-height:44px!important;font-size:16px; }
+    #cart-root .cart-edit-quantity:hover {background:#eaf1fa;}
+    #cart-quantity-editor { width:min(360px,calc(100% - 32px)); max-width:100%; padding:20px; border:1px solid #d4d9e2; border-radius:14px; color:#17243b; background:#fff; }
+    #cart-quantity-editor::backdrop { background:#16203580; }
+    #cart-quantity-editor form { display:grid; gap:12px; }
+    #cart-quantity-editor h2 { margin:0; font-size:1.25rem; }
+    #cart-quantity-editor p { margin:0; overflow-wrap:anywhere; }
+    #cart-quantity-editor label { font-weight:700; }
+    #cart-quantity-editor input { min-width:0; min-height:44px; width:100%; padding:8px 12px; box-sizing:border-box; border:1px solid #7f8fa5; border-radius:8px; font:inherit;font-size:18px; }
+    #cart-quantity-error { min-height:1.4em; font-size:.9rem; color:#82291e; }
+    #cart-quantity-editor .cart-quantity-actions { display:flex;gap:10px;flex-wrap:wrap; }
+    #cart-quantity-editor button { flex:1; min-height:44px; padding:8px 12px; border:1px solid #73839a; border-radius:8px; background:white; color:#17243b; font:inherit; font-weight:700;cursor:pointer; }
+    #cart-quantity-save { background:#274b77!important;color:#fff!important;border-color:#274b77!important; }
+    #cart-quantity-editor button:disabled {opacity:.55;cursor:not-allowed}
+  </style>
+</head>
 <body class="pp-compact-public-menu">
 
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
@@ -176,7 +192,7 @@
     <div class="container cart-page">
       <div class="section-header">
         <h2>Your Shopping List</h2>
-        <p>Nothing has been ordered yet. Items saved here do not transfer automatically to BrickLink. Open each item there, enter the quantity, and add it to your BrickLink cart before checking out.</p>
+        <p>Nothing has been ordered yet. Tap a quantity to set it directly. Items saved here do not transfer automatically to BrickLink. Open each item there, enter the quantity, and add it to your BrickLink cart before checking out.</p>
         <p>Cart prices are estimates. <a href="https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop">Check current prices and discounts on BrickLink</a>. Shipping depends on order size and weight; <a href="https://store.bricklink.com/PiecePavilion#/terms">See our shipping rates and store terms</a> before you buy.</p><p class="pp-context-guide"><a href="/blog/how-to-shop-piece-pavilion/">Guide: Shopping Piece Pavilion on BrickLink <span aria-hidden="true">&rarr;</span></a></p>
       </div>
 
@@ -190,6 +206,20 @@
       </details>
 
       <div id="cart-root"></div>
+      <dialog id="cart-quantity-editor" aria-labelledby="cart-quantity-title" aria-describedby="cart-quantity-description">
+        <form id="cart-quantity-form" novalidate>
+          <h2 id="cart-quantity-title">Set quantity</h2>
+          <p id="cart-quantity-description"></p>
+          <label for="cart-quantity-input">Number of units</label>
+          <input id="cart-quantity-input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" required aria-describedby="cart-quantity-error">
+          <p id="cart-quantity-error" role="status" aria-live="polite"></p>
+          <div class="cart-quantity-actions">
+            <button type="button" id="cart-quantity-cancel">Cancel</button>
+            <button type="submit" id="cart-quantity-save">Save quantity</button>
+          </div>
+        </form>
+      </dialog>
+
       <p id="cart-action-status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 
       <section id="cart-browse-empty" class="cart-browse-empty" aria-labelledby="cart-browse-heading" hidden>
@@ -262,6 +292,7 @@
   <script src="/cart/pairings.js?v=f3d8a0b254ae"></script>
   <script src="/script.js?v=20261228-cart-blog-fallback"></script>
   <script src="/cart/wishlist.js?v=20261204b"></script>
+  <script src="/cart/direct-quantity.js?v=20261231"></script>
 </body>
 </html>
 
