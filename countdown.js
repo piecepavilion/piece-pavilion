@@ -27,7 +27,7 @@
     endsAt: '2027-01-01T05:00:00Z',
     timeZone: 'America/New_York',
     title: 'Countdown to 2027 & LEGO Releases',
-    message: 'New year, new LEGO sets!\nBricking Into 2027 sale: 10% off NEW · 20% off USED until Jan 2 at noon ET.',
+    message: 'New year, new LEGO sets!',
     linkLabel: 'Explore January releases →',
     linkUrl: 'https://piecepavilion.com/blog/coming-soon/',
     heartsEnabled: false,
@@ -42,6 +42,20 @@
   saleLabel.textContent = '10% OFF NEW · 20% OFF USED';
   saleLabel.hidden = true;
   clock.insertAdjacentElement('afterend', saleLabel);
+  var newYearSale = document.createElement('a');
+  newYearSale.className = 'countdown-new-year-sale';
+  newYearSale.href = '/clearance/';
+  newYearSale.hidden = true;
+  var saleHeading = document.createElement('span');
+  saleHeading.className = 'countdown-new-year-sale-heading';
+  saleHeading.textContent = 'BRICKING INTO 2027 SALE';
+  var saleRates = document.createElement('strong');
+  saleRates.textContent = '10% OFF NEW · 20% OFF USED';
+  var saleDeadline = document.createElement('span');
+  saleDeadline.className = 'countdown-new-year-sale-deadline';
+  saleDeadline.textContent = 'Ends Jan 2 at noon ET · Shop the sale →';
+  newYearSale.append(saleHeading, saleRates, saleDeadline);
+  message.insertAdjacentElement('afterend', newYearSale);
   var snow = document.createElement('div');
   snow.className = 'countdown-winter-snow';
   snow.setAttribute('aria-hidden', 'true');
@@ -60,6 +74,7 @@
     var winter = isWinterSale(config);
     box.classList.toggle('countdown-winter-campaign', winter);
     saleLabel.hidden = !winter || complete;
+    newYearSale.hidden = config !== newYearConfig || complete;
     snow.hidden = !winter || complete;
   }
   var actions = document.createElement('div');

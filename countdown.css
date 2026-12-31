@@ -195,3 +195,23 @@ body:has(#homepage-countdown.countdown-new-year-release:not([hidden])) .sticky-h
   #homepage-countdown.countdown-new-year-release .countdown-unit strong{font-size:clamp(1.75rem,8vw,2.6rem);padding:13px 1px}
   #homepage-countdown.countdown-new-year-release .countdown-clock{gap:6px}
 }
+
+/* A clear, clickable sale highlight only while the New Year's Eve card is active. */
+#homepage-countdown.countdown-new-year-release .countdown-new-year-sale:not([hidden]){
+  position:relative;z-index:1;display:flex;flex-direction:column;gap:5px;
+  border:1px solid #e8be61;border-radius:12px;padding:12px 8px;
+  background:linear-gradient(135deg,#fff0b5,#f5ce72);color:#302007;
+  text-decoration:none;box-shadow:0 3px 10px #0005;
+  line-height:1.25;overflow-wrap:anywhere;
+}
+#homepage-countdown.countdown-new-year-release .countdown-new-year-sale-heading{
+  font-size:.69rem;font-weight:800;letter-spacing:.075em;
+}
+#homepage-countdown.countdown-new-year-release .countdown-new-year-sale strong{
+  font-size:clamp(.94rem,1.65vw,1.18rem);font-weight:900;
+}
+#homepage-countdown.countdown-new-year-release .countdown-new-year-sale-deadline{
+  font-size:.73rem;font-weight:700;
+}
+#homepage-countdown.countdown-new-year-release .countdown-new-year-sale:hover .countdown-new-year-sale-deadline{text-decoration:underline}
+#homepage-countdown.countdown-new-year-release .countdown-new-year-sale:focus-visible{outline:3px solid #fff;outline-offset:3px}
