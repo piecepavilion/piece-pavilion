@@ -133,3 +133,9 @@
 @keyframes countdown-snowfall{to{transform:translate3d(20px,var(--confetti-fall,440px),0) rotate(120deg);opacity:.16}}
 #homepage-countdown.countdown-paused .countdown-winter-snow span{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#homepage-countdown .countdown-winter-snow{display:none!important}}
+
+/* December 31 only: the single New Year/release card replaces the displayed sale timer temporarily. */
+#homepage-countdown.countdown-new-year-release{border:2px solid #d8b45a;background:linear-gradient(145deg,#17223b,#08101e 78%);box-shadow:0 16px 40px #0003,inset 0 0 0 3px #d8b45a26;gap:14px}
+#homepage-countdown.countdown-new-year-release h2{color:#fff2c1;font-size:clamp(1.2rem,2.2vw,1.55rem)}
+#homepage-countdown.countdown-new-year-release .countdown-target{color:#ffe5a1;font-weight:700}
+#homepage-countdown.countdown-new-year-release .countdown-link{color:#ffe082;justify-content:center;text-align:center;border:1px solid #cda750;border-radius:10px;padding:8px 12px}
