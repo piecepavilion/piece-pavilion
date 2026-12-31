@@ -21,7 +21,6 @@
   // New Year's Eve only. Keep the staff-published sale configuration intact.
   // Celebrate midnight Eastern through noon; then restore the unchanged sale card.
   var newYearStart = Date.parse('2026-12-31T05:00:00Z');
-  var newYearEnd = Date.parse('2027-01-01T05:00:00Z');
   var newYearCelebrationEnd = Date.parse('2027-01-01T17:00:00Z');
   var newYearConfig = {
     enabled: true,
@@ -41,6 +40,32 @@
   function newYearActive(config, now) {
     return !!config && config.enabled === true && isWinterSale(config) &&
       now >= newYearStart && now < newYearCelebrationEnd;
+  }
+  // Recurring New Year display starts in December 2027, independent of any
+  // staff sale. New York is in EST (UTC-05) on every one of these winter dates.
+  // Preserve the one-off 2026 campaign and its shorter celebration above.
+  var annualNewYearConfigs = new Map();
+  function annualNewYear(now) {
+    var year = new Date(now).getUTCFullYear();
+    var season = now < Date.UTC(year, 0, 3, 5) ? year - 1 : year;
+    if (season < 2027 || now < Date.UTC(season, 11, 31, 3) ||
+        now >= Date.UTC(season + 1, 0, 3, 5)) return null;
+    var incomingYear = season + 1;
+    if (!annualNewYearConfigs.has(incomingYear)) {
+      annualNewYearConfigs.set(incomingYear, Object.assign({}, newYearConfig, {
+        endsAt: new Date(Date.UTC(incomingYear, 0, 1, 5)).toISOString(),
+        title: 'Countdown to ' + incomingYear + ' & LEGO Releases',
+        afterTitle: 'Happy New Year ' + incomingYear + '!'
+      }));
+    }
+    return annualNewYearConfigs.get(incomingYear);
+  }
+  function scheduledNewYear(now) {
+    return newYearActive(countdownConfig, now) ? newYearConfig : annualNewYear(now);
+  }
+  function isNewYearDisplay(config) {
+    return !!config && (config === newYearConfig ||
+      Array.from(annualNewYearConfigs.values()).includes(config));
   }
   var saleLabel = document.createElement('p');
   saleLabel.className = 'countdown-winter-sale-label';
@@ -107,7 +132,7 @@
     else link.href = url;
   }
   var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var active = null, lastKey = '', refreshing = false, viewable = true;
+  var active = null, lastKey = '', refreshing = false, viewable = true, hasRefreshed = false;
   var AFTER_DEFAULT = 'Countdown complete. Check for updates.';
   function updateMotion() { box.classList.toggle('countdown-paused', document.hidden || !viewable); }
   function updateFallDistance() { box.style.setProperty('--confetti-fall', (box.clientHeight + 32) + 'px'); }
@@ -144,7 +169,7 @@
       updateFallDistance();
     }
     updateMotion();
-    if (active === newYearConfig) {
+    if (isNewYearDisplay(active)) {
       box.classList.add('countdown-new-year-celebration');
       newYearFireworks();
       return;
@@ -169,12 +194,18 @@
     }
   }
   function tick() {
-    if (active === newYearConfig && Date.now() >= newYearCelebrationEnd) {
+    if (!hasRefreshed) return;
+    var now = Date.now();
+    var scheduled = scheduledNewYear(now);
+    // A tab that stays open crosses both annual boundaries without a reload.
+    // Breaking News remains the first priority, even during a holiday.
+    if (!showBreakingNews() && ((scheduled && active !== scheduled) ||
+        (isNewYearDisplay(active) && !scheduled))) {
       applyHomepage();
       return;
     }
     if (!active) return;
-    var remaining=Math.max(0,Math.ceil(((active === newYearConfig ? newYearEnd : Date.parse(active.endsAt))-Date.now())/1000));
+    var remaining=Math.max(0,Math.ceil((Date.parse(active.endsAt)-now)/1000));
     var days=Math.floor(remaining/86400), hours=Math.floor(remaining%86400/3600), mins=Math.floor(remaining%3600/60), secs=remaining%60;
     var dayUnit=box.querySelector('[data-countdown-days]');
     dayUnit.hidden=days===0;
@@ -197,10 +228,10 @@
     if (!config || config.enabled!==true || !Number.isFinite(Date.parse(config.endsAt))) {
       active=null; box.classList.remove('countdown-new-year-release'); updateWinter(null, false); updateLink(false); lastKey=''; box.hidden=true; carousel.hidden=false; clearCelebration(); return;
     }
-    var key=JSON.stringify([config.endsAt,config.title,config.message,config.afterTitle,config.afterMessage,config.timeZone,config.linkLabel,config.linkUrl,config.afterLinkLabel,config.afterLinkUrl,config.heartsEnabled,config.confettiEnabled]);
+    var key=JSON.stringify([isNewYearDisplay(config),config.endsAt,config.title,config.message,config.afterTitle,config.afterMessage,config.timeZone,config.linkLabel,config.linkUrl,config.afterLinkLabel,config.afterLinkUrl,config.heartsEnabled,config.confettiEnabled]);
     if (key===lastKey) { tick(); return; }
     clearCelebration(); lastKey=key; active=config;
-    box.classList.toggle('countdown-new-year-release', active === newYearConfig);
+    box.classList.toggle('countdown-new-year-release', isNewYearDisplay(active));
     title.textContent=typeof config.title==='string'?config.title:'Countdown';
     message.textContent=typeof config.message==='string'?config.message:'';
     status.textContent='';
@@ -208,12 +239,13 @@
     try { target.textContent=date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:config.timeZone||'UTC'})+' · '+(config.timeZone||'UTC'); }
     catch (_) { target.textContent=date.toISOString(); }
     if (isWinterSale(config)) target.textContent = 'Ends — Jan 2, 2027 at 12:00 PM ET';
-    if (config === newYearConfig) target.textContent = 'Jan 1, 2027 · 12:00 AM ET';
+    if (isNewYearDisplay(config)) target.textContent = 'Jan 1, ' + date.getUTCFullYear() + ' · 12:00 AM ET';
     target.dateTime=date.toISOString();
     carousel.hidden=true; box.hidden=false; tick();
   }
+  function showBreakingNews() { return !!(newsBox && window.PPBreakingNews && newsConfig && newsConfig.enabled === true); }
   function applyHomepage() {
-    var showNews = newsBox && window.PPBreakingNews && newsConfig && newsConfig.enabled === true;
+    var showNews = showBreakingNews();
     if (newsBox) {
       newsBox.hidden = !showNews;
       newsBox.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: !!showNews && newsConfig.heartsEnabled !== false}));
@@ -223,7 +255,7 @@
       box.hidden = true; carousel.hidden = true;
       box.dispatchEvent(new CustomEvent('countdown-hearts-change', {detail: false}));
       window.PPBreakingNews.render(newsBox, newsConfig);
-    } else apply(newYearActive(countdownConfig, Date.now()) ? newYearConfig : countdownConfig);
+    } else apply(scheduledNewYear(Date.now()) || countdownConfig);
   }
   async function readConfig(url) {
     var controller = new AbortController();
@@ -245,6 +277,7 @@
       ]);
       if (configs[0]) countdownConfig = configs[0];
       if (configs[1]) newsConfig = configs[1];
+      hasRefreshed = true;
       applyHomepage();
     } finally { refreshing=false; }
   }

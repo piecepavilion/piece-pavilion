@@ -269,8 +269,15 @@ function tickerBanner() { return document.querySelector('.announcement-banner');
 // One holiday treatment for every existing public ticker. Keep its track,
 // contents, links, visibility and animation untouched. Local time zone is irrelevant.
 (function holidayTickerColor() {
-  const start = Date.parse('2026-12-31T05:00:00Z');
-  const end = Date.parse('2027-01-03T05:00:00Z');
+  // December and January are EST (UTC-05). Retain the 2026 start date;
+  // every subsequent season starts December 28 and ends January 3 at midnight ET.
+  function holidayWindow(now) {
+    const year = new Date(now).getUTCFullYear();
+    const season = year >= 2027 && now < Date.UTC(year, 0, 3, 5)
+      ? year - 1 : Math.max(2026, year);
+    return [Date.UTC(season, 11, season === 2026 ? 31 : 28, 5),
+      Date.UTC(season + 1, 0, 3, 5)];
+  }
   const gold = 'linear-gradient(105deg,#c18a29 0%,#f5d87a 19%,#fff0b6 38%,#d5a23e 58%,#fce49b 79%,#c69532 100%)';
   let timer;
   function refresh() {
@@ -279,6 +286,7 @@ function tickerBanner() { return document.querySelector('.announcement-banner');
     const banner = tickerBanner();
     if (!banner) return;
     const now = Date.now();
+    const [start, end] = holidayWindow(now);
     if (now >= start && now < end) {
       banner.dataset.nyGold = 'true';
       banner.style.background = gold;
@@ -290,7 +298,8 @@ function tickerBanner() { return document.querySelector('.announcement-banner');
         banner.style.removeProperty('box-shadow');
         delete banner.dataset.nyGold;
       }
-      if (now < start && start - now <= 2147483647) timer = setTimeout(refresh, start - now);
+      // Browsers clamp very long delays; wake periodically until the next season.
+      if (now < start) timer = setTimeout(refresh, Math.min(start - now, 2147483647));
     }
   }
   refresh();
