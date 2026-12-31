@@ -285,3 +285,6 @@ if(pane && title && link && img && caption && teaser && live){
   setInterval(showToday,1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)showToday();});
 }
+
+// Share the existing daily schedule with the homepage; scanner initialization remains unchanged.
+export { data as itemOfDayCalendar, dateKey as itemOfDayDateKey };
