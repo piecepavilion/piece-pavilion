@@ -12,7 +12,7 @@
   let pending, snapshot, state='unchecked';
   let offerRequest, offers=null, offersObserved=0, offersServerTime=0;
   let campaignScope=null, savedCampaign=null;
-  const campaignEnd=Date.parse('2027-01-01T18:00:00Z'), campaignVerified=Date.parse('2026-12-30T11:00:01Z');
+  const campaignEnd=Date.parse('2027-01-01T17:00:00Z'), campaignVerified=Date.parse('2026-12-30T11:00:01Z');
   const cents = value => typeof value==='number' && Number.isFinite(value) && value>=0 &&
     Number.isSafeInteger(Math.round(value*100)) ? Math.round(value*100) : null;
   const time = value => typeof value==='string' ? Date.parse(value) : NaN;
@@ -22,7 +22,8 @@
   // Never estimate a discount on newly added or changed lots outside this snapshot.
   // Recognize the previous Staff campaign date until the saved deals are closed out.
   const legacyCampaignEnd=Date.parse('2027-01-02T17:00:00Z');
-  const isCampaignDate=value=>time(value)===campaignEnd || time(value)===legacyCampaignEnd;
+  const previousCampaignEnd=Date.parse('2027-01-01T18:00:00Z');
+  const isCampaignDate=value=>[campaignEnd,previousCampaignEnd,legacyCampaignEnd].includes(time(value));
   async function loadCampaign(serverNow) {
     if(serverNow<campaignVerified || serverNow>=campaignEnd) return null;
     try {
@@ -32,7 +33,7 @@
         return r.json();
       };
       const config=await get('/countdown/config.json');
-      if(config.enabled!==true || time(config.endsAt)!==campaignEnd ||
+      if(config.enabled!==true || !isCampaignDate(config.endsAt) ||
          !/^bricking into 2027 sale[!\s]*$/i.test(String(config.title||'').trim()))return null;
       if(savedCampaign)return savedCampaign;
       const data=await get('/cart/campaign-2027-estimates.json');
