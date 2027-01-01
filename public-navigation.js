@@ -7,14 +7,15 @@
   const store = ['https://store.bricklink.com/PiecePavilion?p=PiecePavilion#/shop','Shop on BrickLink'];
   const inventory = ['/parts/', 'Our Inventory'];
   const blog = ['/blog/', 'Blog'];
+  const sell = ['/sell/', 'Sell'];
   const basics = ['/start-here/', 'LEGO 101'];
   const scan = ['/minifigure-scan/', 'Minifigure Scan'];
   const directory = ['/links/', 'Piece Pavilion Directory'];
   const penny = ['/penny-brick-shop/', 'Penny Brick Shop'];
   const newest = ['/new-items/', 'Just Added'];
   const clearance = ['/clearance/', 'Clearance'];
-  const routes = [store, inventory, blog, basics, scan];
-  const quick = [store, inventory, basics];
+  const routes = [store, inventory, blog, sell, basics, scan];
+  const quick = [store, inventory, sell, basics];
   const shop = [
     store, clearance, penny, newest,
     ['/lego-minifigures/', 'LEGO Minifigures'],
@@ -97,10 +98,11 @@
     const children=el('ul','ppn-drawer-subitems');buildLinks(children,shop,true);group.append(heading,children);
     const inv=el('li');inv.append(link(inventory));
     const blogItem=el('li');blogItem.append(link(blog));
+    const sellItem=el('li');sellItem.append(link(sell));
     const learn=el('li');learn.append(link(basics));
     const scanner=el('li');scanner.append(link(scan));
     const more=el('li','ppn-drawer-directory');more.append(link(directory));
-    list.replaceChildren(group,inv,blogItem,learn,scanner,more);
+    list.replaceChildren(group,inv,blogItem,sellItem,learn,scanner,more);
   }
   function primary(dom,dropdown,navRoutes=routes) {
     const links=navRoutes.slice(dropdown?1:0).map(r=>{
@@ -125,7 +127,7 @@
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
-    const href='/public-navigation.css?v=20261231-blog-direct';
+    const href='/public-navigation.css?v=20261231-sell-link';
     const existing=document.querySelector('link[data-pp-nav-css]');
     if(existing){
       if(existing.getAttribute('href')!==href)existing.setAttribute('href',href);
