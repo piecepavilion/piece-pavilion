@@ -52,7 +52,7 @@
   .ppn-existing .header-actions{gap:4px}
   .ppn-existing .header-rating,.ppn-existing .header-shop{display:none}
   .ppn-existing .pp-quick-nav,.ppn-standalone .pp-quick-nav{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
     max-width:650px;margin:auto;padding:0 12px 6px
   }
   .ppn-existing .pp-quick-nav a,.ppn-standalone .pp-quick-nav a{
@@ -128,15 +128,15 @@ body[data-pp-nav-theme] .ppn-drawer li a[aria-current="page"]{background:var(--p
   .ppn-standalone .ppn-new-items:hover{text-decoration:underline}
 }
 @media(max-width:1160px){
-  body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
   .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav a{overflow-wrap:anywhere}
 }
 
-/* Four compact quick links on shared phone and tablet headers. */
+/* Five compact quick links on shared phone and tablet headers. */
 @media(max-width:1160px){
   body.pp-compact-public-menu .site-header.ppn-existing[data-pp-nav-new-items] .pp-quick-nav,
   #site-header.ppn-existing .pp-quick-nav,
-  body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body[data-pp-nav-theme] .ppn-standalone[data-pp-nav-new-items] .pp-quick-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 
 /* Keep desktop destinations balanced. */
@@ -154,7 +154,7 @@ body[data-pp-nav-theme] .ppn-drawer li a[aria-current="page"]{background:var(--p
 body:has(dialog[open], #sidebar.open, .pp-consent:not([hidden])) .pp-back-to-top{visibility:hidden;pointer-events:none}
 @media(max-width:650px){.pp-back-to-top{right:auto;left:max(12px,env(safe-area-inset-left));bottom:max(64px,calc(env(safe-area-inset-bottom) + 44px));min-height:44px;min-width:58px}}
 
-/* Six desktop destinations, with direct buying and context-specific links beneath them. */
+/* Seven desktop destinations, with direct buying and context-specific links beneath them. */
 .ppn-existing .header-nav .ppn-shop,
 .ppn-standalone .ppn-main .ppn-shop{flex:0 0 auto;white-space:nowrap}
 .ppn-existing .ppn-shop > summary,.ppn-standalone .ppn-shop > summary{
@@ -172,3 +172,12 @@ body:has(dialog[open], #sidebar.open, .pp-consent:not([hidden])) .pp-back-to-top
 #sidebar .ppn-drawer-subitems li a[aria-current="page"],.ppn-drawer .ppn-drawer-subitems li a[aria-current="page"]{color:#a71927;font-weight:850}
 #sidebar .ppn-drawer-subitems li a:focus-visible,.ppn-drawer .ppn-drawer-subitems li a:focus-visible{outline:2px solid #0057a8;outline-offset:1px}
 .ppn-drawer-directory{border-top:1px solid #eee;margin-top:7px;padding-top:4px}
+
+/* Keep all five shortcuts legible at narrow widths. */
+@media(max-width:480px){
+  .ppn-existing .pp-quick-nav,.ppn-standalone .pp-quick-nav{padding-inline:6px;gap:3px}
+  .ppn-existing .pp-quick-nav a,.ppn-standalone .pp-quick-nav a{font-size:.71rem;padding-inline:2px;overflow-wrap:normal}
+}
+@media(min-width:1161px) and (max-width:1600px){
+  .ppn-existing .header-rating,.ppn-standalone .ppn-shop-now{display:none}
+}
