@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -18,7 +18,7 @@
     --shadow:0 6px 18px rgba(20,22,29,.08);
   }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'Nunito',system-ui,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; padding-bottom:90px; }
+  body { font-family:'Nunito',system-ui,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; min-height:100dvh; padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px)); }
   h1,h2,h3 { font-weight:800; letter-spacing:-.01em; }
   a { color:var(--red); text-decoration:none; }
   code { background:var(--cream); padding:1px 6px; border-radius:4px;
@@ -113,19 +113,27 @@
 
   /* Sticky save bar — always visible at the bottom. */
   .savebar { position:fixed; bottom:0; left:0; right:0; z-index:40;
-    background:#15151f; color:#fff; padding:14px 24px;
-    display:flex; align-items:center; gap:16px;
+    background:#15151f; color:#fff; padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
     box-shadow:0 -6px 24px rgba(0,0,0,.3); }
   .savebar .status { color:#a8a9b4; font-size:.85rem; }
   .savebar .status.dirty { color:#ffce00; font-weight:700; }
   .savebar .status.saved { color:#7cea8e; font-weight:700; }
   .savebar .spacer { flex:1; }
   .savebar button { font:inherit; font-weight:800; font-size:.95rem;
-    padding:11px 24px; border-radius:50px; border:0; cursor:pointer;
+    min-height:44px; padding:10px 20px; border-radius:50px; border:0; cursor:pointer; touch-action:manipulation;
     display:inline-flex; align-items:center; gap:8px; }
   .btn-save { background:var(--green); color:#fff; }
   .btn-save:hover { background:#108d3f; }
   .btn-save:disabled { background:#555; cursor:not-allowed; }
+  .save-inline { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 20px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  .save-inline button { font:800 .92rem system-ui; min-height:44px; border:0; border-radius:24px; padding:9px 20px; touch-action:manipulation; cursor:pointer; }
+  .save-inline .status { font-size:.85rem; color:var(--mid); flex:1 1 160px; }
+  .save-inline .status.dirty { color:#8a5400; font-weight:800; }
+  .save-inline .status.saved { color:#166534; font-weight:800; }
+  .recover-local { color:var(--blue); background:#edf6ff; }
+  .draft-status { flex-basis:100%; font-size:.83rem; color:var(--mid); }
+  @media(max-width:600px) { .savebar .status { flex:1 1 100%; } .savebar .spacer { display:none; } .savebar button { flex:1; justify-content:center; } }
   .btn-refresh { background:transparent; color:#fff; border:1.5px solid rgba(255,255,255,.4) !important; }
 
   .toast { position:fixed; bottom:88px; left:50%; transform:translateX(-50%);
@@ -155,7 +163,7 @@
 </style>
 </head>
 <body>
-<style>body.embed > header.topbar { display:none; } body.embed { padding-bottom:80px; }</style>
+<style>body.embed > header.topbar { display:none; } body.embed { padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px)); }</style>
 <script>if (new URLSearchParams(location.search).get('embed')==='1') document.body.classList.add('embed');</script>
 <header class="topbar">
   <img src="/logo-white.png" alt="" onerror="this.style.display='none'" />
@@ -172,6 +180,7 @@
     <p>Type a BrickLink <strong>item number</strong> (sets: <code>10262-1</code> &middot; minifigs: <code>sim024</code> &middot; parts: <code>3024</code>). Type is auto-detected from inventory. Each preview card below shows exactly what the homepage card will look like. Click <strong>Save</strong>, then open <a href="https://piecepavilion.com/" target="_blank">the live homepage</a> to see it (hard-refresh with Ctrl+Shift+R).</p>
   </div>
 
+  <div class="save-inline" aria-label="Top save controls"><span class="status" data-featured-status role="status" aria-live="polite">Loading…</span><button type="button" class="btn-save" data-featured-save disabled>Save featured items</button><button type="button" class="recover-local" data-featured-recover hidden>Recover local draft</button><button type="button" class="recover-local" data-featured-discard hidden>Discard draft</button><p class="draft-status" data-featured-draft-note hidden></p></div>
   <div id="live-strip" class="live-strip" style="display:none;">
     <div class="live-head">
       <strong>&#128250; Currently live on the homepage</strong>
@@ -191,6 +200,7 @@
   </div>
 
   <div id="fe-sections"></div>
+  <div class="save-inline" aria-label="Bottom save controls"><span class="status" data-featured-status role="status" aria-live="polite">Loading…</span><button type="button" class="btn-save" data-featured-save disabled>Save featured items</button><button type="button" class="recover-local" data-featured-recover hidden>Recover local draft</button><button type="button" class="recover-local" data-featured-discard hidden>Discard draft</button><p class="draft-status" data-featured-draft-note hidden></p></div>
   <section class="fe-block" data-key="featured" id="minifig-featured-editor" aria-labelledby="minifig-featured-title">
     <div class="fe-head"><strong id="minifig-featured-title">Minifig Scan</strong><span data-count>0/5</span></div>
     <div class="fe-hint">Add up to five BrickLink items for the scanner carousel. Paste an item number, lot ID, or BrickLink link. Minifigures and parts can come from the full BrickLink catalog. In-stock picks link to your store; other picks open the catalog.</div>
@@ -203,7 +213,7 @@
 </main>
 
 <div class="savebar">
-  <span class="status" id="save-status">Loading…</span>
+  <span class="status" id="save-status" role="status" aria-live="polite">Loading…</span>
   <div class="spacer"></div>
   <button class="btn-refresh" id="refresh-btn" title="Reload what's currently saved">&#8635; Reload</button>
   <button class="btn-save" id="save-btn" disabled>&#128190; Save</button>
@@ -226,7 +236,8 @@
   const sectionKeys = FE_SECTIONS.map(s => s.key);
   let feState = { hero:[], featured:[], newest:[], banner:[] };
   let savedState = JSON.stringify(feState);
-  let loading = true;
+  let loading = true, saving = false, loaded = false, pendingDraft = null;
+  const draftKey = "pp.featured.unsaved.v1";
   // Inventory index: item # -> array of lots. Loaded in parallel with the saved
   // overrides so the editor can show REAL names + prices + a lot link for
   // every pick (same shape the live homepage uses).
@@ -311,6 +322,36 @@
   const statusEl = document.getElementById('save-status');
   const saveBtn = document.getElementById('save-btn');
   const refreshBtn = document.getElementById('refresh-btn');
+  const saveButtons = [saveBtn, ...document.querySelectorAll('[data-featured-save]')];
+  const statusNodes = [statusEl, ...document.querySelectorAll('[data-featured-status]')];
+  const recoveryButtons = [...document.querySelectorAll('[data-featured-recover]')];
+  const discardButtons = [...document.querySelectorAll('[data-featured-discard]')];
+  const draftNotes = [...document.querySelectorAll('[data-featured-draft-note]')];
+  function setStatus(message, tone='') { for (const node of statusNodes) { node.textContent=message; node.className='status '+tone; } }
+  function setSaveDisabled(value) { for (const b of saveButtons) b.disabled=value; }
+  function setDraftNote(message, recover=false) {
+    for(const n of draftNotes){n.textContent=message; n.hidden=!message;}
+    for(const b of recoveryButtons){b.hidden=!recover; b.disabled=saving||loading;}
+    for(const b of discardButtons){b.hidden=!message; b.disabled=saving||loading;}
+  }
+  function readDraft() {
+    try { const x=JSON.parse(localStorage.getItem(draftKey)||'null'); return x&&typeof x.base==='string'&&x.data&&sectionKeys.every(k=>Array.isArray(x.data[k])) ? x : null; } catch(_) {return null;}
+  }
+  function writeDraft(data) { try {localStorage.setItem(draftKey, JSON.stringify({base:savedState,data}));return true;}catch(_){return false;} }
+  function removeDraft() { try{localStorage.removeItem(draftKey);}catch(_){} }
+  function normalizeState(obj) {
+    const out={}; for(const k of sectionKeys) out[k]=(Array.isArray(obj?.[k])?obj[k]:[]).map(e=>typeof e==='string'?{no:e.toUpperCase(),type:''}:{no:String(e?.no||'').toUpperCase(),type:String(e?.type||'').toUpperCase()});
+    return out;
+  }
+  function canonicalState(obj){const s=normalizeState(obj),out={};for(const k of sectionKeys)out[k]=s[k].filter(e=>e.no).map(e=>e.type?{no:e.no,type:e.type}:e.no);return JSON.stringify(out);}
+  function recoverDraft(){
+    if(!pendingDraft||saving||loading)return;
+    if(!confirm('Restore the sections you edited on this device into the editor for review? Nothing will publish until you click Save.'))return;
+    let base;try{base=JSON.parse(pendingDraft.base);}catch(_){return;}
+    const revised=normalizeState(pendingDraft.data);
+    for(const k of sectionKeys) if(JSON.stringify(pendingDraft.data[k])!==JSON.stringify(base[k]))feState[k]=revised[k];
+    pendingDraft=null;renderFE();markDirty();
+  }
   const toast = document.getElementById('toast');
 
   const showToast = (msg, isErr) => {
@@ -337,46 +378,65 @@
   }
 
   function markDirty() {
-    const now = JSON.stringify(serializeState());
-    const dirty = now !== savedState;
-    statusEl.textContent = dirty ? 'Unsaved changes — click Save' : 'All changes saved';
-    statusEl.className = 'status ' + (dirty ? 'dirty' : 'saved');
-    saveBtn.disabled = !dirty || loading;
+    const data=serializeState(), now=JSON.stringify(data), dirty=now!==savedState;
+    setSaveDisabled(!dirty||loading||saving||!loaded);
+    if(loading||saving)return;
+    if(pendingDraft){
+      setStatus('Saved selections changed elsewhere. Recover your local draft to review.', 'dirty');
+      setDraftNote('Your earlier edits are still on this device. Recover them for review before saving.',true);
+      setSaveDisabled(true);
+      return;
+    }
+    if(dirty){
+      const retained=writeDraft(data);
+      setStatus('Unsaved changes — click Save','dirty');
+      setDraftNote(retained?'Draft kept on this device until you save or discard it.':'Keep this page open until you save.');
+    }else{
+      removeDraft();
+      setStatus('All changes saved','saved');
+      setDraftNote('');
+    }
   }
 
-  async function loadFromServer() {
-    loading = true;
-    statusEl.textContent = 'Loading inventory + saved picks…'; statusEl.className = 'status';
-    saveBtn.disabled = true;
+  async function loadFromServer({discard=false}={}) {
+    loading = true; loaded=false; pendingDraft=null;
+    setStatus('Loading inventory + saved picks…');
+    setSaveDisabled(true);
+    const local=discard?null:readDraft();
     try {
       await refreshInventory(true); // Reload also refreshes the verified stock snapshot.
       const r = await fetch('/employees/api/featured/get?v=' + Date.now());
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if (!Array.isArray(d.banner)) throw new Error("The Banner Display service is not ready.");
-      for (const k of sectionKeys) {
-        feState[k] = (d[k] || []).map(e => typeof e === 'string'
-          ? { no:e.toUpperCase(), type:'' }
-          : { no:(e.no||'').toUpperCase(), type:(e.type||'').toUpperCase() });
+      feState=normalizeState(d);
+      savedState=JSON.stringify(serializeState());
+      if(discard)removeDraft();
+      if(local&&canonicalState(local.data)!==savedState){
+        if(local.base===savedState)feState=normalizeState(local.data);
+        else pendingDraft=local;
       }
-      savedState = JSON.stringify(serializeState());
-      loading = false;
+      loading = false;loaded=true;
       renderFE();
-      statusEl.textContent = 'All changes saved';
-      statusEl.className = 'status saved';
     } catch (e) {
       loading = false;
-      statusEl.textContent = 'Could not load — try Reload';
-      statusEl.className = 'status dirty';
+      setStatus('Could not load — try Reload','dirty');
       showToast('Load failed: ' + e.message, true);
     }
   }
 
   async function saveToServer() {
+    if(!loaded||loading||saving||pendingDraft)return;
     const payload = serializeState();
-    saveBtn.disabled = true;
-    statusEl.textContent = 'Saving…'; statusEl.className = 'status';
+    if(JSON.stringify(payload)===savedState)return;
+    saving=true;setSaveDisabled(true);refreshBtn.disabled=true;
+    document.getElementById('fe-sections').inert=true;
+    setStatus('Saving…');
     try {
+      const current=await fetch('/employees/api/featured/get?v='+Date.now(),{cache:'no-store'});
+      if(!current.ok)throw new Error('Could not check current saved selections');
+      const config=await current.json();
+      if(!Array.isArray(config.banner)||canonicalState(config)!==savedState)throw new Error('Saved selections changed elsewhere. Reload to recover your draft.');
       const r = await fetch('/employees/api/featured/save', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
@@ -390,12 +450,9 @@
       if (!d || !d.ok || !Array.isArray(d.saved?.banner)) throw new Error('Server did not confirm Banner Display picks');
       // The worker returns the cleaned payload — use it as the new saved state
       // so we match server-side normalisation (dedup, uppercase, etc.).
-      for (const k of sectionKeys) {
-        feState[k] = (d.saved[k] || []).map(e => typeof e === 'string'
-          ? { no:e.toUpperCase(), type:'' }
-          : { no:(e.no||'').toUpperCase(), type:(e.type||'').toUpperCase() });
-      }
-      savedState = JSON.stringify(serializeState());
+      feState=normalizeState(d.saved);
+      savedState=JSON.stringify(serializeState());
+      removeDraft();
       renderFE();
       // Round-trip verify: fetch public KV read and confirm it matches
       // what the worker just acked. Catches silent KV write failures.
@@ -407,16 +464,22 @@
           throw new Error('The public picks do not yet match the saved picks.');
         }
       } catch (ve) {
-        showToast('Save ack\'d but verification failed: ' + ve.message, true);
+        showToast('Saved, but public verification is pending: ' + ve.message, true);
+        setStatus('Saved — public verification pending','dirty');
         return;
       }
-      showToast('Saved — hard-refresh the homepage to see it live');
+      setStatus('All changes saved','saved');
+      setDraftNote('');
+      showToast('Saved — refresh the homepage to see it live');
       renderLiveStrip();
     } catch (e) {
-      saveBtn.disabled = false;
-      statusEl.textContent = 'Save failed — try again';
-      statusEl.className = 'status dirty';
+      setStatus('Save failed: '+e.message,'dirty');
+      setDraftNote('Your unsaved picks remain in this editor. Reload to recover them if needed.');
       showToast('Save failed: ' + e.message, true);
+    } finally {
+      saving=false; refreshBtn.disabled=false;
+      document.getElementById('fe-sections').inert=false;
+      setSaveDisabled(!loaded||loading||JSON.stringify(serializeState())===savedState);
     }
   }
 
@@ -523,16 +586,17 @@
     markDirty();
   }
 
-  saveBtn.addEventListener('click', saveToServer);
+  saveButtons.forEach(b=>b.addEventListener('click',saveToServer));
+  recoveryButtons.forEach(b=>b.addEventListener('click',recoverDraft));
+  discardButtons.forEach(b=>b.addEventListener('click',()=>{if(!saving&&confirm('Discard your local draft and reload the saved selections?'))loadFromServer({discard:true}).then(renderLiveStrip);}));
   refreshBtn.addEventListener('click', () => {
-    const now = JSON.stringify(serializeState());
-    if (now !== savedState && !confirm('You have unsaved changes. Reload and discard them?')) return;
+    if(saving)return;
     loadFromServer().then(renderLiveStrip);
   });
 
   // Warn on tab close with unsaved changes.
   window.addEventListener('beforeunload', (e) => {
-    if (JSON.stringify(serializeState()) !== savedState) { e.preventDefault(); e.returnValue = ''; }
+    if (loaded&&JSON.stringify(serializeState()) !== savedState) { writeDraft(serializeState()); e.preventDefault(); e.returnValue = ''; }
   });
 
   async function renderLiveStrip() {
