@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "observedAt": "2027-01-01T00:23:12Z",
+  "observedAt": "2027-01-01T07:50:34Z",
   "rows": [
+    {
+      "lot": "578240449",
+      "no": "4033",
+      "name": "Window 1 x 4 x 3 Train - Hollow Studs",
+      "type": "PART",
+      "color": "Black",
+      "color_id": "11",
+      "cond": "Used",
+      "qty": 1,
+      "cents": 10,
+      "addedAt": "2027-01-01T05:00:00Z"
+    },
     {
       "lot": "578197926",
       "no": "4595",
@@ -348,18 +360,6 @@
       "cond": "Used",
       "qty": 1,
       "cents": 3,
-      "addedAt": "2026-12-31T05:00:00Z"
-    },
-    {
-      "lot": "578185090",
-      "no": "3710",
-      "name": "Plate 1 x 4",
-      "type": "PART",
-      "color": "Black",
-      "color_id": "11",
-      "cond": "Used",
-      "qty": 5,
-      "cents": 4,
       "addedAt": "2026-12-31T05:00:00Z"
     }
   ]
