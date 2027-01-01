@@ -1,10 +1,10 @@
 const assert = require('node:assert/strict');
 const vm=require('node:vm'), fs=require('node:fs'), path=require('node:path');
 const src=process.env.CART_TEST_SRC || fs.readFileSync(path.join(__dirname,'../cart-items.js'),'utf8');
-const campaignEnd=Date.parse('2027-01-01T18:00:00Z');
+const campaignEnd=Date.parse('2027-01-01T17:00:00Z');
 const serverStart=Date.parse('2026-12-30T16:00:00Z');
-const config={enabled:true,title:'Bricking into 2027 sale!!!!!!',endsAt:'2027-01-01T18:00:00.000Z'};
-const manifest={version:2,verifiedAt:'2026-12-30T11:00:01Z',endsAt:'2027-01-01T18:00:00Z',
+const config={enabled:true,title:'Bricking into 2027 sale!!!!!!',endsAt:'2027-01-01T17:00:00.000Z'};
+const manifest={version:2,verifiedAt:'2026-12-30T11:00:01Z',endsAt:'2027-01-01T17:00:00Z',
   rows:[['577396118','2431pb0499',24,'New'],['550510521','40923-1',3000,'New'],['529134082','col470',600,'Used'],
     ['577592050','4589',5,'New'],['515781752','60481-1',1600,'New'],['515782158','60482-1',1600,'Used']],rates:{New:10,Used:20}};
 const tile={lot:'577396118',no:'2431pb0499',price:.24,cond:'New'},shrek={lot:'550510521',no:'40923-1',price:30,cond:'New'},
@@ -76,5 +76,11 @@ function make(overrides={}){
  assert.equal(legacyActive.cart.campaignDeal(legacy).endsAt,new Date(campaignEnd).toISOString());
  const legacyEnded=make({serverNow:campaignEnd,clearance:[{...legacy,verifiedUntil:new Date(campaignEnd+100000).toISOString()}]});await legacyEnded.cart.loadOffers();
  assert.equal(legacyEnded.cart.activeOfferCents(tile),null);assert.equal(legacyEnded.cart.campaignDeal(legacy),null);
+ const previous={...deal(tile,serverStart),endsAt:'2027-01-01T18:00:00Z'};
+ const previousActive=make({clearance:[previous]});await previousActive.cart.loadOffers();
+ assert.equal(previousActive.cart.activeOfferCents(tile),22);
+ assert.equal(previousActive.cart.campaignDeal(previous).endsAt,new Date(campaignEnd).toISOString());
+ const previousEnded=make({serverNow:campaignEnd,clearance:[{...previous,verifiedUntil:new Date(campaignEnd+100000).toISOString()}]});await previousEnded.cart.loadOffers();
+ assert.equal(previousEnded.cart.activeOfferCents(tile),null);assert.equal(previousEnded.cart.campaignDeal(previous),null);
  console.log('PASS: exact price, scope, conflict, disabled, network, and expiry assertions');
 })().catch(e=>{console.error(e);process.exit(1)});
