@@ -9,20 +9,21 @@
   const blog = ['/blog/', 'Blog'];
   const sell = ['/sell/', 'Sell'];
   const basics = ['/start-here/', 'LEGO 101'];
+  const releases = ['/blog/coming-soon/', 'New Releases'];
   const scan = ['/minifigure-scan/', 'Minifigure Scan'];
   const directory = ['/links/', 'Piece Pavilion Directory'];
   const penny = ['/penny-brick-shop/', 'Penny Brick Shop'];
   const newest = ['/new-items/', 'Just Added'];
   const clearance = ['/clearance/', 'Clearance'];
-  const routes = [store, inventory, blog, sell, basics, scan];
-  const quick = [store, inventory, sell, basics];
+  const routes = [store, inventory, blog, sell, basics, releases, scan];
+  const quick = [store, inventory, sell, basics, releases];
   const shop = [
     store, clearance, penny, newest,
     ['/lego-minifigures/', 'LEGO Minifigures'],
     ['/lego-star-wars-minifigures/', 'Star Wars Minifigures'],
     ['/retired-lego-sets/', 'Retired Sets']
   ];
-  const active = path.startsWith('/blog/') ? '/blog/' :
+  const active = path.startsWith(releases[0]) ? releases[0] : path.startsWith('/blog/') ? '/blog/' :
     /^\/parts(?:\/|$)/.test(path) ? '/parts/' : path === '/clearance/' ? '/clearance/' : path === '/sell/' ? '/sell/' : path === '/new-items/' ? '/new-items/' : path === '/start-here/' ? '/start-here/' : path === '/minifigure-scan/' ? '/minifigure-scan/' : path === '/links/' ? '/links/' : path === penny[0] ? penny[0] : '';
   const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.className=cls;if(text)n.textContent=text;return n; };
   function link([href,label]) {
@@ -100,9 +101,10 @@
     const blogItem=el('li');blogItem.append(link(blog));
     const sellItem=el('li');sellItem.append(link(sell));
     const learn=el('li');learn.append(link(basics));
+    const upcoming=el('li');upcoming.append(link(releases));
     const scanner=el('li');scanner.append(link(scan));
     const more=el('li','ppn-drawer-directory');more.append(link(directory));
-    list.replaceChildren(group,inv,blogItem,sellItem,learn,scanner,more);
+    list.replaceChildren(group,inv,blogItem,sellItem,learn,upcoming,scanner,more);
   }
   function primary(dom,dropdown,navRoutes=routes) {
     const links=navRoutes.slice(dropdown?1:0).map(r=>{
@@ -127,7 +129,7 @@
     if(!nav.parentElement)header.append(nav);
   }
   function addStyles(){
-    const href='/public-navigation.css?v=20261231-sell-link';
+    const href='/public-navigation.css?v=20270101-new-releases';
     const existing=document.querySelector('link[data-pp-nav-css]');
     if(existing){
       if(existing.getAttribute('href')!==href)existing.setAttribute('href',href);
