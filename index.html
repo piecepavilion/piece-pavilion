@@ -1524,7 +1524,7 @@
   <!--
     Client-side override for homepage featured items. Reads Dad's staff-editor
     picks from /featured/overrides.json (served by the pp-partout worker from
-    KV), resolves them against live inventory in /finder-data.json, and swaps
+    KV), resolves them against exact stock and verified finder/recent metadata, and swaps
     the HERO / NEWEST / FEATURED sections in place. Picks appear on the live
     site the moment he saves; no daily rebuild wait. Falls back silently if
     overrides are empty or fetches fail — baked homepage HTML keeps showing.
@@ -1532,18 +1532,18 @@
   <script>
   (async () => {
     try {
-      const [ovRes, invRes] = await Promise.all([
-        fetch('/featured/overrides.json', { cache: 'no-store' }),
-        fetch('/finder-data.json', { cache: 'default' }),
+      const readJson=async path=>{try{const r=await fetch(path,{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}};
+      const [ov, inv, stock, latest] = await Promise.all([
+        readJson('/featured/overrides.json'), readJson('/finder-data.json'),
+        readJson('/cart/stock.json'), readJson('/new-items/latest.json')
       ]);
-      if (!ovRes.ok || !invRes.ok) return;
-      const ov = await ovRes.json();
-      const inv = await invRes.json();
+      if (!ov || typeof verifiedBannerInventory !== 'function') return;
+      const {result:verified}=verifiedBannerInventory(inv,stock,latest);
       const hasAny = (ov.banner && ov.banner.length) || (ov.hero && ov.hero.length) || (ov.featured && ov.featured.length) || (ov.newest && ov.newest.length);
 
       // Index inventory by item # (uppercase). Keep all lots so we can match type.
       const byNo = new Map();
-      for (const it of (inv.items || [])) {
+      for (const it of verified.values()) {
         if (!it.no || !it.qty) continue;
         const key = String(it.no).toUpperCase();
         if (!byNo.has(key)) byNo.set(key, []);
@@ -1552,7 +1552,10 @@
       const resolve = (entry) => {
         const no = (typeof entry === 'string' ? entry : entry.no || '').toUpperCase();
         const type = (typeof entry === 'object' ? (entry.type || '') : '').toUpperCase();
-        const lots = byNo.get(no); if (!lots || !lots.length) return null;
+        const exact=verified.get(no);
+        if(exact)return !type||exact.type===type?exact:null;
+        const lots=byNo.get(no)||(/^\d{4,8}$/.test(no)?byNo.get(no+'-1'):null);
+        if (!lots || !lots.length) return null;
         return (type && lots.find(l => l.type === type)) || lots[0];
       };
 
@@ -1611,11 +1614,9 @@
 
       // Custom picks replace only the product segment of the top ticker.
       if (Array.isArray(ov.banner) && ov.banner.length && typeof tickerState !== 'undefined') {
-        tickerState.bannerPicks = ov.banner.slice(0, 10).map(entry => {
-          const no = String(typeof entry === 'string' ? entry : entry?.no || '').toUpperCase();
-          const type = String(typeof entry === 'object' ? entry?.type || '' : '').toUpperCase();
-          const lots = byNo.get(no) || (/^\d{4,8}$/.test(no) ? byNo.get(no + '-1') : null) || [];
-          return type ? lots.find(l => l.type === type) : lots[0];
+        tickerState.bannerPicks = ov.banner.slice(0, 10).map(entry=>{
+          const item=resolve(entry),type=String(typeof entry==='object'?entry?.type||'':'').toUpperCase();
+          return item&&(!type||item.type===type)?item:null;
         }).filter(it => it && it.lot && Number(it.qty) > 0).map(it => ({
           name: niceName(it), price: price(it), img: imgURL(it),
           href: 'https://store.bricklink.com/PiecePavilion?itemID=' + encodeURIComponent(it.lot),
@@ -1707,7 +1708,7 @@
               if (lot) exact.set(lot, exact.has(lot) ? null : row);
             }
             const finderLots = new Map();
-            for (const row of (finder.items || [])) {
+            for (const row of (finder?.items || [])) {
               const lot = String(row.lot || '');
               if (lot) finderLots.set(lot, finderLots.has(lot) ? null : row);
             }

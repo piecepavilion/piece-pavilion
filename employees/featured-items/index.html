@@ -230,27 +230,75 @@
   // Inventory index: item # -> array of lots. Loaded in parallel with the saved
   // overrides so the editor can show REAL names + prices + a lot link for
   // every pick (same shape the live homepage uses).
-  let inv = null;
-  let invByNo = new Map();
-  const invReady = fetch('/finder-data.json', { cache:'default' })
-    .then(r => r.ok ? r.json() : null)
-    .then(j => {
-      inv = j;
-      if (!j || !Array.isArray(j.items)) return;
-      for (const it of j.items) {
-        if (!it.no) continue;
-        const key = String(it.no).toUpperCase();
-        if (!invByNo.has(key)) invByNo.set(key, []);
-        invByNo.get(key).push(it);
+  let invByNo=new Map(),invByLot=new Map();
+  // Keep the same verified lot/metadata join as the banner resolver.
+  // Join exact authoritative stock with descriptive metadata, accepting a newly
+  // added lot only when the recent feed agrees on its lot, item, color, condition,
+  // quantity and price. The finder catalog may lag a fresh inventory upload.
+  function verifiedBannerInventory(finder, stock, latest, now=Date.now()) {
+    const stockAt=Date.parse(stock?.observedAt), age=now-stockAt;
+    const result=new Map(), recentRows=[];
+    if(!Array.isArray(stock?.rows)||!Number.isFinite(age)||age < -300000||age>21600000)return {result,recentRows};
+    const exact=new Map(),duplicates=new Set();
+    for(const row of stock.rows) {
+      const id=String(row?.lot||'');
+      if(!/^\d{5,20}$/.test(id))continue;
+      if(exact.has(id)){duplicates.add(id);continue;}
+      exact.set(id,row);
+    }
+    const imageTypes={PART:'P',SET:'S',MINIFIG:'M',GEAR:'G',BOOK:'B',INSTRUCTION:'I'};
+    const matches=(x,strict)=>{
+      const id=String(x?.lot||''),s=exact.get(id),color=String(x?.color_id??'');
+      if(!s||duplicates.has(id)||!imageTypes[x?.type]||!/^\d+$/.test(color)||
+         typeof x.no!=='string'||!x.no||x.no!==s.no||x.color!==s.color||x.cond!==s.cond||
+         !Number.isSafeInteger(s.qty)||s.qty<=0||!Number.isSafeInteger(s.cents)||s.cents<0)return null;
+      if(strict&&(x.qty!==s.qty||x.cents!==s.cents))return null;
+      const imageColor=x.type==='PART'?color:'0';
+      return [id,{...x,qty:s.qty,cents:s.cents,price:s.cents/100,img:'https://img.bricklink.com/ItemImage/'+imageTypes[x.type]+'N/'+imageColor+'/'+encodeURIComponent(x.no)+'.png'}];
+    };
+    for(const x of Array.isArray(finder?.items)?finder.items:[]){const m=matches(x,false);if(m)result.set(...m);}
+    const latestAt=Date.parse(latest?.observedAt);
+    if(Array.isArray(latest?.rows)&&Number.isFinite(latestAt)&&latestAt<=stockAt&&latestAt>=now-21600000){
+      const recentIds=new Set(),conflicts=new Set();
+      for(const x of latest.rows){
+        const m=matches(x,true);if(!m)continue;
+        const [id,row]=m, prior=result.get(id);
+        if(recentIds.has(id)||conflicts.has(id)||(prior&&(prior.type!==row.type||String(prior.color_id)!==String(row.color_id)))){
+          result.delete(id);conflicts.add(id);continue;
+        }
+        recentIds.add(id);result.set(id,row);recentRows.push(x);
       }
-    }).catch(() => {});
-
+      return {result,recentRows:recentRows.filter(x=>!conflicts.has(String(x.lot)))};
+    }
+    return {result,recentRows};
+  }
+  async function readBannerInventory() {
+    async function json(path){try{const r=await fetch(path,{cache:'no-store'});return r.ok?await r.json():null;}catch(_){return null;}}
+    const [finder,stock,latest]=await Promise.all([json('/finder-data.json'),json('/cart/stock.json'),json('/new-items/latest.json')]);
+    return verifiedBannerInventory(finder,stock,latest);
+  }
+  let inventoryLoading=null,inventoryReadAt=0;
+  function refreshInventory(force=false){
+    if(inventoryLoading)return inventoryLoading;
+    if(!force&&Date.now()-inventoryReadAt<5000)return Promise.resolve();
+    inventoryLoading=readBannerInventory().then(({result})=>{
+      const byNo=new Map();
+      for(const it of result.values()){
+        const key=String(it.no).toUpperCase();
+        if(!byNo.has(key))byNo.set(key,[]);
+        byNo.get(key).push(it);
+      }
+      invByLot=result;invByNo=byNo;inventoryReadAt=Date.now();
+    }).finally(()=>{inventoryLoading=null;});
+    return inventoryLoading;
+  }
   const lookup = (no, type) => {
-    const key = String(no || '').toUpperCase();
-    const lots = invByNo.get(key) || (/^\d{4,8}$/.test(key) ? invByNo.get(key + '-1') : null);
-    if (!lots || !lots.length) return null;
-    const t = String(type || '').toUpperCase();
-    return (t && lots.find(l => l.type === t)) || lots[0];
+    const key=String(no||'').trim().toUpperCase(),t=String(type||'').toUpperCase();
+    const exact=invByLot.get(key);
+    if(exact)return !t||exact.type===t?exact:null;
+    const lots=invByNo.get(key)||(/^\d{4,8}$/.test(key)?invByNo.get(key+'-1'):null);
+    if(!lots||!lots.length)return null;
+    return (t&&lots.find(l=>l.type===t))||lots[0];
   };
   // Click-to-scroll from the homepage map.
   document.addEventListener('click', e => {
@@ -273,6 +321,7 @@
     toast._t = setTimeout(() => toast.classList.remove('show'), 2000);
   };
 
+  const escapePreview=s=>String(s||'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
   const imgURL = (no, type) => {
     const t = TYPES.find(x => x.v === type);
     return (!t || !no) ? '' : `https://img.bricklink.com/ItemImage/${t.prefix}N/0/${encodeURIComponent(no)}.png`;
@@ -300,7 +349,7 @@
     statusEl.textContent = 'Loading inventory + saved picks…'; statusEl.className = 'status';
     saveBtn.disabled = true;
     try {
-      await invReady; // wait for /finder-data.json so first render has real names
+      await refreshInventory(true); // Reload also refreshes the verified stock snapshot.
       const r = await fetch('/employees/api/featured/get?v=' + Date.now());
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
@@ -378,7 +427,7 @@
         // Auto-detect type from inventory when Dad didn't pick one yet.
         const invHit = lookup(e.no, e.type) || lookup(e.no, '');
         const effectiveType = e.type || (invHit ? invHit.type : '');
-        const url = imgURL(e.no, effectiveType);
+        const url = invHit?.img || imgURL(e.no, effectiveType);
         const typeObj = TYPES.find(t => t.v === effectiveType);
         const previewFilled = e.no && (effectiveType || invHit);
         const name = invHit ? ((invHit.name || invHit.no || '').replace(/\s*\([^)]*\)\s*$/, '').trim() || invHit.no) : (e.no || '');
@@ -388,7 +437,7 @@
           ? `<div class="preview-card">
                <img src="${invHit ? `https://img.bricklink.com/ItemImage/${({PART:'P',SET:'S',MINIFIG:'M',GEAR:'G'}[invHit.type]||'P')}N/${(invHit.type==='PART'&&invHit.color_id)?invHit.color_id:'0'}/${encodeURIComponent(invHit.no)}.png` : url}" alt="" onerror="this.src=''">
                <span class="pv-tag">${typeObj ? typeObj.label : effectiveType}</span>
-               <div class="pv-name" title="${name.replace(/"/g,'&quot;')}">${name.slice(0,36)}</div>
+               <div class="pv-name" title="${escapePreview(name)}">${escapePreview(name.slice(0,36))}</div>
                <div class="pv-price">${price || 'Homepage preview'}</div>
                <div style="font-size:9px;color:var(--mid);margin-top:2px;">${lotNote}</div>
              </div>`
@@ -431,7 +480,7 @@
         const no = feState[sec][i].no, type = feState[sec][i].type;
         const invHit = lookup(no, type) || lookup(no, '');
         const effType = type || (invHit ? invHit.type : '');
-        thumbEl.src = imgURL(no, effType);
+        thumbEl.src = invHit?.img || imgURL(no, effType);
         thumbEl.style.visibility = '';
         const prev = row.querySelector('.preview-card');
         const t = TYPES.find(x => x.v === effType);
@@ -446,7 +495,7 @@
           prev.innerHTML = `
             <img src="${realImg}" alt="" onerror="this.src=''">
             <span class="pv-tag">${t ? t.label : effType}</span>
-            <div class="pv-name" title="${name.replace(/"/g,'&quot;')}">${name.slice(0,36)}</div>
+            <div class="pv-name" title="${escapePreview(name)}">${escapePreview(name.slice(0,36))}</div>
             <div class="pv-price">${price || 'Homepage preview'}</div>
             <div style="font-size:9px;color:var(--mid);margin-top:2px;">${lotNote}</div>`;
         } else {
@@ -478,7 +527,7 @@
   refreshBtn.addEventListener('click', () => {
     const now = JSON.stringify(serializeState());
     if (now !== savedState && !confirm('You have unsaved changes. Reload and discard them?')) return;
-    loadFromServer();
+    loadFromServer().then(renderLiveStrip);
   });
 
   // Warn on tab close with unsaved changes.
@@ -490,7 +539,7 @@
     const strip = document.getElementById('live-strip');
     const items = document.getElementById('live-items');
     try {
-      await invReady;
+      await refreshInventory();
       const r = await fetch('/featured/overrides.json?v=' + Date.now(), { cache:'no-store' });
       if (!r.ok) throw new Error(r.status);
       const live = await r.json();
@@ -523,7 +572,7 @@
         return `<div class="live-card">
           <img src="${url}" alt="" onerror="this.src=''">
           <span class="lc-tag">${SECLBL[x.section]}</span>
-          <div class="lc-name" title="${name.replace(/"/g,'&quot;')}">${name.slice(0,22)}</div>
+          <div class="lc-name" title="${escapePreview(name)}">${escapePreview(name.slice(0,22))}</div>
           <div style="color:var(--green);font-weight:800;margin-top:1px;">$${Number(x.hit.price||0).toFixed(2)}</div>
         </div>`;
       }).join('');
