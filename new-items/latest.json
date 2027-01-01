@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "observedAt": "2027-01-01T07:50:34Z",
+  "observedAt": "2027-01-01T15:03:41Z",
   "rows": [
+    {
+      "lot": "578328091",
+      "no": "71054-1",
+      "color": "",
+      "cond": "New",
+      "qty": 1,
+      "cents": 1099,
+      "name": "Minifigure, Series 30 (Complete Random Set of 1 Minifigure)",
+      "type": "SET",
+      "color_id": "0",
+      "addedAt": "2027-01-01T05:00:00Z"
+    },
     {
       "lot": "578240449",
       "no": "4033",
@@ -348,18 +360,6 @@
       "cond": "Used",
       "qty": 4,
       "cents": 4,
-      "addedAt": "2026-12-31T05:00:00Z"
-    },
-    {
-      "lot": "578185091",
-      "no": "3710",
-      "name": "Plate 1 x 4",
-      "type": "PART",
-      "color": "Red",
-      "color_id": "5",
-      "cond": "Used",
-      "qty": 1,
-      "cents": 3,
       "addedAt": "2026-12-31T05:00:00Z"
     }
   ]
