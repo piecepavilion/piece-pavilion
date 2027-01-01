@@ -161,6 +161,8 @@
     #minifig-featured-editor .preview-card { flex-wrap:wrap; }
   }
 </style>
+<style>.sp-editor{margin:24px auto 42px;width:min(1000px,calc(100% - 36px));background:white;border:1px solid #dedbd5;border-radius:18px;padding:20px;box-shadow:0 6px 24px #1b253110}.sp-head{display:flex;align-items:start;justify-content:space-between;gap:12px}.sp-head h2{margin:0;font-size:1.35rem}.sp-head p{color:#555d68;font-size:.85rem;margin-top:5px}.sp-head>strong{background:#edf3f6;border-radius:10px;padding:5px 10px}.sp-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:end;margin:14px 0}.sp-entry label{font-size:.79rem;font-weight:700;min-width:0}.sp-entry input,.sp-entry select{width:100%;display:block;margin-top:4px;border:1px solid #c7cbd1;border-radius:8px;padding:8px;font-size:.86rem;min-height:44px;background:white;min-width:0}.sp-editor button{min-height:44px;padding:7px 12px;border:1px solid #c5cbd1;border-radius:8px;background:#fff;color:#263449;cursor:pointer;font-weight:700}.sp-editor button:disabled{opacity:.48;cursor:not-allowed}.sp-item{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-top:1px solid #e8e8e7}.sp-thumb{width:58px;height:58px;object-fit:contain;background:#f7f7f7;border-radius:8px}.sp-item-info{min-width:0;overflow-wrap:anywhere}.sp-item-info strong,.sp-item-info span{display:block}.sp-item-info strong{font-size:.9rem}.sp-item-info span{font-size:.76rem;color:#59616e;margin-top:3px}.sp-item-controls{display:flex;gap:4px}.sp-item-controls button{min-width:44px;padding:4px}.sp-controls{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px solid #eee}.sp-controls .sp-save{background:#b71e2e;color:white;border-color:#b71e2e}.sp-editor [data-status]{font-size:.81rem;color:#445466;margin:8px 0 0}.sp-editor [data-status][data-kind=error]{color:#a41929}.sp-editor [data-status][data-kind=success]{color:#168052}.sp-empty{color:#61646b;font-size:.85rem}@media(max-width:590px){.sp-editor{padding:12px}.sp-entry{grid-template-columns:1fr}.sp-item{grid-template-columns:48px minmax(0,1fr);gap:8px}.sp-thumb{width:44px;height:44px}.sp-item-controls{grid-column:2;justify-content:flex-end}.sp-item-controls button{min-height:44px}.sp-controls{flex-direction:column}.sp-controls button{width:100%}}
+.sp-editor{width:auto;margin:0 0 14px;box-shadow:none}.sp-title{font-size:1.15rem}#minifig-featured-editor[hidden],#staff-picks-editor[hidden]{display:none!important}</style>
 </head>
 <body>
 <style>body.embed > header.topbar { display:none; } body.embed { padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px)); }</style>
@@ -196,12 +198,16 @@
       <div class="hm-row hm-hero" data-key="hero"><span class="hm-dot"></span> Hero carousel &mdash; top of page, right of the headline</div>
       <div class="hm-row hm-newest" data-key="newest"><span class="hm-dot"></span> Just Added &mdash; amber row below the hero</div>
       <div class="hm-row hm-featured" data-key="featured"><span class="hm-dot"></span> Featured From Our Store &mdash; middle of page with filter tabs</div>
+      <div class="hm-row hm-featured" data-key="staff-picks"><span class="hm-dot"></span> Staff Picks &mdash; below Featured From Our Store</div>
     </div>
   </div>
 
   <div id="fe-sections"></div>
   <div class="save-inline" aria-label="Bottom save controls"><span class="status" data-featured-status role="status" aria-live="polite">Loading…</span><button type="button" class="btn-save" data-featured-save disabled>Save featured items</button><button type="button" class="recover-local" data-featured-recover hidden>Recover local draft</button><button type="button" class="recover-local" data-featured-discard hidden>Discard draft</button><p class="draft-status" data-featured-draft-note hidden></p></div>
-  <section class="fe-block" data-key="featured" id="minifig-featured-editor" aria-labelledby="minifig-featured-title">
+  <section class="fe-block sp-editor" id="staff-picks-editor"><div class="sp-head"><div><strong class="sp-title">Staff Picks</strong><p>Choose up to six items you like. They appear on the homepage in your chosen order.</p></div><strong data-count>0/6</strong></div>
+<div class="sp-entry"><label>BrickLink catalog ID or exact lot ID<input type="search" data-input placeholder="e.g. 71054-1 or 578344314" autocomplete="off"></label><label>Matching listing<select data-choice><option>Enter an exact BrickLink ID</option></select></label><button data-add disabled>Add item</button></div>
+<div class="sp-list" data-rows></div><div class="sp-controls"><button data-reload>Refresh inventory</button><button class="sp-save" data-save disabled>Save Staff Picks</button></div><p data-status role="status" aria-live="polite"></p></section>
+  <section hidden class="fe-block" data-key="featured" id="minifig-featured-editor" aria-labelledby="minifig-featured-title">
     <div class="fe-head"><strong id="minifig-featured-title">Minifig Scan</strong><span data-count>0/5</span></div>
     <div class="fe-hint">Add up to five BrickLink items for the scanner carousel. Paste an item number, lot ID, or BrickLink link. Minifigures and parts can come from the full BrickLink catalog. In-stock picks link to your store; other picks open the catalog.</div>
     <div class="fe-rows" data-rows></div>
@@ -209,7 +215,16 @@
     <button type="button" class="fe-add" data-save disabled>Save Minifig Scan</button>
     <p class="fe-hint" role="status" aria-live="polite" style="margin-top:10px">Loading Minifig Scan picks…</p>
   </section>
-  <script type="module" src="/employees/featured-items/minifig-featured.mjs?v=4"></script>
+  <script>
+    const scannerMode=new URLSearchParams(location.search).get('scanner')==='1';
+    if(scannerMode){
+      document.getElementById('staff-picks-editor').hidden=true;
+      document.getElementById('minifig-featured-editor').hidden=false;
+    }
+    const pickerModule=document.createElement('script');pickerModule.type='module';
+    pickerModule.src=scannerMode?'/employees/featured-items/minifig-featured.mjs?v=4':'/staff-picks/editor.mjs?v=1';
+    document.head.append(pickerModule);
+  </script>
 </main>
 
 <div class="savebar">
@@ -315,7 +330,7 @@
   document.addEventListener('click', e => {
     const row = e.target.closest('.hm-row');
     if (!row) return;
-    const block = document.getElementById('block-' + row.dataset.key);
+    const block = document.getElementById(row.dataset.key==='staff-picks'?'staff-picks-editor':'block-' + row.dataset.key);
     if (block) block.scrollIntoView({ behavior:'smooth', block:'start' });
   });
 
