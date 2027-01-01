@@ -13,9 +13,9 @@
   var status = box.querySelector('[data-countdown-status]');
   var confetti = box.querySelector('[data-countdown-confetti]');
   // This one campaign only: the exact sale end and title must match.
-  var saleEnd = Date.parse('2027-01-01T17:00:00Z');
+  var saleEnd = Date.parse('2027-01-01T16:46:00Z');
   function isWinterSale(config) {
-    return !!config && [saleEnd, Date.parse('2027-01-01T18:00:00Z'), Date.parse('2027-01-02T17:00:00Z')].includes(Date.parse(config.endsAt)) &&
+    return !!config && [saleEnd, Date.parse('2027-01-01T17:00:00Z'), Date.parse('2027-01-01T18:00:00Z'), Date.parse('2027-01-02T17:00:00Z')].includes(Date.parse(config.endsAt)) &&
       /^bricking into 2027 sale[!\s]*$/i.test((config.title || '').trim());
   }
   // New Year's Eve only. Keep the staff-published sale configuration intact.
@@ -84,7 +84,7 @@
   saleRates.textContent = '10% OFF NEW · 20% OFF USED';
   var saleDeadline = document.createElement('span');
   saleDeadline.className = 'countdown-new-year-sale-deadline';
-  saleDeadline.textContent = 'Ends Jan 1 at noon ET · Shop the sale →';
+  saleDeadline.textContent = 'Sale ended Jan 1 at 11:46 AM ET';
   newYearSale.append(saleHeading, saleRates, saleDeadline);
   message.insertAdjacentElement('afterend', newYearSale);
   var snow = document.createElement('div');
@@ -240,7 +240,7 @@
     var date=new Date(config.endsAt);
     try { target.textContent=date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:config.timeZone||'UTC'})+' · '+(config.timeZone||'UTC'); }
     catch (_) { target.textContent=date.toISOString(); }
-    if (isWinterSale(config)) target.textContent = 'Ends — Jan 1, 2027 at 12:00 PM ET';
+    if (isWinterSale(config)) target.textContent = 'Ended — Jan 1, 2027 at 11:46 AM ET';
     if (isNewYearDisplay(config)) target.textContent = 'Jan 1, ' + date.getUTCFullYear() + ' · 12:00 AM ET';
     target.dateTime=date.toISOString();
     carousel.hidden=true; box.hidden=false; tick();
