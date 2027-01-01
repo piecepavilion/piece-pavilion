@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observedAt": "2026-12-31T20:19:03Z",
+  "observedAt": "2027-01-01T00:23:12Z",
   "rows": [
     {
       "lot": "578197926",
@@ -219,18 +219,6 @@
       "addedAt": "2026-12-31T05:00:00Z"
     },
     {
-      "lot": "578191399",
-      "no": "3023",
-      "name": "Plate 1 x 2",
-      "type": "PART",
-      "color": "Yellow",
-      "color_id": "3",
-      "cond": "Used",
-      "qty": 2,
-      "cents": 2,
-      "addedAt": "2026-12-31T05:00:00Z"
-    },
-    {
       "lot": "578191398",
       "no": "3023",
       "name": "Plate 1 x 2",
@@ -274,7 +262,7 @@
       "color": "Blue",
       "color_id": "7",
       "cond": "Used",
-      "qty": 7,
+      "qty": 6,
       "cents": 3,
       "addedAt": "2026-12-31T05:00:00Z"
     },
@@ -310,7 +298,7 @@
       "color": "Dark Bluish Gray",
       "color_id": "85",
       "cond": "Used",
-      "qty": 3,
+      "qty": 2,
       "cents": 5,
       "addedAt": "2026-12-31T05:00:00Z"
     },
@@ -360,6 +348,18 @@
       "cond": "Used",
       "qty": 1,
       "cents": 3,
+      "addedAt": "2026-12-31T05:00:00Z"
+    },
+    {
+      "lot": "578185090",
+      "no": "3710",
+      "name": "Plate 1 x 4",
+      "type": "PART",
+      "color": "Black",
+      "color_id": "11",
+      "cond": "Used",
+      "qty": 5,
+      "cents": 4,
       "addedAt": "2026-12-31T05:00:00Z"
     }
   ]
