@@ -12,7 +12,7 @@
   let pending, snapshot, state='unchecked';
   let offerRequest, offers=null, offersObserved=0, offersServerTime=0;
   let campaignScope=null, savedCampaign=null;
-  const campaignEnd=Date.parse('2027-01-02T17:00:00Z'), campaignVerified=Date.parse('2026-12-30T11:00:01Z');
+  const campaignEnd=Date.parse('2027-01-01T18:00:00Z'), campaignVerified=Date.parse('2026-12-30T11:00:01Z');
   const cents = value => typeof value==='number' && Number.isFinite(value) && value>=0 &&
     Number.isSafeInteger(Math.round(value*100)) ? Math.round(value*100) : null;
   const time = value => typeof value==='string' ? Date.parse(value) : NaN;
@@ -20,6 +20,9 @@
   const offerTime = () => offersServerTime + Math.max(0, performance.now()-offersObserved);
   // Exact condition-specific scope matching the owner's uploaded bulk update.
   // Never estimate a discount on newly added or changed lots outside this snapshot.
+  // Recognize the previous Staff campaign date until the saved deals are closed out.
+  const legacyCampaignEnd=Date.parse('2027-01-02T17:00:00Z');
+  const isCampaignDate=value=>time(value)===campaignEnd || time(value)===legacyCampaignEnd;
   async function loadCampaign(serverNow) {
     if(serverNow<campaignVerified || serverNow>=campaignEnd) return null;
     try {
@@ -78,7 +81,7 @@
           }
           const current=campaign?.get(lot);
           // A stale Staff clearance record for this campaign cannot restore the former discount.
-          if(time(row.endsAt)===campaignEnd){
+          if(isCampaignDate(row.endsAt)){
             if(!current||current.no!==row.no||current.regular!==regular){next.set(lot,null);continue;}
             next.set(lot,{...current,until:Math.min(current.until,until)});continue;
           }
@@ -103,10 +106,10 @@
        sameLot(source,item) && (!source.cond||!variant(item).cond||source.cond===variant(item).cond) && offerTime()<source.until ? source : null;
   }
   function campaignDeal(row) {
-    if(time(row.endsAt)!==campaignEnd)return row;
+    if(!isCampaignDate(row.endsAt))return row;
     const candidate=validOffer(campaignScope?.get(String(row.id)),{lot:String(row.id),no:row.no,cond:row.cond});
     if(!candidate || candidate.regular!==row.regularCents || offers?.get(String(row.id))===null)return null;
-    return {...row,discountPct:candidate.pct,saleCents:candidate.cents,cond:candidate.cond};
+    return {...row,endsAt:new Date(Math.min(time(row.endsAt),campaignEnd)).toISOString(),discountPct:candidate.pct,saleCents:candidate.cents,cond:candidate.cond};
   }
   function campaignOffer(item,regular) {
     // A contradictory/invalid Clearance record never grants a second discount.
